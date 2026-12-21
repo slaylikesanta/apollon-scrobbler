@@ -49,7 +49,7 @@ packages/
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
 - `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
 - `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Section, Carousel, TrackTable, TrackRows, PeriodPicker, Figures, Bars,
-  Tiles, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
+  Highlights, Facts, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
   are ui-sdk Svelte components, unstyled and styled by their `data-slot` attributes in `src/app.css`.
 - Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the
   rest in each component's scoped `<style>`. The font (Inter Tight) is self-hosted through `@fontsource-variable`. The look is a
