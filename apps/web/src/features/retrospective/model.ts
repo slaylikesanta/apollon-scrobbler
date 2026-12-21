@@ -3,14 +3,17 @@ import type { Wrapped } from "../../api/index.ts";
 import {
   formatChange,
   formatCount,
+  formatDate,
+  formatDayStringWithYear,
   formatDays,
+  formatDuration,
   formatHours,
   formatMonthName,
   formatPlays,
 } from "../../lib/format/index.ts";
 import { dateFormat } from "../../lib/locale.ts";
 import { m } from "../../paraglide/messages.js";
-import type { Figure } from "../../ui/kit/items.ts";
+import type { Bar, Figure } from "../../ui/kit/items.ts";
 
 /** Every year with a review, newest first. */
 export function yearChoices(firstYear: number, thisYear: number): number[] {
@@ -24,31 +27,159 @@ function change(percent: number | null | undefined, year: number | undefined): F
   return { text: formatChange(percent), up: percent >= 0, against: m.retro_vs({ year }) };
 }
 
-/** The headline figures, each compared with the year before when there was one. */
-export function keyStats(w: Wrapped): Figure[] {
+/**
+ * "L'année en chiffres": one figure that matters most (minutes, else listens), then four in a row.
+ * Each compared with the year before when there was one.
+ */
+export function yearFigures(w: Wrapped): { lead: Figure; figures: Figure[] } {
   const prev = w.previousYear;
-  return [
-    {
-      label: m.stat_listens(),
-      value: formatCount(w.listenCount),
-      change: change(prev?.listenChange, prev?.year),
-    },
-    {
-      label: m.stat_time(),
-      value: w.listeningTimeMs > 0 ? formatHours(w.listeningTimeMs) : "—",
-      change: change(prev?.timeChange, prev?.year),
-    },
-    {
-      label: m.stat_artists(),
-      value: formatCount(w.artistCount),
-      change: change(prev?.artistChange, prev?.year),
-    },
-    { label: m.stat_tracks(), value: formatCount(w.recordingCount) },
-    { label: m.stat_albums(), value: formatCount(w.releaseCount) },
-    { label: m.retro_active_days(), value: formatCount(w.activeDays) },
-    { label: m.retro_per_day(), value: formatCount(Math.round(w.averagePerDay)) },
-    { label: m.retro_longest_streak(), value: formatDays(w.longestStreak?.days ?? 0) },
+  const minutes = Math.round(w.listeningTimeMs / 60_000);
+  const listens: Figure = {
+    label: m.stat_listens(),
+    value: formatCount(w.listenCount),
+    change: change(prev?.listenChange, prev?.year),
+  };
+  const lead: Figure =
+    minutes > 0
+      ? {
+          label: m.stat_time(),
+          value: m.count_minutes({ count: formatCount(minutes) }),
+          change: change(prev?.timeChange, prev?.year),
+        }
+      : listens;
+  return {
+    lead,
+    figures: [
+      ...(minutes > 0 ? [listens] : []),
+      {
+        label: m.stat_artists(),
+        value: formatCount(w.artistCount),
+        change: change(prev?.artistChange, prev?.year),
+      },
+      { label: m.stat_tracks(), value: formatCount(w.recordingCount) },
+      { label: m.retro_active_days(), value: formatCount(w.activeDays) },
+    ].slice(0, 4),
+  };
+}
+
+/** One chart and the sentence that says what it shows. */
+export interface Chart {
+  bars: Bar[];
+  takeaway: string | null;
+}
+
+/** The index of the highest value, or -1 when all are zero. */
+function peakIndex(values: number[]): number {
+  let best = -1;
+  values.forEach((v, i) => {
+    if (v > 0 && (best < 0 || v > values[best]!)) best = i;
+  });
+  return best;
+}
+
+/** Listens month by month, initials under the bars, the biggest month in a sentence. */
+export function monthChart(w: Wrapped): Chart {
+  const peak = peakIndex(w.months.map((x) => x.listenCount));
+  const bars = w.months.map((x, i) => ({
+    label: monthShort(x.month).slice(0, 1),
+    value: x.listenCount,
+    title: m.retro_month_bar({ month: monthLabel(x.month), count: formatPlays(x.listenCount) }),
+    highlight: i === peak,
+  }));
+  const best = w.months[peak];
+  const takeaway = !best
+    ? null
+    : best.topArtist
+      ? m.retro_month_takeaway({
+          month: monthLabel(best.month),
+          count: formatPlays(best.listenCount),
+          artist: best.topArtist.artist,
+        })
+      : m.retro_month_takeaway_plain({
+          month: monthLabel(best.month),
+          count: formatPlays(best.listenCount),
+        });
+  return { bars, takeaway };
+}
+
+/** Listens hour by hour (local time), labels every six hours, the favourite hour in a sentence. */
+export function hourChart(w: Wrapped): Chart {
+  const peak = peakIndex(w.hours);
+  return {
+    bars: w.hours.map((n, h) => ({
+      label: `${h} h`,
+      value: n,
+      title: m.retro_hour_bar({ hour: h, count: formatPlays(n) }),
+      highlight: h === peak,
+    })),
+    takeaway: peak < 0 ? null : m.retro_hour_takeaway({ hour: peak }),
+  };
+}
+
+/** Listens per weekday, Monday first, the busiest day in a sentence. */
+export function dayChart(w: Wrapped): Chart {
+  const peak = peakIndex(w.weekdays);
+  const short = weekdayNames();
+  const long = weekdayNames("long");
+  return {
+    bars: w.weekdays.map((n, i) => ({
+      label: short[i] ?? "",
+      value: n,
+      title: `${long[i]} · ${formatPlays(n)}`,
+      highlight: i === peak,
+    })),
+    takeaway: peak < 0 ? null : m.retro_day_takeaway({ day: long[peak] ?? "" }),
+  };
+}
+
+/** One record: what it is, its value, and a grey detail under the label. */
+export interface Record {
+  label: string;
+  value: string;
+  detail?: string;
+}
+
+/** The records, most telling first: streak, biggest day, longest session, first listen, discoveries. */
+export function records(w: Wrapped): Record[] {
+  const list: (Record | null)[] = [
+    w.longestStreak && w.longestStreak.days > 0
+      ? {
+          label: m.retro_longest_streak(),
+          value: formatDays(w.longestStreak.days),
+          detail: m.retro_streak_value({
+            from: formatDayStringWithYear(w.longestStreak.from),
+            to: formatDayStringWithYear(w.longestStreak.to),
+          }),
+        }
+      : null,
+    w.busiestDay
+      ? {
+          label: m.retro_busiest_day(),
+          value: formatPlays(w.busiestDay.listenCount),
+          detail: formatDayStringWithYear(w.busiestDay.date),
+        }
+      : null,
+    w.longestSession
+      ? {
+          label: m.retro_longest_session(),
+          value: formatDuration(w.longestSession.endedAt - w.longestSession.startedAt),
+          detail: `${formatPlays(w.longestSession.listenCount)} · ${formatDate(w.longestSession.startedAt)}`,
+        }
+      : null,
+    w.firstListenedAt
+      ? { label: m.retro_first_listen(), value: formatDate(w.firstListenedAt) }
+      : null,
+    w.newArtists > 0 || w.newTracks > 0
+      ? {
+          label: m.retro_discoveries(),
+          value: m.retro_discoveries_value({
+            artists: formatCount(w.newArtists),
+            tracks: formatCount(w.newTracks),
+          }),
+        }
+      : null,
   ];
+  return list.filter((r): r is Record => r !== null);
 }
 
 export const monthLabel = (period: string) => formatMonthName(period);
@@ -62,22 +193,13 @@ export function monthShort(period: string): string {
 }
 
 /** Weekday names, Monday first (1970-01-05 was a Monday). */
-export function weekdayNames(): string[] {
-  const f = dateFormat({ weekday: "short", timeZone: "UTC" });
+export function weekdayNames(width: "short" | "long" = "short"): string[] {
+  const f = dateFormat({ weekday: width, timeZone: "UTC" });
   return Array.from({ length: 7 }, (_, i) => f.format(new Date(Date.UTC(1970, 0, 5 + i))));
 }
 
 /** "2 h", or "—" when no client reported durations. */
 export const timeLabel = (ms: number) => (ms > 0 ? formatHours(ms) : "—");
-
-/** The months with the most listens first: the top `n` month names, for the summary sentence. */
-export function peakMonths(w: Wrapped, n = 3): string[] {
-  return [...w.months]
-    .filter((x) => x.listenCount > 0)
-    .sort((a, b) => b.listenCount - a.listenCount)
-    .slice(0, n)
-    .map((x) => monthLabel(x.month));
-}
 
 /** "3 834 minutes" (what a top shows when durations are known), else "1 204 écoutes". */
 export function minutesOrPlays(ms: number, listens: number): string {

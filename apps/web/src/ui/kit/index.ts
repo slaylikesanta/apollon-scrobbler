@@ -1,8 +1,8 @@
-export { default as ActivityCard } from "./ActivityCard.svelte";
 export { default as Bars } from "./Bars.svelte";
 export { default as Carousel } from "./Carousel.svelte";
 export { default as CoverGrid } from "./CoverGrid.svelte";
 export { default as Empty } from "./Empty.svelte";
+export { default as FactList } from "./FactList.svelte";
 export { default as Figures } from "./Figures.svelte";
 export { default as Icon } from "./Icon.svelte";
 export type { IconName } from "./icons.ts";

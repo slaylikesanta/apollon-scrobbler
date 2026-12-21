@@ -30,4 +30,9 @@ export interface Figure {
   label: string;
   value: string;
   change?: { text: string; up: boolean; against: string };
+  /** A small grey line under the label ("record : 21 jours"). */
+  note?: string;
+  /** A small round photo before the value (an artist). */
+  lookup?: Lookup;
+  href?: string;
 }

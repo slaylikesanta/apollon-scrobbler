@@ -1,42 +1,10 @@
-/** The home's sentence and figures, from one period's summary (no I/O, no UI). */
+/** The home's figures, from one period's summary (no I/O, no UI). */
 import type { Summary } from "../../api/index.ts";
-import { formatCount, formatPlays } from "../../lib/format/index.ts";
+import { formatCount, formatDays, formatPlays } from "../../lib/format/index.ts";
 import { m } from "../../paraglide/messages.js";
+import type { Figure } from "../../ui/kit/items.ts";
 import type { Period } from "../explorer/model.ts";
-
-/** "ce mois-ci", "depuis le début": the end of the home's sentence. */
-export function periodPhrase(period: Period): string {
-  switch (period) {
-    case "this_week":
-      return m.when_this_week();
-    case "this_month":
-      return m.when_this_month();
-    case "this_year":
-      return m.when_this_year();
-    case "all_time":
-      return m.when_all_time();
-  }
-}
-
-/**
- * The amount the sentence puts first: minutes when the players reported durations, else listens.
- * "3 834 minutes" / "1 204 écoutes".
- */
-export function headline(s: Pick<Summary, "listenCount" | "listeningTime">): string {
-  const minutes = Math.round(s.listeningTime.totalMs / 60_000);
-  return minutes > 0
-    ? m.count_minutes({ count: formatCount(minutes) })
-    : formatPlays(s.listenCount);
-}
-
-/** "1 204 écoutes · 210 artistes · 543 titres". */
-export function recap(s: Pick<Summary, "listenCount" | "artistCount" | "recordingCount">): string {
-  return [
-    formatPlays(s.listenCount),
-    m.count_artists({ count: formatCount(s.artistCount) }),
-    m.tracks_count({ count: formatCount(s.recordingCount) }),
-  ].join(" · ");
-}
+import { explorerPath } from "../paths/index.ts";
 
 /** The leading artist's part of the period's listens, between 0 and 1 (0 with no listens). */
 export function share(part: number, total: number): number {
@@ -45,3 +13,44 @@ export function share(part: number, total: number): number {
 
 /** "27 %" of something, rounded to a whole percent. */
 export const percent = (value: number) => `${Math.round(value * 100)} %`;
+
+/** What the home's band needs: the period's figures, its leading artist and the streaks. */
+export interface BandInput {
+  summary: Pick<Summary, "listenCount" | "listeningTime">;
+  artists: { artist: string; listenCount: number }[];
+  streaks: { current: { days: number }; longest: { days: number } | null };
+}
+
+/**
+ * The home's three figures, built the same way: listening time (or listens when no player reported
+ * durations), the leading artist with their share, the current streak with the record.
+ */
+export function summaryBand(d: BandInput, period: Period): Figure[] {
+  const minutes = Math.round(d.summary.listeningTime.totalMs / 60_000);
+  const figures: Figure[] = [
+    minutes > 0
+      ? {
+          label: m.stat_time(),
+          value: m.count_minutes({ count: formatCount(minutes) }),
+          note: formatPlays(d.summary.listenCount),
+        }
+      : { label: m.stat_listens(), value: formatCount(d.summary.listenCount) },
+  ];
+  const top = d.artists[0];
+  if (top) {
+    figures.push({
+      label: m.home_top_artist(),
+      value: top.artist,
+      note: m.home_share({ share: percent(share(top.listenCount, d.summary.listenCount)) }),
+      lookup: { kind: "artist", artist: top.artist },
+      href: explorerPath({ periode: period, artiste: top.artist }),
+    });
+  }
+  const longest = d.streaks.longest?.days ?? 0;
+  figures.push({
+    label: m.home_streak(),
+    value: formatDays(d.streaks.current.days),
+    note: longest > 0 ? m.home_fact_record({ days: formatDays(longest) }) : undefined,
+  });
+  return figures;
+}

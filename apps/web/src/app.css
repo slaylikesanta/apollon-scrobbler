@@ -331,6 +331,36 @@ input[type="checkbox"]:checked::after {
   rotate: -45deg;
 }
 
+/* Segmented controls are separate chips: the chosen one white, the others dark grey. */
+[data-slot="segmented-control"] {
+  display: inline-flex;
+  gap: 8px;
+}
+[data-slot="segmented-control-indicator"] {
+  display: none;
+}
+[data-slot="segmented-control-item"] {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-s);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+[data-slot="segmented-control-item"]:not([data-checked]):hover {
+  background: #2a2a2a;
+}
+[data-slot="segmented-control-item"][data-checked] {
+  background: var(--ink);
+  color: #000;
+}
+
 [data-slot="menu-content"] {
   min-width: 220px;
   padding: var(--space-1);

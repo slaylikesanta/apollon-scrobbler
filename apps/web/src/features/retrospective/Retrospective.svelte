@@ -1,20 +1,21 @@
 <!--
-  The year in review, from one request: the year and its sentence on a bright card, the figures, top artists
-  as picture cards, top albums as sleeves, top tracks, month by month, hours and weekdays, discoveries, records.
+  The year in review, from one request: the year over the top artist's photo, the year in figures, top
+  artists, albums and tracks, the rhythm (months, hours or weekdays in one chart), discoveries, records.
 -->
 <script lang="ts">
   import type { Wrapped } from "../../api/index.ts";
   import {
-    formatCount,
-    formatDate,
-    formatDayStringWithYear,
-    formatDays,
-    formatDuration, formatPlays } from "../../lib/format/index.ts";
+    SegmentedControl,
+    SegmentedControlIndicator,
+    SegmentedControlItem,
+  } from "@ui-sdk/svelte/segmented-control";
+  import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import {
     Bars,
     Empty,
+    FactList,
     Figures,
     type Item,
     PeriodPicker,
@@ -25,14 +26,13 @@
   } from "../../ui/kit/index.ts";
   import { explorerPath, retrospectivePath } from "../paths/index.ts";
   import {
-    keyStats,
+    dayChart,
+    hourChart,
     minutesOrPlays,
-    monthLabel,
-    monthShort,
-    peakMonths,
-    weekdayNames,
-    yearAmount,
+    monthChart,
+    records,
     yearChoices,
+    yearFigures,
   } from "./model.ts";
 
   let { w, thisYear }: { w: Wrapped; thisYear: number } = $props();
@@ -101,69 +101,11 @@
     })),
   );
 
-  const peak = $derived(Math.max(...w.months.map((x) => x.listenCount)));
-  const monthBars = $derived(
-    w.months.map((x) => ({
-      label: monthShort(x.month).slice(0, 1),
-      value: x.listenCount,
-      title: `${monthLabel(x.month)} · ${formatPlays(x.listenCount)}`,
-      highlight: x.listenCount === peak && peak > 0,
-    })),
-  );
-  const hourPeak = $derived(Math.max(...w.hours));
-  const hourBars = $derived(
-    w.hours.map((n, h) => ({
-      label: String(h),
-      value: n,
-      title: m.retro_hour_range({ from: h, to: (h + 1) % 24, count: formatCount(n) }),
-      highlight: n === hourPeak && n > 0,
-    })),
-  );
-  const dayNames = weekdayNames();
-  const dayPeak = $derived(Math.max(...w.weekdays));
-  const dayBars = $derived(
-    w.weekdays.map((n, i) => ({
-      label: dayNames[i] ?? "",
-      value: n,
-      title: `${dayNames[i]} · ${formatPlays(n)}`,
-      highlight: n === dayPeak && n > 0,
-    })),
-  );
-
-  const records = $derived(
-    [
-      w.busiestDay && {
-        label: m.retro_busiest_day(),
-        value: formatDayStringWithYear(w.busiestDay.date),
-        detail: formatPlays(w.busiestDay.listenCount),
-      },
-      w.busiestMonth && {
-        label: m.retro_busiest_month(),
-        value: monthLabel(w.busiestMonth.month),
-        detail: formatPlays(w.busiestMonth.listenCount),
-      },
-      w.favouriteHour && {
-        label: m.retro_favourite_hour(),
-        value: `${w.favouriteHour.hour} h`,
-        detail: formatPlays(w.favouriteHour.listenCount),
-      },
-      w.longestStreak && {
-        label: m.retro_longest_streak(),
-        value: formatDays(w.longestStreak.days),
-        detail: `${formatDayStringWithYear(w.longestStreak.from)} → ${formatDayStringWithYear(w.longestStreak.to)}`,
-      },
-      w.longestSession && {
-        label: m.retro_longest_session(),
-        value: formatDuration(w.longestSession.endedAt - w.longestSession.startedAt),
-        detail: formatPlays(w.longestSession.listenCount),
-      },
-      w.sessionCount > 0 && {
-        label: m.retro_sessions(),
-        value: formatCount(w.sessionCount),
-        detail: m.retro_new_artists() + " : " + formatCount(w.newArtists),
-      },
-    ].filter((r) => r !== false && r !== null && r !== undefined),
-  );
+  const figures = $derived(yearFigures(w));
+  const charts = $derived({ months: monthChart(w), hours: hourChart(w), days: dayChart(w) });
+  let rhythm: "months" | "hours" | "days" = $state("months");
+  const chart = $derived(charts[rhythm]);
+  const recordRows = $derived(records(w));
   const top = $derived(w.topArtists[0]);
 </script>
 
@@ -175,14 +117,11 @@
       </div>
     {/if}
     <div class="hero-text">
-      <span class="overline">{m.nav_retro()} {w.year}</span>
+      <span class="overline">{m.nav_retro()}</span>
       {#if w.listenCount > 0}
-        <h1 class="num">{yearAmount(w)}</h1>
+        <h1 class="num">{w.year}</h1>
         {#if top}
-          <p class="meta">
-            {m.retro_headline({ artist: top.artist, count: formatCount(top.listenCount) })}
-            {#if peakMonths(w).length > 0}<br />{m.retro_peaks({ months: peakMonths(w).join(", ") })}{/if}
-          </p>
+          <p class="meta">{m.retro_headline({ artist: top.artist, count: formatCount(top.listenCount) })}</p>
         {/if}
         {#if current}
           <div class="actions">
@@ -205,7 +144,7 @@
 
   {#if w.listenCount > 0}
     <Section title={m.retro_figures()}>
-      <Figures figures={keyStats(w)} />
+      <Figures lead={figures.lead} figures={figures.figures} />
     </Section>
 
     {#if artists.length > 0}
@@ -226,38 +165,26 @@
       </Section>
     {/if}
 
-    <Section title={m.retro_months()}>
-      <div class="panel">
-        <Bars bars={monthBars} height={160} />
+    <Section title={m.retro_rhythm()}>
+      <div class="rhythm">
+        <SegmentedControl
+          aria-label={m.retro_rhythm()}
+          value={rhythm}
+          onValueChange={(v: string | null) => {
+            if (v === "months" || v === "hours" || v === "days") rhythm = v;
+          }}
+        >
+          <SegmentedControlIndicator />
+          <SegmentedControlItem value="months">{m.retro_tab_months()}</SegmentedControlItem>
+          <SegmentedControlItem value="hours">{m.retro_tab_hours()}</SegmentedControlItem>
+          <SegmentedControlItem value="days">{m.retro_tab_days()}</SegmentedControlItem>
+        </SegmentedControl>
+        {#key rhythm}
+          <Bars bars={chart.bars} height={180} labelEvery={rhythm === "hours" ? 6 : 1} />
+        {/key}
+        {#if chart.takeaway}<p class="takeaway">{chart.takeaway}</p>{/if}
       </div>
-      <ol class="months">
-        {#each w.months as month (month.month)}
-          <li class={{ quiet: month.listenCount === 0 }}>
-            <span class="month-name">{monthLabel(month.month)}</span>
-            {#if month.topArtist}
-              <a href={explorerPath({ periode, artiste: month.topArtist.artist })}>
-                <span class="month-art"><Cover small round lookup={{ kind: "artist", artist: month.topArtist.artist }} /></span>
-                <span class="month-text">
-                  <strong>{month.topArtist.artist}</strong>
-                  <span class="num">{formatPlays(month.listenCount)}</span>
-                </span>
-              </a>
-            {:else}
-              <span class="month-text"><span>—</span></span>
-            {/if}
-          </li>
-        {/each}
-      </ol>
     </Section>
-
-    <div class="habits">
-      <Section title={m.retro_hours()}>
-        <div class="panel"><Bars bars={hourBars} height={120} labelEvery={6} /></div>
-      </Section>
-      <Section title={m.retro_weekdays()}>
-        <div class="panel"><Bars bars={dayBars} height={120} /></div>
-      </Section>
-    </div>
 
     {#if discoveries.length > 0 || newTracks.length > 0}
       <div class="habits">
@@ -274,20 +201,11 @@
       </div>
     {/if}
 
-    {#if records.length > 0}
+    {#if recordRows.length > 0}
       <Section title={m.retro_records()}>
-        <ul class="records">
-          {#each records as r (r.label)}
-            <li>
-              <span class="label">{r.label}</span>
-              <strong class="num">{r.value}</strong>
-              <span class="detail num">{r.detail}</span>
-            </li>
-          {/each}
-        </ul>
+        <FactList rows={recordRows} />
       </Section>
     {/if}
-
   {:else}
     <Empty>{m.retro_empty({ year: w.year })}</Empty>
   {/if}
@@ -381,60 +299,17 @@
   .pill:hover {
     opacity: 0.85;
   }
-  .panel {
-    padding: var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--raised);
-  }
-  .months {
+  .rhythm {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    justify-items: start;
+    gap: var(--space-4);
   }
-  .months li {
-    display: grid;
-    gap: 6px;
-    padding: var(--space-3);
-    border-radius: var(--radius-m);
-    background: var(--raised);
+  .rhythm > :global(.chart) {
+    justify-self: stretch;
   }
-  .months li.quiet {
-    opacity: 0.5;
-  }
-  .month-name {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  .takeaway {
     color: var(--muted);
-  }
-  .months a {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .month-art {
-    width: 40px;
-  }
-  .month-text {
-    display: grid;
-    min-width: 0;
-  }
-  .month-text strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .month-text span {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .months a:hover strong {
-    text-decoration: underline;
+    font-size: var(--text-l);
   }
 
   .habits {
@@ -448,34 +323,4 @@
     }
   }
 
-  .records {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-    gap: 0 var(--space-5);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .records li {
-    display: grid;
-    gap: 2px;
-    padding: var(--space-3) 0;
-    border-top: 1px solid var(--line);
-  }
-  .records .label {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .records strong {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .records .detail {
-    font-size: 13px;
-    color: var(--faint);
-  }
 </style>

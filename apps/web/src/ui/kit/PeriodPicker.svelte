@@ -39,30 +39,4 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  /* Separate chips: the chosen one white, the others dark grey. */
-  .scroller :global([data-slot="segmented-control"]) {
-    display: inline-flex;
-    gap: 8px;
-  }
-  .scroller :global([data-slot="segmented-control-indicator"]) {
-    display: none;
-  }
-  .scroller :global([data-slot="segmented-control-item"]) {
-    height: 30px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--chip);
-    color: var(--ink);
-    font-size: var(--text-s);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .scroller :global([data-slot="segmented-control-item"][data-checked]) {
-    background: var(--ink);
-    color: #000;
-  }
-  .scroller :global([data-slot="segmented-control-item"]:not([data-checked]):hover) {
-    background: var(--hover);
-  }
 </style>

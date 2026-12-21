@@ -1,31 +1,41 @@
 import { expect, test } from "vite-plus/test";
-import { headline, percent, periodPhrase, recap, share } from "./model.ts";
+import { percent, share, summaryBand } from "./model.ts";
 
-const nbsp = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
+const nbsp = (s: string | undefined) => s?.replace(/[\u202f\u00a0]/g, " ");
 
-test("minutes first, listens when no duration is known", () => {
-  expect(
-    nbsp(
-      headline({
-        listenCount: 10,
-        listeningTime: { totalMs: 230_040_000, listensWithDuration: 10 },
-      }),
-    ),
-  ).toBe("3 834 minutes");
-  expect(
-    nbsp(headline({ listenCount: 1204, listeningTime: { totalMs: 0, listensWithDuration: 0 } })),
-  ).toBe("1 204 écoutes");
+const input = {
+  summary: {
+    listenCount: 1204,
+    listeningTime: { totalMs: 230_040_000, listensWithDuration: 1204 },
+  },
+  artists: [{ artist: "JUL", listenCount: 301 }],
+  streaks: { current: { days: 5 }, longest: { days: 21 } },
+};
+
+test("the band: listening time, leading artist with their share, streak with the record", () => {
+  const [time, artist, streak] = summaryBand(input, "this_month");
+  expect(nbsp(time?.value)).toBe("3 834 minutes");
+  expect(nbsp(time?.note)).toBe("1 204 écoutes");
+  expect(artist?.value).toBe("JUL");
+  expect(nbsp(artist?.note)).toBe("25 % de tes écoutes");
+  expect(artist?.lookup).toEqual({ kind: "artist", artist: "JUL" });
+  expect(artist?.href).toContain("artiste=JUL");
+  expect(streak?.value).toBe("5 jours");
+  expect(nbsp(streak?.note)).toBe("Record : 21 jours");
 });
 
-test("the period ends the sentence", () => {
-  expect(periodPhrase("this_month")).toBe("ce mois-ci");
-  expect(periodPhrase("all_time")).toBe("depuis le début");
-});
-
-test("the recap line", () => {
-  expect(nbsp(recap({ listenCount: 1204, artistCount: 210, recordingCount: 543 }))).toBe(
-    "1 204 écoutes · 210 artistes · 543 titres",
+test("listens instead of minutes when no player reported durations; no artist on an empty top", () => {
+  const band = summaryBand(
+    {
+      ...input,
+      summary: { listenCount: 1204, listeningTime: { totalMs: 0, listensWithDuration: 0 } },
+      artists: [],
+    },
+    "all_time",
   );
+  expect(band).toHaveLength(2);
+  expect(nbsp(band[0]?.value)).toBe("1 204");
+  expect(band[0]?.label).toBe("Écoutes");
 });
 
 test("a share of the listens is capped and safe on an empty period", () => {

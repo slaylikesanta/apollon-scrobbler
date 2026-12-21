@@ -1,20 +1,20 @@
 <!--
-  The home: the period in one line, three plain facts (leading artists, streak, library), what is playing,
+  The home: the period, one band of three figures (listening time, leading artist, streak), what is playing,
   then top artists (round photos) and albums (square covers) in rows that scroll, the top tracks beside
   the last listens, and the way to the year in review.
 -->
 <script lang="ts">
   import type { TopItem } from "../../api/index.ts";
-  import { formatCount, formatDays, formatPlays } from "../../lib/format/index.ts";
+  import { formatCount, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { ActivityCard, Carousel, Empty, type Item, PeriodPicker, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { Carousel, Empty, type Figure, Figures, type Item, PeriodPicker, Section, TrackTable } from "../../ui/kit/index.ts";
   import { periodOptions } from "../explorer/model.ts";
   import { lovedSet } from "../favourites/index.ts";
   import { ListenList } from "../listens/index.ts";
   import { explorerPath, historyPath, homePath, retrospectivePath } from "../paths/index.ts";
   import type { HomeData } from "./load.ts";
-  import { headline, percent, periodPhrase, recap, share } from "./model.ts";
+  import { summaryBand } from "./model.ts";
 
   let { data, owner }: { data: HomeData; owner: boolean } = $props();
 
@@ -56,20 +56,12 @@
   const loved = $derived(lovedSet(data.loved));
   const empty = $derived(data.summary.listenCount === 0);
   const nowPlaying = $derived(data.nowPlaying);
-  const leaders = $derived(data.artists.slice(0, 2));
-  const leaderShare = $derived(share(leaders[0]?.listenCount ?? 0, data.summary.listenCount));
-  const longest = $derived(data.streaks.longest?.days ?? 0);
+  const band: Figure[] = $derived(summaryBand(data, periode));
 </script>
 
 <div class="page">
   <header class="hero">
-    <span class="overline">{m.home_overline()}</span>
-    {#if empty}
-      <h1>{m.period_empty()}</h1>
-    {:else}
-      <h1><span class="num">{headline(data.summary)}</span> <span class="when">{periodPhrase(periode)}</span></h1>
-      <p class="recap num">{recap(data.summary)}</p>
-    {/if}
+    <h1>{m.home_overline()}</h1>
     <PeriodPicker
       label={m.period_label()}
       value={periode}
@@ -78,31 +70,10 @@
     />
   </header>
 
-  {#if !empty}
-    <div class="facts">
-      {#if leaders[0]}
-        <ActivityCard
-          overline={m.home_fact_artists()}
-          photos={leaders.map((a) => ({ kind: "artist", artist: a.artist }))}
-          share={leaderShare}
-          note={m.home_fact_share({ share: percent(leaderShare), artist: leaders[0].artist })}
-          href={explorerPath({ periode, artiste: leaders[0].artist })}
-        >
-          {leaders.length > 1
-            ? m.home_fact_leaders({ first: leaders[0].artist, second: leaders[1]!.artist })
-            : m.home_fact_leader({ first: leaders[0].artist })}
-        </ActivityCard>
-      {/if}
-      <ActivityCard
-        overline={m.home_fact_streak()}
-        share={longest > 0 ? data.streaks.current.days / longest : undefined}
-        note={longest > 0 ? m.home_fact_record({ days: formatDays(longest) }) : undefined}
-      >
-        {data.streaks.current.days > 0
-          ? m.home_fact_streak_days({ days: formatDays(data.streaks.current.days) })
-          : m.home_fact_no_streak()}
-      </ActivityCard>
-    </div>
+  {#if empty}
+    <Empty>{m.period_empty()}</Empty>
+  {:else}
+    <Figures figures={band} />
   {/if}
 
   {#if nowPlaying}
@@ -164,30 +135,13 @@
   .hero {
     display: grid;
     justify-items: start;
-    gap: var(--space-2);
+    gap: var(--space-4);
   }
   h1 {
-    font-size: clamp(28px, 3.4vw, 40px);
+    font-size: var(--text-page);
     font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-  }
-  .when {
-    color: var(--muted);
-  }
-  .recap {
-    margin-bottom: var(--space-4);
-    color: var(--muted);
-    font-size: var(--text-m);
-  }
-  .facts {
-    display: grid;
-    gap: var(--space-3);
-  }
-  @media (min-width: 768px) {
-    .facts {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    }
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
   .playing {
     display: flex;

@@ -1,67 +1,121 @@
-<!-- Figures in a flat row under a thin rule: tiny uppercase label, the number, its change against a previous period. -->
+<!--
+  Figures side by side, every one built the same way: the value, its label under it, then one grey line
+  (a change against the year before, or a note). Thin rules between them; they wrap on a phone.
+  `lead` is one bigger figure on top, for the number that matters most.
+-->
 <script lang="ts">
+  import { Cover } from "../cover/index.ts";
   import type { Figure } from "./items.ts";
 
-  let { figures }: { figures: Figure[] } = $props();
+  let { figures, lead }: { figures: Figure[]; lead?: Figure } = $props();
 </script>
 
-<dl>
-  {#each figures as f (f.label)}
-    <div>
-      <dt>{f.label}</dt>
-      <dd class={["num", { long: f.value.length > 9 }]}>{f.value}</dd>
-      {#if f.change}
-        <dd class={["change num", f.change.up ? "up" : "down"]}>
-          {f.change.text} <span>{f.change.against}</span>
-        </dd>
-      {/if}
+{#snippet figure(f: Figure, big: boolean)}
+  <svelte:element this={f.href ? "a" : "div"} href={f.href} class={["figure", { big }]}>
+    <span class="value">
+      {#if f.lookup}<span class="photo"><Cover small round lookup={f.lookup} /></span>{/if}
+      <span class="num text">{f.value}</span>
+    </span>
+    <span class="label">{f.label}</span>
+    {#if f.change}
+      <span class="grey num">{f.change.text} {f.change.against}</span>
+    {:else if f.note}
+      <span class="grey num">{f.note}</span>
+    {/if}
+  </svelte:element>
+{/snippet}
+
+<div class="figures">
+  {#if lead}{@render figure(lead, true)}{/if}
+  {#if figures.length > 0}
+    <div class="row">
+      {#each figures as f (f.label)}{@render figure(f, false)}{/each}
     </div>
-  {/each}
-</dl>
+  {/if}
+</div>
 
 <style>
-  dl {
+  .figures {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(140px, 45%), 1fr));
-    margin: 0;
-    border-top: 1px solid var(--line);
+    gap: var(--space-5);
   }
-  div {
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) 0;
+  }
+  .figure {
     display: grid;
     align-content: start;
-    gap: 2px;
-    padding: var(--space-3) var(--space-4) var(--space-3) 0;
-    border-bottom: 1px solid var(--line);
+    gap: 4px;
+    min-width: 0;
+    max-width: 320px;
+    padding: 0 40px;
+    border-left: 1px solid var(--line);
   }
-  dt {
-    color: var(--muted);
-    font-size: 11px;
+  .row > .figure:first-child,
+  .big {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .big {
+    max-width: none;
+  }
+  .big .text {
+    overflow: visible;
+    white-space: normal;
+  }
+  a.figure:hover .text {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .value {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .photo {
+    width: 28px;
+    flex: none;
+  }
+  .text {
+    overflow: hidden;
+    font-size: 22px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  dd {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
+  .big .text {
+    font-size: clamp(40px, 5vw, 56px);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
-  dd.long {
-    font-size: 18px;
+  .label {
+    color: var(--muted);
+    font-size: var(--text-m);
   }
-  .change {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0;
+  .big .label {
+    font-size: var(--text-l);
   }
-  .change span {
-    font-weight: 400;
+  .grey {
     color: var(--faint);
+    font-size: var(--text-s);
   }
-  .up {
-    color: var(--up);
-  }
-  .down {
-    color: var(--down);
+  /* On a phone two per line: the rule starts each odd one. */
+  @media (max-width: 599px) {
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .figure {
+      padding: 0 var(--space-4);
+    }
+    .row > .figure:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
   }
 </style>

@@ -4,7 +4,10 @@
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/svelte/menu";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { authClient } from "../../auth/index.ts";
   import type { Me } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Icon, type IconName } from "../../ui/kit/index.ts";
@@ -43,6 +46,13 @@
     ...main.map((l) => (l.section === "retrospective" ? { ...l, label: m.nav_retro_short() } : l)),
     { section: "search", href: searchPath(), label: m.nav_search(), icon: "search" },
   ]);
+  async function account(value: string) {
+    if (value === "settings") await goto(settingsPath());
+    if (value === "signout") {
+      await authClient.signOut();
+      await goto(homePath(), { refreshAll: true });
+    }
+  }
   const signIn = $derived(`/connexion?redirect=${encodeURIComponent(page.url.pathname + page.url.search)}`);
 </script>
 
@@ -64,6 +74,24 @@
         </ul>
       {/each}
     </nav>
+    <div class="account">
+      {#if viewer}
+        <Menu onAction={account}>
+          <MenuTrigger class="who">
+            <span class="avatar">{viewer.userName.charAt(0).toUpperCase()}</span>
+            <span class="who-name">{viewer.userName}</span>
+            <Icon name="more" size={16} />
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem value="settings">{m.nav_settings()}</MenuItem>
+            <MenuSeparator />
+            <MenuItem value="signout">{m.signout()}</MenuItem>
+          </MenuContent>
+        </Menu>
+      {:else}
+        <a class="signin wide" href={signIn}>{m.signin_submit()}</a>
+      {/if}
+    </div>
   </aside>
 
   <header class="topbar">
@@ -149,6 +177,7 @@
   .signin {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     height: 32px;
     padding: 0 14px;
     border-radius: 999px;
@@ -274,6 +303,53 @@
     .search {
       display: block;
       width: 280px;
+    }
+    /* The account sits at the bottom of the sidebar; the top bar keeps only the search. */
+    .top-actions .avatar,
+    .top-actions .signin {
+      display: none;
+    }
+    .account {
+      margin-top: auto;
+      padding-top: var(--space-3);
+      border-top: 1px solid #161616;
+    }
+    .signin.wide {
+      width: 100%;
+      height: 40px;
+      transition: background-color 120ms;
+    }
+    .signin.wide:hover {
+      background: #e2e2e2;
+    }
+    .account :global(.who) {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      height: 48px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: var(--text-m);
+      text-align: left;
+      cursor: pointer;
+    }
+    .account :global(.who:hover),
+    .account :global(.who[data-state="open"]) {
+      background: var(--chip);
+      color: var(--ink);
+    }
+    .who-name {
+      flex: 1;
+      overflow: hidden;
+      color: var(--ink);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     main {
       padding-bottom: var(--space-7);
