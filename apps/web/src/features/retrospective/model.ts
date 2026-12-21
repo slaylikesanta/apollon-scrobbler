@@ -32,54 +32,82 @@ function change(percent: number | null | undefined, year: number | undefined): F
 /** Whole minutes from milliseconds. */
 const minutesOf = (ms: number) => Math.round(ms / 60_000);
 
-/**
- * The year told in one sentence, before any figure: "En 2026, tu as écouté 20 837 minutes de musique,
- * soit 14 jours, sur 6 100 titres de 1 752 artistes." Listens stand in when no duration is known.
- */
-export function story(w: Wrapped): string {
-  const minutes = minutesOf(w.listeningTimeMs);
-  const tracks = formatCount(w.recordingCount);
-  const artists = formatCount(w.artistCount);
-  return minutes > 0
-    ? m.retro_story({
-        year: w.year,
-        minutes: formatCount(minutes),
-        days: formatDays(Math.max(1, Math.round(minutes / 1440))),
-        tracks,
-        artists,
-      })
-    : m.retro_story_plays({ year: w.year, listens: formatCount(w.listenCount), tracks, artists });
+const percentChange = (now: number, before: number) =>
+  before > 0 ? Math.round(((now - before) / before) * 1000) / 10 : null;
+
+/** Days of the year so far (all of it once it is over). */
+function yearDays(w: Wrapped): number {
+  const end = Math.min(w.to, Date.now() / 1000);
+  return Math.max(w.activeDays, Math.round((end - w.from) / 86_400));
 }
 
 /**
- * The year's figures in one row, each with its change against the year before written out:
- * minutes (when known), listens, artists, tracks, days with a listen.
+ * The one big figure of the year: its minutes (its listens when no player reported durations), and a
+ * grey line that says what it means: "Soit 67 jours de musique, −24 % par rapport à 2025."
+ */
+export function yearHero(w: Wrapped): { value: string; label: string; line: string } {
+  const prev = w.previousYear;
+  const minutes = minutesOf(w.listeningTimeMs);
+  const delta = (p: number | null | undefined) =>
+    p === null || p === undefined || !prev
+      ? ""
+      : m.retro_hero_change({ change: formatChange(p), year: prev.year });
+  if (minutes > 0) {
+    return {
+      value: formatCount(minutes),
+      label: m.retro_hero_minutes({ year: w.year }),
+      line:
+        m.retro_hero_days({ days: formatDays(Math.max(1, Math.round(minutes / 1440))) }) +
+        delta(prev?.timeChange) +
+        ".",
+    };
+  }
+  return {
+    value: formatCount(w.listenCount),
+    label: m.retro_hero_listens({ year: w.year }),
+    line:
+      m.retro_hero_per_day({ count: formatCount(Math.round(w.averagePerDay)) }) +
+      delta(prev?.listenChange) +
+      ".",
+  };
+}
+
+/**
+ * The figures under it, four equal columns each with a grey line: listens (or the daily average when
+ * the hero is already listens), artists and tracks against the year before, days with a listen.
  */
 export function yearFigures(w: Wrapped): Figure[] {
   const prev = w.previousYear;
-  const minutes = minutesOf(w.listeningTimeMs);
+  const timed = w.listeningTimeMs > 0;
   return [
-    ...(minutes > 0
-      ? [
-          {
-            label: m.stat_minutes(),
-            value: formatCount(minutes),
-            change: change(prev?.timeChange, prev?.year),
-          },
-        ]
-      : []),
-    {
-      label: m.stat_listens(),
-      value: formatCount(w.listenCount),
-      change: change(prev?.listenChange, prev?.year),
-    },
+    timed
+      ? {
+          label: m.stat_listens(),
+          value: formatCount(w.listenCount),
+          change: change(prev?.listenChange, prev?.year),
+        }
+      : {
+          label: m.retro_per_day(),
+          value: formatCount(Math.round(w.averagePerDay)),
+          note: m.retro_per_day_note(),
+        },
     {
       label: m.stat_artists(),
       value: formatCount(w.artistCount),
       change: change(prev?.artistChange, prev?.year),
     },
-    { label: m.stat_tracks(), value: formatCount(w.recordingCount) },
-    { label: m.retro_active_days(), value: formatCount(w.activeDays) },
+    {
+      label: m.stat_tracks(),
+      value: formatCount(w.recordingCount),
+      change: prev
+        ? change(percentChange(w.recordingCount, prev.recordingCount), prev.year)
+        : undefined,
+    },
+    {
+      label: m.retro_active_days(),
+      value: formatCount(w.activeDays),
+      note: m.retro_days_out_of({ total: formatCount(yearDays(w)) }),
+    },
   ];
 }
 
@@ -165,55 +193,68 @@ function mostLoyal(w: Wrapped, except?: string): { artist: string; months: numbe
   return best && best.months >= 2 ? best : null;
 }
 
-/** Days of the year so far (all of it once it is over). */
-function yearDays(w: Wrapped): number {
-  const end = Math.min(w.to, Date.now() / 1000);
-  return Math.max(w.activeDays, Math.round((end - w.from) / 86_400));
-}
+/** "3 722 min · 2 799 écoutes": the same two measures on every favourite. */
+const amount = (ms: number, listens: number) =>
+  ms > 0
+    ? `${m.count_min({ count: formatCount(minutesOf(ms)) })} · ${formatPlays(listens)}`
+    : formatPlays(listens);
 
 /**
- * The year's favourites as media cards: artist, track, album and discovery of the year, each with its
- * picture (a track without a sleeve falls back to its artist's photo) and a link to its page.
+ * The year's favourites as compact media rows: the artist, the track and the album of the year, then
+ * the discovery. When the track comes from the album, the album says so and the track's place goes to
+ * the most faithful other artist, so no picture shows twice.
  */
 export function favourites(w: Wrapped, periode: Period): Highlight[] {
-  const total = w.listeningTimeMs;
   const artist = w.topArtists[0];
   const track = w.topTracks[0];
   const album = w.topAlbums[0];
   const found = w.topDiscoveries[0];
-  const list: (Highlight | undefined)[] = [
+  const fromAlbum = Boolean(
+    track && album && track.artist === album.artist && track.album === album.album,
+  );
+  const loyal = fromAlbum ? mostLoyal(w, artist?.artist) : null;
+  const list: (Highlight | undefined | null)[] = [
     artist && {
       label: m.retro_record_artist(),
       title: artist.artist,
-      detail:
-        total > 0 && artist.listeningTimeMs > 0
-          ? m.retro_record_artist_detail({
-              minutes: m.count_minutes({ count: formatCount(minutesOf(artist.listeningTimeMs)) }),
-              share: `${Math.round((artist.listeningTimeMs / total) * 100)} %`,
-            })
-          : formatPlays(artist.listenCount),
+      detail: amount(artist.listeningTimeMs, artist.listenCount),
       lookup: { kind: "artist", artist: artist.artist },
       href: explorerPath({ periode, artiste: artist.artist }),
     },
-    track && {
-      label: m.retro_record_track(),
-      title: track.track,
-      detail: `${track.artist} · ${formatPlays(track.listenCount)}`,
-      lookup: { kind: "album", artist: track.artist, album: track.album, track: track.track },
-      fallback: { kind: "artist", artist: track.artist },
-      href: explorerPath({ periode: "all_time", artiste: track.artist, titre: track.track }),
-    },
+    track && !fromAlbum
+      ? {
+          label: m.retro_record_track(),
+          title: track.track,
+          detail: `${track.artist} · ${amount(track.listeningTimeMs, track.listenCount)}`,
+          lookup: { kind: "album", artist: track.artist, album: track.album, track: track.track },
+          fallback: { kind: "artist", artist: track.artist },
+          href: explorerPath({ periode: "all_time", artiste: track.artist, titre: track.track }),
+        }
+      : null,
     album && {
       label: m.retro_record_album(),
       title: album.album,
-      detail: `${album.artist} · ${formatPlays(album.listenCount)}`,
+      detail:
+        fromAlbum && track
+          ? m.retro_album_with_track({ track: track.track })
+          : `${album.artist} · ${amount(album.listeningTimeMs, album.listenCount)}`,
       lookup: { kind: "album", artist: album.artist, album: album.album },
       href: explorerPath({ periode, artiste: album.artist, album: album.album }),
+    },
+    loyal && {
+      label: m.retro_record_loyal(),
+      title: loyal.artist,
+      detail: m.retro_record_loyal_detail({ count: loyal.months }),
+      lookup: { kind: "artist", artist: loyal.artist },
+      href: explorerPath({ periode, artiste: loyal.artist }),
     },
     found && {
       label: m.retro_record_discovery(),
       title: found.artistName,
-      detail: `${m.retro_found_on({ date: formatDate(found.firstListenedAt) })} · ${formatPlays(found.listenCount)}`,
+      detail: m.retro_found_detail({
+        listens: formatPlays(found.listenCount),
+        date: formatDate(found.firstListenedAt),
+      }),
       lookup: { kind: "artist", artist: found.artistName },
       href: explorerPath({ periode, artiste: found.artistName }),
     },
@@ -222,17 +263,20 @@ export function favourites(w: Wrapped, periode: Period): Highlight[] {
 }
 
 /**
- * The year's records as rows, in pairs (an odd last row is dropped, so two columns end even): streak,
- * record day (with the longest session when it fell the same day), days with a listen, the most faithful
- * artist (another than the artist of the year), favourite hour.
+ * The year's records, each a label, a value and a grey detail, most telling first: streak, record day
+ * (with the longest session when it fell that day), longest session otherwise, strongest month,
+ * favourite weekday and hour, sessions. Cut to whole rows of three (and of two): 3 or 6.
  */
 export function records(w: Wrapped): Fact[] {
   const day = w.busiestDay;
   const session = w.longestSession;
   const sessionDay = session ? formatDate(session.startedAt) : null;
-  const sameDay = day && sessionDay && formatDayStringWithYear(day.date) === sessionDay;
-  const loyal = mostLoyal(w, w.topArtists[0]?.artist);
+  const sameDay = Boolean(day && sessionDay && formatDayStringWithYear(day.date) === sessionDay);
   const hour = w.favouriteHour;
+  const weekday = w.weekdays.some((n) => n > 0) ? peakIndex(w.weekdays) : null;
+  const month = w.months.some((x) => x.listenCount > 0)
+    ? w.months[peakIndex(w.months.map((x) => x.listenCount))]
+    : null;
   const list: (Fact | null)[] = [
     w.longestStreak && w.longestStreak.days > 0
       ? {
@@ -264,21 +308,23 @@ export function records(w: Wrapped): Fact[] {
           detail: `${formatPlays(session.listenCount)} · ${sessionDay}`,
         }
       : null,
-    w.activeDays > 0
+    month
       ? {
-          label: m.retro_active_days(),
-          value: m.retro_days_of({
-            count: formatCount(w.activeDays),
-            total: formatCount(yearDays(w)),
-          }),
-          detail: m.retro_per_day_detail({ count: formatCount(Math.round(w.averagePerDay)) }),
+          label: m.retro_record_month(),
+          value: capitalize(monthLabel(month.month)),
+          detail: month.topArtist
+            ? m.retro_record_month_detail({
+                listens: formatPlays(month.listenCount),
+                artist: month.topArtist.artist,
+              })
+            : formatPlays(month.listenCount),
         }
       : null,
-    loyal
+    weekday !== null
       ? {
-          label: m.retro_record_loyal(),
-          value: loyal.artist,
-          detail: m.retro_record_loyal_detail({ count: loyal.months }),
+          label: m.retro_favourite_day(),
+          value: capitalize(weekdayNames("long")[weekday] ?? ""),
+          detail: formatPlays(w.weekdays[weekday] ?? 0),
         }
       : null,
     hour
@@ -288,10 +334,21 @@ export function records(w: Wrapped): Fact[] {
           detail: formatPlays(hour.listenCount),
         }
       : null,
+    w.sessionCount > 0
+      ? {
+          label: m.retro_sessions(),
+          value: formatCount(w.sessionCount),
+          detail: m.retro_sessions_detail({
+            count: formatCount(Math.round(w.listenCount / w.sessionCount)),
+          }),
+        }
+      : null,
   ];
   const rows = list.filter((r): r is Fact => r !== null);
-  return rows.length % 2 === 1 && rows.length > 1 ? rows.slice(0, -1) : rows;
+  return rows.length >= 6 ? rows.slice(0, 6) : rows.length >= 3 ? rows.slice(0, 3) : rows;
 }
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const monthLabel = (period: string) => formatMonthName(period);
 /** "2026-06" → "juin", "2026-07" → "juil." (the locale's own short names: no two alike). */

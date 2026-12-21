@@ -76,7 +76,7 @@ export class InsightsService {
     if (!cache) return compute();
     return versioned({
       cache,
-      key: `insights:v4:${user.id}:${name}:${JSON.stringify(params)}`,
+      key: `insights:v5:${user.id}:${name}:${JSON.stringify(params)}`,
       version: byListenCount ? user.dataVersion : "any",
       ttlSeconds: CACHE_TTL,
       compute,
@@ -215,7 +215,8 @@ export class InsightsService {
           : null,
         listeningTime: {
           totalMs: duration.totalMs,
-          // Clients do not always send a duration: this says how much of the total is measured.
+          // Clients do not always send a duration: listens without one are estimated (see the
+          // repository's duration); this says how many of the total were measured.
           listensWithDuration: duration.listensWithDuration,
         },
       };
@@ -551,8 +552,7 @@ export class InsightsService {
     });
     const window = yearWindow(year);
     const before = yearWindow(year - 1);
-    // "by-time": tops ranked by listening time (older entries ranked by listens).
-    return this.cached(user, "wrapped", [year, offset, "by-time"], async () => {
+    return this.cached(user, "wrapped", [year, offset], async () => {
       const query = { userId: user.id, window, utcOffsetSeconds: offset };
       const ranking = (entity: "artists" | "recordings" | "releases") =>
         this.insights.ranking({ ...query, entity, limit: 10 });

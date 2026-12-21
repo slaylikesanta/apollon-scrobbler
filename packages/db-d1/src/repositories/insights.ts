@@ -145,14 +145,35 @@ export function d1Insights(db: D1Like): InsightsRepository {
     },
 
     async duration({ userId, window }) {
-      const ms = DURATION_MS;
-      const [row] = await all<{ total: number | null; n: number }>(
-        `SELECT sum(${ms}) AS total, count(${ms}) AS n FROM listens WHERE ${WINDOW} AND additional_info IS NOT NULL`,
+      // Many players send no duration. A listen without one counts as long as the other listens of the
+      // same track in the window, else as the window's average listen; never as nothing. Without any
+      // duration in the window there is nothing to go on, and the total stays 0.
+      const [row] = await all<{
+        total: number | null;
+        k: number | null;
+        est: number | null;
+        unknown: number | null;
+      }>(
+        `WITH t AS (
+           SELECT count(*) AS n, count(d) AS k, sum(d) AS s
+           FROM (SELECT artist_name, track_name, ${DURATION_MS} AS d FROM listens WHERE ${WINDOW})
+           GROUP BY artist_name, track_name
+         )
+         SELECT sum(s) AS total, sum(k) AS k,
+                sum(CASE WHEN k > 0 THEN (n - k) * s / k ELSE 0 END) AS est,
+                sum(CASE WHEN k = 0 THEN n ELSE 0 END) AS unknown
+         FROM t`,
         userId,
         window.fromTs,
         window.toTs,
       );
-      return { totalMs: Math.round(row?.total ?? 0), listensWithDuration: row?.n ?? 0 };
+      const measured = row?.total ?? 0;
+      const k = row?.k ?? 0;
+      const average = k > 0 ? measured / k : 0;
+      return {
+        totalMs: Math.round(measured + (row?.est ?? 0) + (row?.unknown ?? 0) * average),
+        listensWithDuration: k,
+      };
     },
 
     async discoveries({ userId, window, entity, limit }) {
@@ -213,10 +234,17 @@ export function d1Insights(db: D1Like): InsightsRepository {
       const e = ENTITY[entity];
       const rows = await all<Row & { ms: number | null }>(
         // Ranked by listening time, as the year in review shows it: a few long tracks can outweigh
-        // many short ones. Listens decide between equal times (and alone when no duration is known).
-        `SELECT ${e.cols}, count(*) AS listen_count, sum(${DURATION_MS}) AS ms
-         FROM ${e.from} WHERE ${WINDOW}${e.filter} GROUP BY ${e.group}
-         ORDER BY coalesce(ms, 0) DESC, listen_count DESC, ${e.group} LIMIT ?4`,
+        // many short ones. A listen without a duration counts as the entity's average listen, else
+        // as the window's (see duration); listens decide between equal times.
+        `SELECT ${e.cols}, count(*) AS listen_count,
+                coalesce(sum(d), 0) + (count(*) - count(d)) * coalesce(
+                  sum(d) / count(d),
+                  sum(sum(d)) OVER () / sum(count(d)) OVER (),
+                  0
+                ) AS ms
+         FROM (SELECT *, ${DURATION_MS} * 1.0 AS d FROM ${e.from} WHERE ${WINDOW}${e.filter})
+         GROUP BY ${e.group}
+         ORDER BY ms DESC, listen_count DESC, ${e.group} LIMIT ?4`,
         userId,
         window.fromTs,
         window.toTs,

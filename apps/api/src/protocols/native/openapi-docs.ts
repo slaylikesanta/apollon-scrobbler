@@ -225,7 +225,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getSummary",
     tag: "Stats",
     description:
-      "Totals over the range: listens, distinct artists, recordings and releases, first and last listen, number of days with listens, average listens per day (over the whole range and per active day), the busiest day, and the listening time.\n\n`listeningTime.totalMs` only adds up durations that clients sent (`durationMs`); `listensWithDuration` says how many listens had one, so you can tell how complete it is.",
+      "Totals over the range: listens, distinct artists, recordings and releases, first and last listen, number of days with listens, average listens per day (over the whole range and per active day), the busiest day, and the listening time.\n\n`listeningTime.totalMs` adds up durations that clients sent (`durationMs`); a listen without one counts as the same track's other listens in the range, else as the range's average listen (0 when no listen of the range has a duration). `listensWithDuration` says how many listens were measured, so you can tell how much is estimated.",
   },
   "GET /users/{userName}/stats/clock": {
     operationId: "getListeningClock",
@@ -309,7 +309,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getYearInReview",
     tag: "Insights",
     description:
-      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak with its dates, busiest day and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday, top 10 artists / tracks / albums with their listening time, how many artists and tracks were discovered (with the top discoveries), sessions, the year before for comparison, and `firstYear` (the year of the first listen) to list the years available.",
+      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak with its dates, busiest day and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday, top 10 artists / tracks / albums ranked by listening time (listens without a duration count as the entity's average listen, else the year's), how many artists and tracks were discovered (with the top discoveries), sessions, the year before for comparison, and `firstYear` (the year of the first listen) to list the years available.",
   },
   "GET /users/{userName}/stats/milestones": {
     operationId: "getMilestones",

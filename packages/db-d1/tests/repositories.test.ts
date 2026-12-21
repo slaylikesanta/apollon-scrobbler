@@ -478,7 +478,7 @@ describe("year in review queries", () => {
     });
   });
 
-  test("ranking orders by listening time, then listens, and reports both", async () => {
+  test("ranking orders by listening time (estimated where missing), then listens", async () => {
     const rows = await repos.insights.ranking({
       ...q(T0 + 10, T0 + 20),
       entity: "artists",
@@ -487,7 +487,20 @@ describe("year in review queries", () => {
     // Air: one long listen (2 s) before Moby: two short ones (1 s in all).
     expect(rows[0]).toMatchObject({ artistName: "Air", listeningTimeMs: 2000 });
     expect(rows[1]).toMatchObject({ artistName: "Moby", listenCount: 2, listeningTimeMs: 1000 });
-    expect(rows.at(-1)?.listeningTimeMs).toBe(0);
+    // The joint credit carries no duration: it counts as the window's average listen (1 s), never as 0.
+    expect(rows.find((r) => r.artistName === "Peso Pluma")?.listeningTimeMs).toBe(1000);
+  });
+
+  test("listening time: a listen without a duration counts as its track's, else the window's average", async () => {
+    // Measured: Air 2 s, Moby 2 × 0.5 s (3 listens, 3 s); the joint credit's listen counts as 1 s.
+    expect(await repos.insights.duration(q(T0 + 10, T0 + 20))).toEqual({
+      totalMs: 4000,
+      listensWithDuration: 3,
+    });
+    // Moby's later listen has no duration: it counts as Moby's Porcelain (0.5 s).
+    expect((await repos.insights.duration(q(T0 + 12, T0 + 30))).totalMs).toBe(1500);
+    // No duration at all: nothing to go on.
+    expect((await repos.insights.duration(q(T0, T0 + 1))).totalMs).toBe(0);
   });
 
   test("first listen of all time, in one seek", async () => {

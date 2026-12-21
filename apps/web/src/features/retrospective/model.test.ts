@@ -8,7 +8,7 @@ import {
   parseYear,
   favourites,
   records,
-  story,
+  yearHero,
   weekdayNames,
   yearChoices,
   yearFigures,
@@ -34,6 +34,7 @@ const wrapped = {
   busiestDay: { date: "2026-03-02", listenCount: 9 },
   longestSession: { listenCount: 7, startedAt: 1772481600, endedAt: 1772481600 + 7200 },
   favouriteHour: { hour: 22, listenCount: 8 },
+  sessionCount: 5,
   firstListenedAt: 1767312000,
   newArtists: 2,
   newTracks: 5,
@@ -72,29 +73,26 @@ describe("retrospective", () => {
     expect(yearChoices(2027, 2026)).toEqual([2026]);
   });
 
-  test("the year in one sentence, then its figures with the change written out", () => {
-    expect(nbsp(story(wrapped))).toBe(
-      "En 2026, tu as écouté 120 minutes de musique, soit 1 jour, sur 9 titres de 4 artistes.",
-    );
+  test("one big figure, its meaning in a grey line, then four columns that all have a grey line", () => {
+    expect(yearHero(wrapped)).toMatchObject({ value: "120", label: "minutes d'écoute en 2026" });
+    expect(nbsp(yearHero(wrapped).line)).toBe("Soit 1 jour de musique.");
     const figures = yearFigures(wrapped);
     expect(figures.map((f) => f.label)).toEqual([
-      "Minutes",
       "Écoutes",
       "Artistes",
       "Titres",
       "Jours d'écoute",
     ]);
-    expect(figures[0]?.change).toBeUndefined();
-    expect(figures[1]?.change).toMatchObject({ up: true, against: "par rapport à 2025" });
-    expect(figures[2]?.change).toMatchObject({ up: false });
+    expect(figures.every((f) => f.change || f.note)).toBe(true);
+    expect(figures[0]?.change).toMatchObject({ up: true, against: "par rapport à 2025" });
+    expect(nbsp(figures[2]?.change?.text)).toBe("+800 %");
   });
 
-  test("listens instead of minutes when no player reported durations", () => {
+  test("listens make the big figure when no player reported durations", () => {
     const plain = { ...wrapped, listeningTimeMs: 0 };
-    expect(nbsp(story(plain))).toBe(
-      "En 2026, tu as enregistré 46 écoutes, sur 9 titres de 4 artistes.",
-    );
-    expect(yearFigures(plain).map((f) => f.label)).not.toContain("Minutes");
+    expect(yearHero(plain)).toMatchObject({ value: "46", label: "écoutes en 2026" });
+    expect(nbsp(yearHero(plain).line)).toBe("Soit 0 écoutes par jour, +100 % par rapport à 2025.");
+    expect(yearFigures(plain)[0]?.label).toBe("Par jour");
   });
 
   test("each chart highlights its peak and says it in one sentence", () => {
@@ -120,38 +118,45 @@ describe("retrospective", () => {
     expect(hourChart(empty).takeaway).toBeNull();
   });
 
-  test("favourites: artist, track and album of the year, with pictures and links", () => {
+  test("favourites: compact rows with the same two measures, and links", () => {
     const cards = favourites(wrapped, "this_year");
     expect(cards.map((c) => c.label)).toEqual(["Artiste de l'année", "Titre de l'année"]);
-    expect(cards[0]).toMatchObject({ title: "JUL", lookup: { kind: "artist", artist: "JUL" } });
-    expect(nbsp(cards[0]?.detail)).toBe("60 minutes · 50 % de ton année");
+    expect(nbsp(cards[0]?.detail)).toBe("60 min · 30 écoutes");
     expect(cards[0]?.href).toContain("artiste=JUL");
     // A track without a sleeve shows its artist's photo.
-    expect(cards[1]).toMatchObject({
-      lookup: { track: "Cantona" },
-      fallback: { kind: "artist", artist: "JUL" },
-    });
+    expect(cards[1]).toMatchObject({ fallback: { kind: "artist", artist: "JUL" } });
   });
 
-  test("records come in pairs, the record day carrying the session of that day", () => {
+  test("a track of the year from the album of the year is told on the album: no picture twice", () => {
+    const led = months.map((x, i) => ({
+      ...x,
+      topArtist: { artist: i < 9 ? "JUL" : "SCH", listenCount: 1 },
+    }));
+    const album = { artist: "JUL", album: "Oubliez-moi", listenCount: 20, listeningTimeMs: 0 };
+    const cards = favourites({ ...wrapped, topAlbums: [album], months: led }, "this_year");
+    expect(cards.map((c) => c.label)).toEqual([
+      "Artiste de l'année",
+      "Album de l'année",
+      "Le plus fidèle",
+    ]);
+    expect(cards[1]?.detail).toBe("Dont Cantona, ton titre de l'année");
+    expect(cards[2]).toMatchObject({ title: "SCH", detail: "En tête 3 mois sur 12" });
+  });
+
+  test("records fill whole rows of three, the record day carrying that day's session", () => {
     const rows = records(wrapped);
-    expect(rows.length % 2).toBe(0);
     expect(rows.map((r) => r.label)).toEqual([
       "Plus longue série",
       "Journée record",
-      "Jours d'écoute",
+      "Mois le plus fort",
+      "Jour préféré",
       "Heure préférée",
+      "Sessions d'écoute",
     ]);
     expect(nbsp(rows[1]?.detail)).toBe("2 mars 2026 · 2 h d'écoute d'affilée");
-  });
-
-  test("the most faithful artist is another than the artist of the year", () => {
-    const led = months.map((x, i) => ({
-      ...x,
-      topArtist: { artist: i < 6 ? "JUL" : i < 9 ? "SCH" : "Ninho", listenCount: 1 },
-    }));
-    const row = records({ ...wrapped, months: led }).find((r) => r.label === "Le plus fidèle");
-    expect(row).toMatchObject({ value: "SCH", detail: "En tête 3 mois sur 12" });
+    expect(rows[2]).toMatchObject({ value: "Mars", detail: "30 écoutes, porté par JUL" });
+    expect(rows[3]?.value).toBe("Samedi");
+    expect(records({ ...wrapped, sessionCount: 0, favouriteHour: null })).toHaveLength(3);
   });
 });
 

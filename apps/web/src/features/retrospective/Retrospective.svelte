@@ -33,7 +33,7 @@
     monthChart,
     favourites,
     records,
-    story,
+    yearHero,
     yearChoices,
     yearFigures,
   } from "./model.ts";
@@ -104,6 +104,7 @@
     })),
   );
 
+  const hero = $derived(yearHero(w));
   const figures = $derived(yearFigures(w));
   const charts = $derived({ months: monthChart(w), hours: hourChart(w), days: dayChart(w) });
   let rhythm: "months" | "hours" | "days" = $state("months");
@@ -142,7 +143,11 @@
   {#if w.listenCount > 0}
     <Section title={m.retro_in_brief()}>
       <div class="brief">
-        <p class="story num">{story(w)}</p>
+        <div class="hero-figure">
+          <strong class="num">{hero.value}</strong>
+          <span class="hero-label">{hero.label}</span>
+          <p class="hero-line num">{hero.line}</p>
+        </div>
         <Figures figures={figures} />
       </div>
     </Section>
@@ -284,13 +289,24 @@
     display: grid;
     gap: var(--space-5);
   }
-  .story {
-    max-width: 44ch;
-    color: var(--ink);
-    font-size: var(--text-figure);
+  .hero-figure {
+    display: grid;
+    gap: 2px;
+  }
+  .hero-figure strong {
+    font-size: var(--text-display);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .hero-label {
+    font-size: var(--text-lead);
     font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.01em;
+  }
+  .hero-line {
+    margin-top: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-l);
   }
   .rhythm {
     display: grid;

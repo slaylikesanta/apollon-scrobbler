@@ -1211,7 +1211,7 @@ const baseDocument = {
       get: {
         summary: "Totals, busiest day, listening time and averages",
         description:
-          "`listeningTime.totalMs` only adds up durations sent by clients (`durationMs`); `listensWithDuration` says how many listens had one.",
+          "`listeningTime.totalMs` adds up durations sent by clients (`durationMs`); a listen without one counts as the same track's other listens in the range, else as the range's average listen. `listensWithDuration` says how many were measured.",
         parameters: [userName, range, utcOffsetParam],
         responses: {
           "200": ok("Summary", {

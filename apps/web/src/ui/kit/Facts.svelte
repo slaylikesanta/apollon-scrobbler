@@ -1,6 +1,6 @@
 <!--
-  Facts as flat rows in two columns (one on a phone), split by thin lines: the label in small grey
-  capitals with its detail under it on the left, the value on the right.
+  Facts in equal columns (three on a computer, two on a tablet, one on a phone), each under a thin
+  line: a small uppercase label, the value right under it, a grey detail.
 -->
 <script lang="ts">
   import type { Fact } from "./items.ts";
@@ -10,12 +10,10 @@
 
 <dl>
   {#each facts as fact (fact.label)}
-    <div class="row">
-      <dt>
-        <span class="label">{fact.label}</span>
-        {#if fact.detail}<span class="detail num">{fact.detail}</span>{/if}
-      </dt>
-      <dd class="num">{fact.value}</dd>
+    <div class="fact">
+      <dt>{fact.label}</dt>
+      <dd class="num value">{fact.value}</dd>
+      {#if fact.detail}<dd class="num detail">{fact.detail}</dd>{/if}
     </div>
   {/each}
 </dl>
@@ -23,52 +21,49 @@
 <style>
   dl {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: var(--space-6);
     margin: 0;
   }
-  @media (max-width: 699px) {
+  @media (max-width: 1023px) {
+    dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 599px) {
     dl {
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+  .fact {
+    display: grid;
+    align-content: start;
+    gap: 6px;
     min-width: 0;
-    padding: var(--space-4) 0;
-    border-bottom: 1px solid var(--line);
+    padding: var(--space-4) 0 var(--space-5);
+    border-top: 1px solid var(--line);
   }
   dt {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-  }
-  .label {
     color: var(--muted);
     font-size: var(--text-label);
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  .detail {
+  dd {
+    margin: 0;
     overflow: hidden;
-    color: var(--faint);
-    font-size: var(--text-m);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  dd {
-    flex: none;
-    max-width: 55%;
-    margin: 0;
-    overflow: hidden;
-    font-size: var(--text-lead);
+  .value {
+    font-size: var(--text-figure);
     font-weight: 600;
-    text-align: right;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .detail {
+    color: var(--faint);
+    font-size: var(--text-s);
   }
 </style>
