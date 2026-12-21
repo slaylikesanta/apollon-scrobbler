@@ -260,6 +260,9 @@
     justify-content: space-between;
     gap: var(--space-3);
   }
+  .topline > :global(:last-child) {
+    margin-left: auto;
+  }
   h1 {
     font-size: var(--text-display);
     font-weight: 700;
@@ -282,6 +285,12 @@
   }
   .back:hover {
     color: var(--ink);
+  }
+  /* From 1024px the top bar has back and forward arrows: no second way back in the page. */
+  @media (min-width: 1024px) {
+    .back {
+      display: none;
+    }
   }
   .link {
     display: block;

@@ -1,12 +1,11 @@
 <!--
-  The year in review, from one request: the year over the top artist's photo, the year in figures, top
+  The year in review, from one request: the year and its selector, the year in figures, top
   artists, albums and tracks, the rhythm (months, hours or weekdays in one chart), discoveries, records.
 -->
 <script lang="ts">
   import type { Wrapped } from "../../api/index.ts";
     import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Cover } from "../../ui/cover/index.ts";
   import {
     Bars,
     Empty,
@@ -106,45 +105,24 @@
   const chart = $derived(charts[rhythm]);
   const favouriteCards = $derived(favourites(w, periode));
   const recordRows = $derived(records(w));
-  const top = $derived(w.topArtists[0]);
 </script>
 
 <div class="page">
-  <header class="hero">
-    {#if top}
-      <div class="hero-photo" aria-hidden="true">
-        <Cover lookup={{ kind: "artist", artist: top.artist }} radius="0" />
-      </div>
-    {/if}
-    <div class="hero-text">
-      {#if w.listenCount > 0}
-        <h1 class="num">{m.nav_retro()} {w.year}</h1>
-        {#if top}
-          <p class="meta">{m.retro_headline({ artist: top.artist, amount: minutesOrPlays(top.listeningTimeMs, top.listenCount) })}</p>
-        {/if}
-      {:else}
-        <h1>{m.retro_empty({ year: w.year })}</h1>
-        <PeriodSelect
-          label={m.retro_years()}
-          value={String(w.year)}
-          options={years}
-          href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
-        />
-      {/if}
-    </div>
+  <header class="head">
+    <h1 class="num">
+      {w.listenCount > 0 ? `${m.nav_retro()} ${w.year}` : m.retro_empty({ year: w.year })}
+    </h1>
+    <PeriodSelect
+      label={m.retro_years()}
+      value={String(w.year)}
+      options={years}
+      href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
+    />
   </header>
 
 
   {#if w.listenCount > 0}
     <Section title={m.retro_in_brief()}>
-      {#snippet aside()}
-      <PeriodSelect
-        label={m.retro_years()}
-        value={String(w.year)}
-        options={years}
-        href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
-      />
-      {/snippet}
       <div class="brief">
         <div class="hero-figure">
           <strong class="num">{hero.value}</strong>
@@ -238,57 +216,17 @@
       padding-top: var(--space-5);
     }
   }
-  .hero {
-    position: relative;
-    display: grid;
-    align-items: end;
-    min-height: 320px;
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--page-x)) 0;
-    padding: var(--space-6) var(--page-x) var(--space-5);
-    overflow: hidden;
-  }
-  .hero-photo {
-    position: absolute;
-    inset: 0;
-    filter: brightness(0.68) saturate(0.9);
-  }
-  .hero-photo :global(.cover) {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-  }
-  .hero-photo :global(img) {
-    object-position: 50% 25%;
-  }
-  .hero-photo::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to top, #000 0%, rgb(0 0 0 / 0%) 55%),
-      linear-gradient(to right, rgb(0 0 0 / 70%) 0%, rgb(0 0 0 / 0%) 60%);
-  }
-  @media (min-width: 1024px) {
-    .hero {
-      min-height: 380px;
-    }
-  }
-  .hero-text {
-    position: relative;
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
   }
   h1 {
     font-size: var(--text-display);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.035em;
-  }
-  .meta {
-    color: rgb(255 255 255 / 75%);
-    font-size: var(--text-m);
-    line-height: 1.5;
   }
   .brief {
     display: grid;
@@ -305,8 +243,9 @@
     line-height: 1;
   }
   .hero-label {
+    color: var(--muted);
     font-size: var(--text-lead);
-    font-weight: 600;
+    font-weight: 500;
   }
   .hero-line {
     margin-top: var(--space-2);
