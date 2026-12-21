@@ -11,6 +11,15 @@ describe("splitArtistCredit", () => {
     ["Peso Pluma, Tito Double P & Natanael Cano", ["Peso Pluma", "Tito Double P", "Natanael Cano"]],
     ["Nicki Minaj ft. Drake & Lil Wayne", ["Nicki Minaj", "Drake", "Lil Wayne"]],
     ["Drake & drake", ["Drake"]],
+    // Real credits from the library.
+    ["FUFU, Zuvi, & Reyan Quality", ["FUFU", "Zuvi", "Reyan Quality"]],
+    ["Travis Scott, Playboi Carti, & Future", ["Travis Scott", "Playboi Carti", "Future"]],
+    ["Future, Metro Boomin & The Weeknd", ["Future", "Metro Boomin", "The Weeknd"]],
+    ["The Weeknd & Ariana Grande", ["The Weeknd", "Ariana Grande"]],
+    ["ROSALÍA & The Weeknd", ["ROSALÍA", "The Weeknd"]],
+    ["Selena Gomez, benny blanco & The Marías", ["Selena Gomez", "benny blanco", "The Marías"]],
+    ["THE 8 & Vernon", ["THE 8", "Vernon"]],
+    ["Fufu & Tale$", ["Fufu", "Tale$"]],
   ])("%s is split", (credit, artists) => expect(splitArtistCredit(credit)).toEqual(artists));
 
   test.each([
@@ -24,6 +33,14 @@ describe("splitArtistCredit", () => {
     "Charli XCX",
     "Radiohead",
     "Mumford & Sons",
+    "Selena Gomez & the Scene",
+    "Tom Petty & The Heartbreakers",
+    "Cat & The Stoic",
+    "Sly & The Family Stone",
+    "Crosby, Stills, Nash & Young",
+    "W&W",
+    "&TEAM",
+    "F&D",
   ])("%s stays whole", (credit) => expect(splitArtistCredit(credit)).toEqual([credit]));
 });
 

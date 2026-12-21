@@ -207,13 +207,26 @@ export interface ArtistRepository {
   known(userId: UserId, names: string[]): Promise<Set<string>>;
   aliases(names: string[]): Promise<Map<string, string>>;
   learnAliases(pairs: [alias: string, artist: string][]): Promise<void>;
-  /** Which (artist, album) pairs the user already has listens under, as `artist\u0000album` keys. */
-  knownAlbums(userId: UserId, pairs: [artist: string, album: string][]): Promise<Set<string>>;
   /**
-   * The name each spelling key (`artistKey`) is stored under. Keys not seen before are recorded with the name
-   * given; a key already recorded keeps its name. One round trip.
+   * A fuller edition arrived ("Midnights (3am Edition)" after "Midnights"): the album's name becomes `to`, for
+   * the key and for the user's listens, loved tracks and obsessions of `artist` (and of the joint credits naming
+   * it) stored under `from`. Bumps the user's data version. One round trip.
    */
-  spellings(pairs: [key: string, artist: string][]): Promise<Map<string, string>>;
+  renameAlbum(
+    userId: UserId,
+    key: [artistKey: string, albumKey: string],
+    artist: string,
+    from: string,
+    to: string,
+  ): Promise<void>;
+  /**
+   * The name each artist spelling key (`artistKey`) and each album (`artistKey\u0000albumKey`) is stored under.
+   * Keys not seen before are recorded with the name given; a key already recorded keeps its name. One round trip.
+   */
+  names(
+    artists: [key: string, artist: string][],
+    albums: [artistKey: string, albumKey: string, album: string][],
+  ): Promise<{ artists: Map<string, string>; albums: Map<string, string> }>;
   /** (artist, album) pairs of the user's listens, other artists than `name`, whose album title starts with `name`. At most 20. */
   albumsStartingWith(userId: UserId, name: string): Promise<{ artist: string; album: string }[]>;
 }

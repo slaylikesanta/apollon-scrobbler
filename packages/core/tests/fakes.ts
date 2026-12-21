@@ -1,6 +1,7 @@
 /** Minimal in-memory `Repositories` used to test services without a database. */
 import type { FavouriteTrack, PlayingNow, StoredListen, TopRow, User } from "@scrobbler/types";
 import type { InsightsRepository, Repositories, TokenVerifier } from "../src/index.ts";
+import { splitArtistCredit } from "../src/index.ts";
 
 /** Raw token -> account id, standing in for the identity provider. */
 export function fakeVerifier(tokens: Map<string, string>): TokenVerifier {
@@ -12,6 +13,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
   const settings = new Map<string, string>();
   const aliases = new Map<string, string>();
   const spellings = new Map<string, string>();
+  const albumNames = new Map<string, string>();
   /** Bumped by every listen change, like users.data_version. */
   const version = { n: 0 };
   const listens: StoredListen[] = [];
@@ -264,18 +266,26 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
       async learnAliases(pairs) {
         for (const [a, b] of pairs) if (!aliases.has(a)) aliases.set(a, b);
       },
-      async knownAlbums(userId, pairs) {
-        return new Set(
-          pairs
-            .filter(([a, r]) =>
-              listens.some((l) => l.userId === userId && l.artistName === a && l.releaseName === r),
-            )
-            .map(([a, r]) => `${a}\u0000${r}`),
-        );
+      async renameAlbum(userId, [a, k], artist, from, to) {
+        albumNames.set(`${a}\u0000${k}`, to);
+        for (const l of listens)
+          if (
+            l.userId === userId &&
+            l.releaseName === from &&
+            (l.artistName === artist || splitArtistCredit(l.artistName).includes(artist))
+          )
+            l.releaseName = to;
       },
-      async spellings(pairs) {
-        for (const [k, a] of pairs) if (!spellings.has(k)) spellings.set(k, a);
-        return new Map(pairs.map(([k]) => [k, spellings.get(k)!]));
+      async names(artists, albums) {
+        for (const [k, a] of artists) if (!spellings.has(k)) spellings.set(k, a);
+        for (const [a, k, name] of albums)
+          if (!albumNames.has(`${a}\u0000${k}`)) albumNames.set(`${a}\u0000${k}`, name);
+        return {
+          artists: new Map(artists.map(([k]) => [k, spellings.get(k)!])),
+          albums: new Map(
+            albums.map(([a, k]) => [`${a}\u0000${k}`, albumNames.get(`${a}\u0000${k}`)!]),
+          ),
+        };
       },
       async albumsStartingWith(userId, name) {
         const seen = new Map<string, { artist: string; album: string }>();

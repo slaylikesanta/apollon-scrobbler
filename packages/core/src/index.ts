@@ -45,9 +45,12 @@ export {
   type BilingualName,
 } from "./artists/names.ts";
 export {
-  canonicalAlbum,
+  albumKey,
   editionBase,
   hasEditionMarker,
+  isEdition,
+  pickAlbum,
+  type AlbumVariant,
   withoutAdvisory,
   withoutStoreSuffixes,
 } from "./albums/names.ts";

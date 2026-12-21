@@ -4,13 +4,14 @@
  *
  * Credits only carry names, so this is a heuristic, tuned to keep band names whole:
  * - "feat.", "ft.", "featuring", "with", "avec", "x", "vs." always separate artists;
- * - "&" and "," separate artists unless a part starts with "The" ("Bob Marley & The Wailers",
- *   "Tyler, The Creator") or the whole credit is a known band (KEEP_WHOLE);
+ * - "&", "," and ", &" separate artists, unless the whole credit is a known band (KEEP_WHOLE) or a part after
+ *   the first starts with "The" ("Bob Marley & The Wailers", "Tyler, The Creator") and is not a known artist
+ *   of that form (THE_ARTISTS: "Future, Metro Boomin & The Weeknd" is three artists);
  * - "and", "et", "+", "/" never split ("Florence + The Machine", "AC/DC").
  * Single-artist credits come back as `[credit]`.
  */
 const FEATURING = /\s+(?:feat\.?|ft\.?|featuring|with|avec|x|vs\.?)\s+/i;
-const JOINT = /\s*&\s*|\s*,\s+/;
+const JOINT = /\s*,\s*&\s*|\s*&\s*|\s*,\s+/;
 
 /** Bands whose names contain "&" or ",". Lowercase; extend when a band gets split by mistake. */
 export const KEEP_WHOLE = new Set([
@@ -47,12 +48,32 @@ export const KEEP_WHOLE = new Set([
   "christine and the queens",
 ]);
 
-const startsWithThe = (part: string) => /^the\s/i.test(part);
+/** Artists whose own name starts with "The": after "&" or "," they are a guest, not the rest of a band name. */
+export const THE_ARTISTS = new Set([
+  "the weeknd",
+  "the marías",
+  "the marias",
+  "the kid laroi",
+  "the chainsmokers",
+  "the game",
+  "the neighbourhood",
+  "the 1975",
+  "the notorious b.i.g.",
+  "the alchemist",
+  "the-dream",
+  "the dream",
+  "the rose",
+  "the boyz",
+]);
+
+/** "& The Wailers": a part that completes a band name rather than naming another artist. */
+const bandTail = (part: string) => /^the\s/i.test(part) && !THE_ARTISTS.has(part.toLowerCase());
 
 function splitJoint(segment: string): string[] {
   if (KEEP_WHOLE.has(segment.toLowerCase())) return [segment];
   const parts = segment.split(JOINT).map((p) => p.trim());
-  if (parts.length < 2 || parts.some((p) => p.length < 2 || startsWithThe(p))) return [segment];
+  if (parts.length < 2 || parts.some((p) => p.length < 2) || parts.slice(1).some(bandTail))
+    return [segment];
   return parts;
 }
 

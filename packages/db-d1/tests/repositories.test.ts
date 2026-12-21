@@ -511,21 +511,70 @@ describe("year in review queries", () => {
 });
 
 describe("artist names", () => {
-  test("spellings: the first name recorded for a key stays", async () => {
-    await repos.artists.spellings([["desporutti", "Despo Rutti"]]);
+  test("names: the first name recorded for a key stays, artists and albums in one round trip", async () => {
+    await repos.artists.names(
+      [["desporutti", "Despo Rutti"]],
+      [["taylorswift", "midnights", "Midnights"]],
+    );
     db.roundTrips = 0;
-    expect(
-      await repos.artists.spellings([
+    const out = await repos.artists.names(
+      [
         ["desporutti", "Despo' Rutti"],
         ["gfriend", "GFRIEND"],
-      ]),
-    ).toEqual(
+      ],
+      [
+        ["taylorswift", "midnights", "midnights"],
+        ["taylorswift", "lover", "Lover"],
+      ],
+    );
+    expect(out.artists).toEqual(
       new Map([
         ["desporutti", "Despo Rutti"],
         ["gfriend", "GFRIEND"],
       ]),
     );
+    expect(out.albums).toEqual(
+      new Map([
+        ["taylorswift\u0000midnights", "Midnights"],
+        ["taylorswift\u0000lover", "Lover"],
+      ]),
+    );
     expect(db.roundTrips).toBe(1);
+  });
+
+  test("renameAlbum moves the artist's listens, its joint credits' and the key to the fuller edition", async () => {
+    await repos.listens.insertMany(
+      userId,
+      [
+        listen(500, { artistName: "Taylor Swift", releaseName: "Midnights" }),
+        listen(501, { artistName: "Taylor Swift & Ice Spice", releaseName: "Midnights" }),
+        listen(502, { artistName: "Relaxing Piano", releaseName: "Midnights" }),
+      ],
+      T0,
+    );
+    await repos.artists.names([], [["taylorswift", "midnights", "Midnights"]]);
+    db.roundTrips = 0;
+    await repos.artists.renameAlbum(
+      userId,
+      ["taylorswift", "midnights"],
+      "Taylor Swift",
+      "Midnights",
+      "Midnights (3am Edition)",
+    );
+    expect(db.roundTrips).toBe(1);
+    const { results } = await db
+      .prepare(
+        "SELECT artist_name, release_name FROM listens WHERE listened_at >= ?1 ORDER BY listened_at",
+      )
+      .bind(T0 + 500)
+      .all<{ artist_name: string; release_name: string }>();
+    expect(results.map((r) => r.release_name)).toEqual([
+      "Midnights (3am Edition)",
+      "Midnights (3am Edition)",
+      "Midnights",
+    ]);
+    const names = await repos.artists.names([], [["taylorswift", "midnights", "x"]]);
+    expect(names.albums.get("taylorswift\u0000midnights")).toBe("Midnights (3am Edition)");
   });
 
   test("albums starting with a name, other artists only", async () => {

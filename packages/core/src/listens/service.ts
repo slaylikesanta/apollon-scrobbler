@@ -17,12 +17,8 @@ import {
   untangleTitle,
   withoutServiceLabel,
 } from "../artists/names.ts";
-import {
-  canonicalAlbum,
-  editionBase,
-  hasEditionMarker,
-  withoutStoreSuffixes,
-} from "../albums/names.ts";
+import { albumKey, isEdition, withoutStoreSuffixes } from "../albums/names.ts";
+import { splitArtistCredit } from "../artists/credits.ts";
 import { LISTEN_LIMITS } from "./limits.ts";
 import { toApiListen, toNewListen } from "./mapping.ts";
 import { validateSubmission } from "./validate.ts";
@@ -118,52 +114,75 @@ export class ListenService {
   }
 
   /**
-   * One spelling per artist: "Despo' Rutti" joins the "Despo Rutti" already stored (case, apostrophes, periods,
-   * dashes and spaces ignored, see `artistKey`). The first spelling seen is the one kept.
+   * One spelling per artist and one name per album, in one round trip.
+   *
+   * Artists: "Despo' Rutti" joins the "Despo Rutti" already stored (case, apostrophes, periods, dashes and spaces
+   * ignored, see `artistKey`); the first spelling seen is the one kept. The artists of a joint credit are respelled
+   * too ("Fufu & Tale$" becomes "FUFU & Tale$" when the library has FUFU), so a featuring never starts a second artist.
+   *
+   * Albums: "Midnights [Clean]" is stored as "Midnights", "Love, Yerin - EP" as "Love, Yerin", and every edition and
+   * capitalisation of an album under the name the library already uses for it (`albumKey`, under the credit's first
+   * artist, so "Taylor Swift, Ice Spice" files "Midnights (The Til Dawn Edition)" with Taylor Swift's Midnights).
+   * When a fuller edition arrives after the plain album, the album takes the edition's name (one more round trip,
+   * once per album).
    */
-  private async sameSpelling(names: string[]): Promise<Map<string, string>> {
-    const out = new Map<string, string>();
-    if (!this.artists || names.length === 0) return out;
+  private async sameNames(user: User, listens: { trackMetadata: TrackMetadata }[]): Promise<void> {
+    const named = listens.filter((l) => l.trackMetadata.release_name);
+    for (const l of named) {
+      const album = withoutStoreSuffixes(l.trackMetadata.release_name!);
+      if (album !== l.trackMetadata.release_name)
+        l.trackMetadata = { ...l.trackMetadata, release_name: album };
+    }
+    if (!this.artists || listens.length === 0) return;
+
+    const names = [...new Set(listens.map((l) => l.trackMetadata.artist_name))];
+    const parts = new Map(names.map((n) => [n, splitArtistCredit(n)]));
     const byKey = new Map<string, string>();
     for (const n of names) if (!byKey.has(artistKey(n))) byKey.set(artistKey(n), n);
-    const stored = await this.artists.spellings([...byKey]);
-    for (const n of new Set(names)) {
-      const key = artistKey(n);
-      const name = stored.get(key) ?? byKey.get(key)!;
-      if (name !== n) out.set(n, name);
-    }
-    return out;
-  }
+    for (const list of parts.values())
+      if (list.length > 1)
+        for (const p of list) if (!byKey.has(artistKey(p))) byKey.set(artistKey(p), p);
 
-  /**
-   * One name per album: "Midnights [Clean]" is stored as "Midnights", "Love, Yerin - EP" as "Love, Yerin", and "X (Deluxe)" joins "X" when the
-   * library already has it. Only names carrying such a marker cost a lookup.
-   */
-  private async canonicalAlbums(
-    user: User,
-    listens: { trackMetadata: TrackMetadata }[],
-  ): Promise<void> {
-    const marked = listens.filter(
-      (l) => l.trackMetadata.release_name && hasEditionMarker(l.trackMetadata.release_name),
-    );
-    if (marked.length === 0) return;
-    const pairs = new Map<string, [string, string]>();
-    for (const { trackMetadata: m } of marked) {
-      const clean = withoutStoreSuffixes(m.release_name!);
-      for (const album of [clean, editionBase(clean)])
-        pairs.set(`${m.artist_name}\u0000${album}`, [m.artist_name, album]);
+    const albumOf = (m: TrackMetadata) => {
+      const artist = parts.get(m.artist_name)?.[0] ?? m.artist_name;
+      const key: [string, string] = [artistKey(artist), albumKey(m.release_name!)];
+      return { artist, key, id: `${key[0]}\u0000${key[1]}` };
+    };
+    const entries = new Map<string, [string, string, string]>();
+    for (const { trackMetadata: m } of named) {
+      const a = albumOf(m);
+      if (!entries.has(a.id)) entries.set(a.id, [a.key[0], a.key[1], m.release_name!]);
     }
-    const known = this.artists
-      ? await this.artists.knownAlbums(user.id, [...pairs.values()])
-      : new Set<string>();
-    for (const l of marked) {
+
+    const stored = await this.artists.names([...byKey], [...entries.values()]);
+    const spelled = (n: string) => stored.artists.get(artistKey(n)) ?? byKey.get(artistKey(n)) ?? n;
+    const respelled = new Map<string, string>();
+    for (const n of names) {
+      const list = parts.get(n)!;
+      let name = n;
+      if (list.length > 1) {
+        for (const p of list) if (spelled(p) !== p) name = name.replace(p, spelled(p));
+      } else name = spelled(n);
+      respelled.set(n, name);
+    }
+
+    const upgraded = new Set<string>();
+    for (const l of listens) {
       const m = l.trackMetadata;
-      const prefix = `${m.artist_name}\u0000`;
-      const ofArtist = new Set(
-        [...known].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)),
-      );
-      const album = canonicalAlbum(m.release_name!, ofArtist);
-      if (album !== m.release_name) l.trackMetadata = { ...m, release_name: album };
+      let next = { ...m, artist_name: respelled.get(m.artist_name) ?? m.artist_name };
+      if (m.release_name) {
+        const a = albumOf(m);
+        let album = stored.albums.get(a.id) ?? m.release_name;
+        if (isEdition(m.release_name) && !isEdition(album) && !upgraded.has(a.id)) {
+          await this.artists.renameAlbum(user.id, a.key, spelled(a.artist), album, m.release_name);
+          stored.albums.set(a.id, m.release_name);
+          upgraded.add(a.id);
+          album = m.release_name;
+        }
+        next = { ...next, release_name: album };
+      }
+      if (next.artist_name !== m.artist_name || next.release_name !== m.release_name)
+        l.trackMetadata = next;
     }
   }
 
@@ -190,8 +209,7 @@ export class ListenService {
         submission.listens.map((l) => l.trackMetadata.artist_name),
       ),
     );
-    rename(await this.sameSpelling(submission.listens.map((l) => l.trackMetadata.artist_name)));
-    await this.canonicalAlbums(user, submission.listens);
+    await this.sameNames(user, submission.listens);
 
     if (submission.listenType === "playing_now") {
       const [listen] = submission.listens;
