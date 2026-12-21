@@ -68,10 +68,3 @@
   </Field>
   <Button type="submit">{m.signup_submit()}</Button>
 </form>
-
-<style>
-  .field-error {
-    color: var(--down);
-    font-size: 13px;
-  }
-</style>

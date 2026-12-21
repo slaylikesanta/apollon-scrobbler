@@ -43,6 +43,12 @@
     display: grid;
     gap: var(--space-4);
   }
+  .column :global(form [data-slot="button"][type="submit"]) {
+    width: 100%;
+    height: 48px;
+    margin-top: var(--space-2);
+    font-size: var(--text-l);
+  }
   .column :global(.notice) {
     padding: var(--space-3);
     border-radius: var(--radius-m);
@@ -50,7 +56,7 @@
     font-size: var(--text-m);
   }
   .column :global(.notice.error) {
-    background: color-mix(in srgb, var(--down) 16%, transparent);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
   }
   .column :global(.foot) {
     color: var(--muted);

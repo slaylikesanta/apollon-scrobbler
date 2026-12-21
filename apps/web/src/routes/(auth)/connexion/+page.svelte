@@ -65,7 +65,7 @@
       placeholder={m.field_email_placeholder()}
       required
     />
-    {#if failure?.field === "email"}<span class="error" role="alert">{failure.message}</span>{/if}
+    {#if failure?.field === "email"}<span class="field-error" role="alert">{failure.message}</span>{/if}
   </Field>
   <Field invalid={failure?.field === "password" ? true : undefined}>
     <FieldLabel>{m.field_password()}</FieldLabel>
@@ -85,31 +85,12 @@
         onclick={() => (shown = !shown)}><Icon name={shown ? "eye-off" : "eye"} size={18} /></button
       >
     </span>
-    {#if failure?.field === "password"}<span class="error" role="alert">{failure.message}</span>{/if}
+    {#if failure?.field === "password"}<span class="field-error" role="alert">{failure.message}</span>{/if}
   </Field>
-  <Button type="submit" class="submit" disabled={pending}>{m.signin_submit()}</Button>
+  <Button type="submit" disabled={pending}>{m.signin_submit()}</Button>
 </form>
 
 <style>
-  form :global([data-slot="input"]) {
-    height: 48px;
-    padding: 0 14px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-m);
-    background: #1a1a1a;
-    font-size: var(--text-l);
-  }
-  form :global([data-slot="input"]:focus) {
-    border-color: #4a4a4a;
-    outline: none;
-  }
-  form :global([data-slot="field"][data-invalid] [data-slot="input"]) {
-    border-color: var(--down);
-  }
-  form :global([data-slot="field-label"]) {
-    font-size: var(--text-m);
-    font-weight: 600;
-  }
   .password {
     position: relative;
     display: block;
@@ -119,28 +100,21 @@
   }
   .reveal {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 4px;
+    right: 4px;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     border: 0;
+    border-radius: 50%;
     background: none;
     color: var(--muted);
+    cursor: pointer;
   }
   .reveal:hover {
+    background: rgb(255 255 255 / 8%);
     color: var(--ink);
-  }
-  .error {
-    color: var(--down);
-    font-size: var(--text-s);
-  }
-  form :global(.submit) {
-    width: 100%;
-    height: 48px;
-    margin-top: var(--space-2);
-    font-size: var(--text-l);
   }
 </style>

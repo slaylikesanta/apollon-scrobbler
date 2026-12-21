@@ -35,6 +35,7 @@
     gap: var(--space-3);
   }
   .text {
+    flex: 1 1 auto;
     display: grid;
     gap: 3px;
     min-width: 0;
@@ -54,6 +55,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    flex: 0 0 auto;
+  }
+  .stacked .control {
+    flex: initial;
     min-width: 0;
   }
 </style>

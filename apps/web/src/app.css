@@ -25,6 +25,12 @@
   --accent-soft: rgb(51 255 238 / 12%);
   --up: #33ffee;
   --down: #ff6b6b;
+  /* Form errors: a magenta red, as a thin line and small helper text. */
+  --danger: #ff3d71;
+  /* Filled controls: rest, hover, focus. */
+  --field: #1f1f1f;
+  --field-hover: #262626;
+  --field-focus: #2c2c2c;
 
   --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Type scale: labels 10/11, body 12/13/14, section 20, page 28, hero 48+. */
@@ -151,14 +157,23 @@ img {
   white-space: nowrap;
 }
 
-/* ui-sdk parts used across the app. */
+/* Keyboard focus: a thin light ring, only when navigating by keyboard. */
+:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 70%);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ui-sdk parts used across the app. Buttons are pills: white primary, dark quiet. */
 [data-slot="button"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   height: 36px;
-  padding: 0 var(--space-4);
+  padding: 0 18px;
   border: 0;
   border-radius: 999px;
   background: var(--ink);
@@ -166,56 +181,154 @@ img {
   font-weight: 600;
   font-size: var(--text-m);
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    transform 80ms;
+}
+[data-slot="button"]:hover {
+  background: #e2e2e2;
+}
+[data-slot="button"]:active {
+  background: #c8c8c8;
+  transform: scale(0.98);
 }
 [data-slot="button"][data-variant="quiet"] {
   background: var(--chip);
   color: var(--ink);
 }
 [data-slot="button"][data-variant="quiet"]:hover {
-  background: var(--hover);
+  background: #2a2a2a;
+}
+[data-slot="button"][data-variant="quiet"]:active {
+  background: #333;
 }
 [data-slot="button"][data-variant="danger"] {
-  background: transparent;
-  color: var(--down);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--chip);
+  color: var(--danger);
 }
-[data-slot="button"][data-pending],
-[data-slot="button"][data-disabled] {
-  opacity: 0.55;
+[data-slot="button"][data-disabled],
+[data-slot="button"]:disabled {
+  background: #3a3a3a;
+  color: #8a8a8a;
+  cursor: default;
+  transform: none;
+}
+[data-slot="button"][data-pending] {
+  opacity: 0.7;
+  cursor: progress;
 }
 
-[data-slot="input"] {
+/* Text fields: filled, no border at rest, a lighter fill on hover and focus, a thin red line on error. */
+[data-slot="input"],
+textarea,
+select {
   width: 100%;
-  height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
   border-radius: var(--radius-m);
-  background: var(--raised);
+  background: var(--field);
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-l);
+  outline: none;
+  appearance: none;
+  transition: background-color 120ms;
+}
+textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 12px 14px;
+}
+[data-slot="input"]:hover,
+textarea:hover,
+select:hover {
+  background: var(--field-hover);
+}
+[data-slot="input"]:focus,
+textarea:focus,
+select:focus {
+  background: var(--field-focus);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
   outline: none;
 }
-[data-slot="input"]:focus {
-  border-color: var(--ink);
+[data-slot="input"]::placeholder,
+textarea::placeholder {
+  color: #7a7a7a;
 }
-[data-slot="input"]::placeholder {
-  color: var(--faint);
+[data-slot="field"][data-invalid] [data-slot="input"],
+[data-slot="input"][aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+[data-slot="input"]:disabled,
+[data-slot="input"][data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* Browser and password-manager autofill keep the dark fill and white text. */
+[data-slot="input"]:-webkit-autofill,
+[data-slot="input"]:-webkit-autofill:hover,
+[data-slot="input"]:-webkit-autofill:focus,
+[data-slot="input"]:autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: inset 0 0 0 1000px var(--field-focus);
+  transition: background-color 100000s 0s;
+}
+/* Date and time pickers: a light icon on the dark field. */
+[data-slot="input"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+  cursor: pointer;
 }
 
 [data-slot="field"] {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 [data-slot="field-label"] {
-  font-size: 13px;
-  font-weight: 600;
   color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 [data-slot="field-description"] {
-  font-size: 13px;
   color: var(--faint);
+  font-size: var(--text-s);
 }
-[data-slot="field-error"] {
-  font-size: 13px;
-  color: var(--down);
+[data-slot="field-error"],
+.field-error {
+  color: var(--danger);
+  font-size: var(--text-s);
+}
+
+/* Check boxes: a small square, white with a black tick when on. */
+input[type="checkbox"] {
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid #6b6b6b;
+  border-radius: 3px;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border: solid #000;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
 }
 
 [data-slot="menu-content"] {
@@ -244,32 +357,44 @@ img {
   color: var(--down);
 }
 
+/* Switches: dark grey track when off, white when on, the thumb sliding across. */
 [data-slot="switch"] {
   position: relative;
   flex: none;
-  width: 44px;
-  height: 26px;
+  width: 40px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--hover);
-  transition: background 150ms;
+  background: #3a3a3a;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+[data-slot="switch"]:hover {
+  background: #474747;
 }
 [data-slot="switch"][data-checked] {
-  background: var(--accent);
+  background: var(--ink);
 }
 [data-slot="switch-thumb"] {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #fff;
-  transition: translate 150ms;
+  transition:
+    translate 150ms,
+    background-color 150ms;
 }
 [data-slot="switch-thumb"][data-checked] {
-  translate: 18px 0;
+  translate: 16px 0;
+  background: #000;
+}
+[data-slot="switch"][data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 [data-slot="toast-region"] {
@@ -288,13 +413,16 @@ img {
   }
 }
 [data-slot="toast"] {
-  padding: var(--space-3) var(--space-4);
+  padding: 12px 16px;
   border-radius: var(--radius-m);
-  background: var(--ink);
-  color: #000;
+  background: #2a2a2a;
+  color: var(--ink);
+  font-size: var(--text-m);
   font-weight: 500;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 40%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
 }
 [data-slot="toast"][data-type="error"] {
-  background: var(--down);
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    0 8px 24px rgb(0 0 0 / 50%);
 }

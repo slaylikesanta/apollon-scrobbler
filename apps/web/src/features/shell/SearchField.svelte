@@ -61,16 +61,10 @@
     pointer-events: none;
   }
   form :global([data-slot="input"]) {
-    height: 32px;
+    height: 34px;
     padding: 0 32px 0 34px;
-    border-color: transparent;
     border-radius: 999px;
     font-size: var(--text-m);
-    background: var(--chip);
-  }
-  form :global([data-slot="input"]:focus) {
-    border-color: var(--line-strong);
-    background: var(--hover);
   }
   form :global([data-slot="input"]::-webkit-search-cancel-button) {
     display: none;
@@ -84,5 +78,10 @@
     border-radius: 50%;
     background: transparent;
     color: var(--muted);
+    cursor: pointer;
+  }
+  form :global([data-slot="input-clear"]:hover) {
+    background: rgb(255 255 255 / 10%);
+    color: var(--ink);
   }
 </style>

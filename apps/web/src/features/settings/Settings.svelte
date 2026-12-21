@@ -257,12 +257,12 @@
       <Field invalid={errors.artist ? true : undefined}>
         <FieldLabel>{m.field_artist()}</FieldLabel>
         <Input name="artist" autocomplete="off" />
-        {#if errors.artist}<span class="error">{errors.artist}</span>{/if}
+        {#if errors.artist}<span class="field-error">{errors.artist}</span>{/if}
       </Field>
       <Field invalid={errors.track ? true : undefined}>
         <FieldLabel>{m.field_track()}</FieldLabel>
         <Input name="track" autocomplete="off" />
-        {#if errors.track}<span class="error">{errors.track}</span>{/if}
+        {#if errors.track}<span class="field-error">{errors.track}</span>{/if}
       </Field>
       <Field>
         <FieldLabel>{m.field_album()}</FieldLabel>
@@ -271,7 +271,7 @@
       <Field invalid={errors.duration ? true : undefined}>
         <FieldLabel>{m.field_duration()}</FieldLabel>
         <Input name="duration" inputmode="numeric" placeholder={m.field_duration_placeholder()} />
-        {#if errors.duration}<span class="error">{errors.duration}</span>{/if}
+        {#if errors.duration}<span class="field-error">{errors.duration}</span>{/if}
       </Field>
       <Field invalid={errors.date ? true : undefined}>
         <FieldLabel>{m.manual_when()}</FieldLabel>
@@ -317,6 +317,7 @@
 <style>
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 48px;
     max-width: 820px;
     padding: var(--space-4) var(--page-x) 64px;
@@ -362,7 +363,7 @@
   }
   nav a:hover,
   .chip:hover {
-    background: var(--hover);
+    background: #2a2a2a;
   }
   .chip.on {
     background: var(--ink);
@@ -385,9 +386,13 @@
     color: var(--muted);
     font-size: var(--text-m);
   }
+  .inline :global([data-slot="button"]) {
+    flex: none;
+    height: 44px;
+  }
   .inline :global([data-slot="input"]) {
-    height: 36px;
-    border-radius: 999px;
+    flex: 1;
+    min-width: 0;
   }
   .inline {
     display: flex;
@@ -435,18 +440,14 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  .error,
   .hint {
     font-size: var(--text-s);
-  }
-  .error {
-    color: var(--down);
   }
   .hint {
     color: var(--faint);
   }
   :global([data-slot="field"][data-invalid]) .hint {
-    color: var(--down);
+    color: var(--danger);
   }
   .submit {
     grid-column: 1 / -1;
@@ -456,7 +457,7 @@
     display: inline-flex;
     align-items: center;
     height: 36px;
-    padding: 0 var(--space-4);
+    padding: 0 18px;
     border-radius: 999px;
     background: var(--chip);
     font-size: var(--text-m);
@@ -464,10 +465,15 @@
     cursor: pointer;
   }
   .file:hover {
-    background: var(--hover);
+    background: #2a2a2a;
   }
-  .file:focus-within {
-    outline: 2px solid var(--accent);
+  .file:has(input:focus-visible) {
+    outline: 1px solid rgb(255 255 255 / 70%);
+    outline-offset: 2px;
+  }
+  .file:has(input:disabled) {
+    background: #3a3a3a;
+    color: #8a8a8a;
   }
   .file input {
     position: absolute;
