@@ -19,6 +19,7 @@ describe("splitArtistCredit", () => {
     ["ROSALÍA & The Weeknd", ["ROSALÍA", "The Weeknd"]],
     ["Selena Gomez, benny blanco & The Marías", ["Selena Gomez", "benny blanco", "The Marías"]],
     ["THE 8 & Vernon", ["THE 8", "Vernon"]],
+    ["Taylor Swift, The National", ["Taylor Swift", "The National"]],
     ["Fufu & Tale$", ["Fufu", "Tale$"]],
   ])("%s is split", (credit, artists) => expect(splitArtistCredit(credit)).toEqual(artists));
 

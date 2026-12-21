@@ -64,6 +64,7 @@ export const THE_ARTISTS = new Set([
   "the dream",
   "the rose",
   "the boyz",
+  "the national",
 ]);
 
 /** "& The Wailers": a part that completes a band name rather than naming another artist. */
