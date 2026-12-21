@@ -1,7 +1,7 @@
 <!-- The obsession of the moment in large, the ones before it, then every loved track. -->
 <script lang="ts">
   import type { Favourite, ObsessionPeriod } from "../../api/index.ts";
-  import { formatDate } from "../../lib/format/index.ts";
+  import { formatCount, formatDate } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import { Empty, Icon, type Item, Section, TrackRows } from "../../ui/kit/index.ts";
@@ -26,7 +26,13 @@
     mbid: f.mbids.release,
     lookup: { kind: "album", artist: f.artist, album: f.album, track: f.track },
   });
+  const o = $derived(obsession);
   const earlier = $derived(past.filter((p) => p.until !== null));
+  /** "Depuis le 5 déc. 2026 · 16 jours": the date and how long it has lasted, in whole days. */
+  const sinceLine = (since: number) => {
+    const days = Math.max(1, Math.floor((Date.now() / 1000 - since) / 86400));
+    return `${m.obsession_since({ date: formatDate(since) })} · ${m.unit_days({ count: formatCount(days) })}`;
+  };
 </script>
 
 <div class="page">
@@ -35,28 +41,33 @@
     <p>{m.favourites_lead()}</p>
   </header>
 
-  {#if obsession}
-    <a class="obsession" href={explorerPath({ periode: "all_time", artiste: obsession.artist, titre: obsession.track })}>
-      <span class="art">
-        <Cover
-          radius="var(--radius-m)"
-          mbid={obsession.mbids.release}
-          lookup={{ kind: "album", artist: obsession.artist, album: obsession.album, track: obsession.track }}
-        />
-      </span>
-      <span class="text">
-        <span class="eyebrow">{m.obsession_now()}</span>
-        <strong>{obsession.track}</strong>
-        <span>{obsession.artist}</span>
-        {#if obsession.since}<span class="since">{m.obsession_since({ date: formatDate(obsession.since) })}</span>{/if}
-      </span>
-    </a>
-    {#if canEdit}
-      <button class="quiet" onclick={clearObsession}>{m.obsession_clear()}</button>
+  <Section title={m.obsession_now()}>
+    {#if o}
+      <div class="obsession">
+        <a class="art" href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })} tabindex="-1" aria-hidden="true">
+          <Cover
+            radius="var(--radius-s)"
+            mbid={o.mbids.release}
+            lookup={{ kind: "album", artist: o.artist, album: o.album, track: o.track }}
+          />
+        </a>
+        <div class="text">
+          <a class="title" href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })}>{o.track}</a>
+          <p class="by">
+            <a href={explorerPath({ periode: "all_time", artiste: o.artist })}>{o.artist}</a>{#if o.album}<span class="sep">·</span><a
+                href={explorerPath({ periode: "all_time", artiste: o.artist, album: o.album })}>{o.album}</a
+              >{/if}
+          </p>
+          {#if o.since}<p class="since num">{sinceLine(o.since)}</p>{/if}
+        </div>
+        {#if canEdit}
+          <button class="quiet" onclick={clearObsession}>{m.obsession_clear()}</button>
+        {/if}
+      </div>
+    {:else}
+      <Empty>{canEdit ? m.obsession_none_owner() : m.obsession_none()}</Empty>
     {/if}
-  {:else}
-    <Empty>{canEdit ? m.obsession_none_owner() : m.obsession_none()}</Empty>
-  {/if}
+  </Section>
 
   {#if earlier.length > 0}
     <Section title={m.obsession_past()}>
@@ -115,44 +126,62 @@
   .obsession {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-5);
-    padding: var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--raised);
+    align-items: center;
+    gap: var(--space-4);
+  }
+  @media (max-width: 599px) {
+    .art {
+      width: 88px;
+    }
+    .text {
+      flex-basis: calc(100% - 88px - var(--space-4));
+    }
   }
   .art {
-    width: clamp(120px, 30vw, 180px);
+    width: 112px;
+    flex: none;
   }
   .text {
     display: grid;
-    flex: 1 1 220px;
-    gap: 2px;
+    flex: 1;
+    gap: var(--space-1);
     min-width: 0;
   }
-  .eyebrow {
-    color: var(--muted);
-    font-size: var(--text-s);
+  .title {
+    overflow: hidden;
+    font-size: var(--text-section);
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .text strong {
-    font-size: var(--text-display);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-  }
-  .text span {
+  .by {
+    overflow: hidden;
     color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .by a:first-child {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .title:hover,
+  .by a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sep {
+    margin: 0 6px;
   }
   .since {
+    color: var(--muted);
     font-size: var(--text-m);
   }
   .quiet {
-    justify-self: start;
-    margin-top: calc(-1 * var(--space-4));
-    padding: 8px 16px;
+    flex: none;
+    height: 32px;
+    padding: 0 14px;
+    font-size: var(--text-m);
     border: 0;
     border-radius: 999px;
     background: var(--raised);
