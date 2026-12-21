@@ -30,7 +30,7 @@
   /* Filled controls: rest, hover, focus. */
   --field: #1f1f1f;
   --field-hover: #262626;
-  --field-focus: #2c2c2c;
+  --field-focus: #303030;
 
   --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Type scale: labels 10/11, body 12/13/14, section 20, page 28, hero 48+. */
@@ -132,11 +132,6 @@ button {
 
 img {
   display: block;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 ::selection {
@@ -251,7 +246,12 @@ select:hover {
 textarea:focus,
 select:focus {
   background: var(--field-focus);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
+  outline: none;
+}
+/* Fields show focus by their lighter fill and the caret: no ring, no line. */
+[data-slot="input"]:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   outline: none;
 }
 [data-slot="input"]::placeholder,
@@ -334,9 +334,9 @@ input[type="checkbox"]:checked::after {
 [data-slot="menu-content"] {
   min-width: 220px;
   padding: var(--space-1);
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: var(--radius-m);
-  background: #232326;
+  background: #242424;
   box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
   color: var(--ink);
 }
