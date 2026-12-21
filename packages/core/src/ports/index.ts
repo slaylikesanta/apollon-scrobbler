@@ -221,12 +221,18 @@ export interface ArtistRepository {
   ): Promise<void>;
   /**
    * The name each artist spelling key (`artistKey`) and each album (`artistKey\u0000albumKey`) is stored under.
+   * and each joint credit (`creditKey`, its artists in any order) is stored under.
    * Keys not seen before are recorded with the name given; a key already recorded keeps its name. One round trip.
    */
   names(
     artists: [key: string, artist: string][],
     albums: [artistKey: string, albumKey: string, album: string][],
-  ): Promise<{ artists: Map<string, string>; albums: Map<string, string> }>;
+    credits?: [key: string, credit: string][],
+  ): Promise<{
+    artists: Map<string, string>;
+    albums: Map<string, string>;
+    credits: Map<string, string>;
+  }>;
   /** (artist, album) pairs of the user's listens, other artists than `name`, whose album title starts with `name`. At most 20. */
   albumsStartingWith(userId: UserId, name: string): Promise<{ artist: string; album: string }[]>;
 }

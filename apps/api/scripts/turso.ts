@@ -15,6 +15,9 @@
  *   vpx scripts/turso.ts dedupe-artists [--apply]         list (then, with --apply, merge) artists stored under
  *                                                          several names (featured artists of joint credits too),
  *                                                          and record every artist's spelling key
+ *   vpx scripts/turso.ts dedupe-credit-order [--apply]    list (then, with --apply, merge) joint credits stored in
+ *                                                          several orders under the most-listened one, and record
+ *                                                          every joint credit's order (credit_orders)
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -25,6 +28,7 @@ import {
   albumKey,
   albumNamedAfter,
   artistKey,
+  creditKey,
   creditPairs,
   isLatinOnly,
   isNativeOnly,
@@ -523,6 +527,88 @@ async function dedupeArtists(apply: boolean) {
   console.log(`spelling keys recorded: ${out.at(-3)!.rowsAffected + out.at(-2)!.rowsAffected}`);
 }
 
+/**
+ * Joint credits that name the same artists in another order ("Immullvad & Faussaire BTB" next to "Faussaire BTB &
+ * Immullvad") split a track in two. Keeps, for each set of artists, the order with the most listens, moves the other
+ * orders' listens, loved tracks and obsessions to it, and records every joint credit's order so new listens join it.
+ * Writes every affected row to ~/stunning-winner-backups first.
+ */
+async function dedupeCreditOrder(apply: boolean) {
+  // Full scan: an occasional maintenance read, never in the API.
+  const names = await db.execute(
+    "SELECT artist_name AS name, count(*) AS n FROM listens GROUP BY artist_name",
+  );
+  const groups = new Map<string, { name: string; n: number }[]>();
+  for (const r of names.rows) {
+    const key = creditKey(r.name as string);
+    if (!key) continue;
+    groups.set(key, [...(groups.get(key) ?? []), { name: r.name as string, n: r.n as number }]);
+  }
+  const kept = new Map<string, string>();
+  const moves: { from: string; to: string; n: number }[] = [];
+  for (const [key, list] of groups) {
+    list.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    kept.set(key, list[0]!.name);
+    for (const other of list.slice(1))
+      moves.push({ from: other.name, to: list[0]!.name, n: other.n });
+  }
+  for (const m of moves) console.log(`"${m.from}" (${m.n}) → "${m.to}"`);
+  console.log(`${moves.length} credits to move, ${kept.size} joint credits to record.`);
+  if (!apply) {
+    console.log("Dry run: rerun with --apply to merge them.");
+    return;
+  }
+
+  const list = JSON.stringify(moves.map((m) => m.from));
+  const backup = await db.batch(
+    ["listens", "loved_tracks", "obsessions", "obsession_history", "artist_credits"].map((t) => ({
+      sql: `SELECT '${t}' AS _table, * FROM ${t} WHERE ${t === "artist_credits" ? "credit" : "artist_name"} IN (SELECT value FROM json_each(?1))`,
+      args: [list],
+    })),
+    "read",
+  );
+  const dir = join(homedir(), "stunning-winner-backups");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `credit-order-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(file, JSON.stringify({ moves, rows: backup.flatMap((b) => b.rows) }, null, 1));
+  console.log(`backup: ${file}`);
+
+  const PER_MOVE = 6;
+  const out = await db.batch(
+    [
+      ...moves.flatMap(({ from, to }) => [
+        { sql: "UPDATE listens SET artist_name = ?2 WHERE artist_name = ?1", args: [from, to] },
+        // A track loved under both orders stays loved once.
+        {
+          sql: "UPDATE OR IGNORE loved_tracks SET artist_name = ?2 WHERE artist_name = ?1",
+          args: [from, to],
+        },
+        { sql: "DELETE FROM loved_tracks WHERE artist_name = ?1", args: [from] },
+        { sql: "UPDATE obsessions SET artist_name = ?2 WHERE artist_name = ?1", args: [from, to] },
+        {
+          sql: "UPDATE obsession_history SET artist_name = ?2 WHERE artist_name = ?1",
+          args: [from, to],
+        },
+        // The kept credit has its own rows: no listen is under this one any more.
+        { sql: "DELETE FROM artist_credits WHERE credit = ?1", args: [from] },
+      ]),
+      {
+        sql: "INSERT OR REPLACE INTO credit_orders (key, credit) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1)",
+        args: [JSON.stringify([...kept])],
+      },
+      { sql: "UPDATE users SET data_version = data_version + 1", args: [] },
+    ],
+    "write",
+  );
+  moves.forEach((m, i) => {
+    const r = out.slice(i * PER_MOVE, (i + 1) * PER_MOVE).map((x) => x.rowsAffected);
+    console.log(
+      `"${m.from}" → "${m.to}": listens ${r[0]}, loved ${r[1]} (+${r[2]} duplicates dropped), obsessions ${r[3]}, history ${r[4]}`,
+    );
+  });
+  console.log(`joint credit orders recorded: ${out.at(-2)!.rowsAffected}`);
+}
+
 const [command, arg] = process.argv.slice(2);
 switch (command) {
   case "migrate":
@@ -555,6 +641,9 @@ switch (command) {
     break;
   case "dedupe-artists":
     await dedupeArtists(process.argv.includes("--apply"));
+    break;
+  case "dedupe-credit-order":
+    await dedupeCreditOrder(process.argv.includes("--apply"));
     break;
   default:
     console.error(

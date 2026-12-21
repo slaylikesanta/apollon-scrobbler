@@ -52,12 +52,12 @@ export function d1Artists(db: D1Like): ArtistRepository {
         db.prepare("UPDATE users SET data_version = data_version + 1 WHERE id = ?1").bind(userId),
       ]);
     },
-    async names(artists, albums) {
-      if (artists.length === 0 && albums.length === 0)
-        return { artists: new Map(), albums: new Map() };
-      const [a, b] = [JSON.stringify(artists), JSON.stringify(albums)];
+    async names(artists, albums, credits = []) {
+      if (artists.length === 0 && albums.length === 0 && credits.length === 0)
+        return { artists: new Map(), albums: new Map(), credits: new Map() };
+      const [a, b, c] = [JSON.stringify(artists), JSON.stringify(albums), JSON.stringify(credits)];
       // Record the new keys, then read every key back: one batch, so one round trip.
-      const [, readArtists, , readAlbums] = await db.batch([
+      const [, readArtists, , readAlbums, , readCredits] = await db.batch([
         db
           .prepare(
             "INSERT OR IGNORE INTO artist_spellings (key, artist) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1)",
@@ -79,8 +79,24 @@ export function d1Artists(db: D1Like): ArtistRepository {
              JOIN album_names AS n ON n.artist_key = json_extract(e.value, '$[0]') AND n.album_key = json_extract(e.value, '$[1]')`,
           )
           .bind(b),
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO credit_orders (key, credit) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1)",
+          )
+          .bind(c),
+        db
+          .prepare(
+            "SELECT key, credit FROM credit_orders WHERE key IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))",
+          )
+          .bind(c),
       ]);
       return {
+        credits: new Map(
+          ((readCredits?.results ?? []) as { key: string; credit: string }[]).map((r) => [
+            r.key,
+            r.credit,
+          ]),
+        ),
         artists: new Map(
           ((readArtists?.results ?? []) as { key: string; artist: string }[]).map((r) => [
             r.key,

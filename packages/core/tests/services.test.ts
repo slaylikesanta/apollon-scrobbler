@@ -450,6 +450,26 @@ describe("one name per album", () => {
     ]);
   });
 
+  test("a joint credit in another order joins the order the library has: one track (VBV)", async () => {
+    const { user } = await signUp("alice");
+    const one = (artist: string, t: number) => ({
+      listen_type: "single",
+      payload: [
+        { listened_at: T0 + t, track_metadata: { artist_name: artist, track_name: "VBV" } },
+      ],
+    });
+    await s.listens.submit(user, one("Faussaire BTB & Immullvad", 1));
+    await s.listens.submit(user, one("Immullvad & Faussaire BTB", 2));
+    await s.listens.submit(user, one("immullvad feat. Faussaire BTB", 3));
+    await s.listens.submit(user, one("Immullvad", 4));
+    expect(repos._listens.map((l) => l.artistName)).toEqual([
+      "Faussaire BTB & Immullvad",
+      "Faussaire BTB & Immullvad",
+      "Faussaire BTB & Immullvad",
+      "Immullvad",
+    ]);
+  });
+
   test("store release types are dropped: Love, Yerin - EP is stored as Love, Yerin", async () => {
     const { user } = await signUp("alice");
     await s.listens.submit(user, {
