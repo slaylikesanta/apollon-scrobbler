@@ -12,7 +12,6 @@
     CoverGrid,
     Empty,
     Figures,
-    Icon,
     type Item,
     PeriodSelect,
     Section,
@@ -35,9 +34,6 @@
       href: explorerPath({ periode, artiste: a.artist }),
       lookup: { kind: "artist", artist: a.artist },
     })),
-  );
-  const back = $derived(
-    titre || album ? explorerPath({ periode, artiste }) : explorerPath({ periode }),
   );
   const depth = $derived(titre || album ? 2 : artiste ? 1 : 0);
 </script>
@@ -85,10 +81,6 @@
   {@render artistStep(artiste)}
 {/if}
 
-{#snippet backLink(label: string)}
-  <a class="back" href={back}><Icon name="back" size={16} />{label}</a>
-{/snippet}
-
 {#snippet artistStep(name: string)}
   {#if data.artist}
     {@const a = data.artist}
@@ -96,7 +88,6 @@
       <header class="photo-hero">
         <div class="photo" aria-hidden="true"><Cover lookup={{ kind: "artist", artist: a.artist }} radius="0" /></div>
         <div class="hero-text">
-          {@render backLink(m.explore_title())}
           <h1>{a.artist}</h1>
           <p class="meta num">
             {formatPlays(a.listenCount)} · {rangeLabel(periode)} · {m.tracks_count({ count: formatCount(a.trackCount) })}
@@ -142,7 +133,6 @@
       </div>
     </div>
   {:else}
-    <div class="pad">{@render backLink(m.explore_title())}</div>
     {@render nothing(name)}
   {/if}
 {/snippet}
@@ -152,7 +142,7 @@
     {@const al = data.album}
     <div class="page pad tinted">
       <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} /></span>
-      <div class="topline">{@render backLink(artist)}{@render picker()}</div>
+      <div class="topline">{@render picker()}</div>
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
@@ -178,7 +168,6 @@
       />
     </div>
   {:else}
-    <div class="pad">{@render backLink(artist)}</div>
     {@render nothing(name)}
   {/if}
 {/snippet}
@@ -189,7 +178,6 @@
     {@const peak = t.byMonth.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), t.byMonth[0])}
     <div class="page pad tinted">
       <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} /></span>
-      {@render backLink(artist)}
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
@@ -224,7 +212,6 @@
       {/if}
     </div>
   {:else}
-    <div class="pad">{@render backLink(artist)}</div>
     <div class="pad"><Empty>{m.explore_track_never()} ({name})</Empty></div>
   {/if}
 {/snippet}
@@ -273,24 +260,6 @@
   .meta {
     color: var(--muted);
     font-size: var(--text-m);
-  }
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    justify-self: start;
-    color: var(--muted);
-    font-size: var(--text-s);
-    font-weight: 600;
-  }
-  .back:hover {
-    color: var(--ink);
-  }
-  /* From 1024px the top bar has back and forward arrows: no second way back in the page. */
-  @media (min-width: 1024px) {
-    .back {
-      display: none;
-    }
   }
   .link {
     display: block;
@@ -341,7 +310,6 @@
     gap: var(--space-2);
     min-width: 0;
   }
-  .photo-hero .back,
   .photo-hero .meta {
     color: rgb(255 255 255 / 78%);
   }

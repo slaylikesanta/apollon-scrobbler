@@ -5,7 +5,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/svelte/menu";
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import { authClient } from "../../auth/index.ts";
   import type { Me } from "../../api/index.ts";
@@ -44,8 +44,20 @@
   ]);
   const tabs: Link[] = $derived([
     ...main.map((l) => (l.section === "retrospective" ? { ...l, label: m.nav_retro_short() } : l)),
-    { section: "search", href: searchPath(), label: m.nav_search(), icon: "search" },
+    ...library,
   ]);
+
+  // On a phone the top bar offers back once the visitor has moved inside the app, except on a tab's own page:
+  // count the entries pushed since the app opened (a back or forward moves by its delta).
+  let depth = $state(0);
+  afterNavigate((nav) => {
+    if (nav.type === "enter") depth = 0;
+    else if (nav.type === "popstate") depth = Math.max(0, depth + (nav.delta ?? 0));
+    else if (nav.type === "link" || nav.type === "goto") depth += 1;
+  });
+  const canGoBack = $derived(depth > 0);
+  const onTabRoot = $derived(page.url.search === "" && tabs.some((t) => t.href === page.url.pathname));
+  const showBack = $derived(canGoBack && !onTabRoot);
   async function account(value: string) {
     if (value === "settings") await goto(settingsPath());
     if (value === "signout") {
@@ -99,15 +111,24 @@
       <button type="button" aria-label={m.nav_back()} onclick={() => history.back()}><Icon name="back" size={18} /></button>
       <button type="button" aria-label={m.nav_forward()} onclick={() => history.forward()}><Icon name="chevron" size={18} /></button>
     </span>
-    <a class="brand" href={homePath()}>Apollon</a>
+    {#if showBack}
+      <button type="button" class="phone-only icon-button" aria-label={m.nav_back()} onclick={() => history.back()}>
+        <Icon name="back" size={24} />
+      </button>
+    {:else}
+      <a class="phone-only mark" href={homePath()} aria-label="Apollon"><img src="/favicon.svg" alt="" width="26" height="26" /></a>
+    {/if}
     <span class="top-actions">
       <span class="search"><SearchField /></span>
-      <a class="phone-only" href={historyPath()} aria-label={m.nav_history()}><Icon name="history" /></a>
-      <a class="phone-only" href={favouritesPath()} aria-label={m.nav_favourites()}><Icon name="heart" /></a>
+      <a class="phone-only icon-button" href={searchPath()} aria-label={m.nav_search()}><Icon name="search" size={22} /></a>
       {#if viewer}
-        <a href={settingsPath()} aria-label={m.nav_settings()} class="avatar">{viewer.userName.charAt(0).toUpperCase()}</a>
+        <a href={settingsPath()} aria-label={m.nav_settings()} class="phone-only icon-button">
+          <span class="avatar">{viewer.userName.charAt(0).toUpperCase()}</span>
+        </a>
       {:else}
-        <a class="signin" href={signIn}>{m.signin_submit()}</a>
+        <a class="phone-only icon-button" href={signIn} aria-label={m.signin_submit()}>
+          <span class="avatar"><Icon name="user" size={18} /></span>
+        </a>
       {/if}
     </span>
   </header>
@@ -156,9 +177,28 @@
   .top-actions {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: 0;
+    margin-right: -10px;
     margin-left: auto;
-    color: var(--muted);
+    color: var(--ink);
+  }
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+  }
+  button.icon-button {
+    margin-left: -10px;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    height: 44px;
   }
   .top-actions a:hover {
     color: var(--ink);
@@ -174,7 +214,7 @@
     font-size: var(--text-m);
     font-weight: 700;
   }
-  .signin {
+  .wide.signin {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -198,7 +238,7 @@
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     height: calc(var(--tabbar) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--line);
@@ -273,7 +313,6 @@
       padding: 0 var(--page-x) 0 calc(var(--page-x) - 6px);
       background: #000;
     }
-    .topbar .brand,
     .phone-only,
     .tabbar {
       display: none;
@@ -304,11 +343,10 @@
       display: block;
       width: 280px;
     }
-    /* The account sits at the bottom of the sidebar; the top bar keeps only the search. */
-    .top-actions .avatar,
-    .top-actions .signin {
-      display: none;
+    .top-actions {
+      margin-right: 0;
     }
+    /* The account sits at the bottom of the sidebar; the top bar keeps only the search. */
     .account {
       margin-top: auto;
       padding-top: var(--space-3);

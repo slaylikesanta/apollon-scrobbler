@@ -86,15 +86,13 @@
         <p class="by">
           <a href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>{#if t.album}<span class="sep">·</span><a href={explorerPath({ periode: "all_time", artiste: t.artist, album: t.album })}>{t.album}</a>{/if}
         </p>
-        <div class="actions">
-          {#if owner}
+        {#if owner}
+          <div class="actions">
             <Button type="button" data-variant="quiet" aria-pressed={isFav} onclick={() => (isFav ? unlove(t) : love(t))}>
               <Icon name="heart" size={16} filled={isFav} />{isFav ? m.unlove() : m.love()}
             </Button>
-          {/if}
-          <!-- A link that looks like the quiet buttons beside it. -->
-          <a href={explorerPath({ periode: "all_time", artiste: t.artist })} data-slot="button" data-variant="quiet">{m.home_open_artist()}</a>
-        </div>
+          </div>
+        {/if}
       </div>
     </header>
   {/if}
