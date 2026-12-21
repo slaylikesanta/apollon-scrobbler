@@ -194,8 +194,8 @@ export interface InstanceRepository {
   /** Whether any account exists, and the value of one setting (null when unset), in one round trip. */
   hasUsersAndSetting(key: string): Promise<[boolean, string | null]>;
   setSetting(key: string, value: string): Promise<void>;
-  /** The first account's profile id (the instance owner), or null on an empty instance. */
-  ownerUserId(): Promise<UserId | null>;
+  /** The first account (the instance owner): its profile id and name, or null on an empty instance. */
+  owner(): Promise<{ id: UserId; name: string } | null>;
 }
 
 /** Which artist names a library uses, and the aliases learned for names that arrive in several forms. */

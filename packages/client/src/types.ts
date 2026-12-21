@@ -32,9 +32,11 @@ export interface Profile {
   accent: string | null;
 }
 
-/** GET /v1/instance: public, only whether sign-up is open. */
+/** GET /v1/instance: public, whether sign-up is open and whose instance it is. */
 export interface Instance {
   signupOpen: boolean;
+  /** User name of the instance owner (the first account), null before it exists. */
+  owner: string | null;
 }
 
 /** GET /v1/instance/settings and PATCH /v1/instance: the owner only. */

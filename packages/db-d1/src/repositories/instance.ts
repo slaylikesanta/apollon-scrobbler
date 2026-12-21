@@ -21,11 +21,12 @@ export function d1Instance(db: D1Like): InstanceRepository {
         .bind(key, value)
         .run();
     },
-    async ownerUserId() {
+    async owner() {
       const row = await db
-        .prepare("SELECT min(id) AS id FROM users") // one row read from the end of the b-tree, not a scan
-        .first<{ id: number | null }>();
-      return row?.id ?? null;
+        // min(rowid) reads one row from the end of the b-tree, then one rowid lookup: no scan.
+        .prepare("SELECT id, name FROM users WHERE id = (SELECT min(id) FROM users)")
+        .first<{ id: number; name: string }>();
+      return row ? { id: row.id, name: row.name } : null;
     },
   };
 }

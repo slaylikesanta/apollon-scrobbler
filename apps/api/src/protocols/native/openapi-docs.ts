@@ -142,7 +142,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getInstance",
     tag: "Account",
     description:
-      "Public, no token needed. Only `signupOpen`: whether the sign-up form should be offered. Sign-up is open until the first account exists, then closed unless the owner reopens it (and always closed when the operator sets `DISABLE_SIGNUP`). The other settings are at `GET /instance/settings`, for the owner.",
+      "Public, no token needed. `owner`: the user name of the first account, whose profile a personal instance opens on (null before it exists). `signupOpen`: whether the sign-up form should be offered. Sign-up is open until the first account exists, then closed unless the owner reopens it (and always closed when the operator sets `DISABLE_SIGNUP`). The other settings are at `GET /instance/settings`, for the owner.",
   },
   "GET /instance/settings": {
     operationId: "getInstanceSettings",

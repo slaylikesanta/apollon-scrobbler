@@ -648,6 +648,11 @@ const baseDocument = {
             type: "boolean",
             description: "Whether new accounts can be created right now.",
           },
+          owner: {
+            type: ["string", "null"],
+            description:
+              "User name of the instance owner (the first account); null before it exists.",
+          },
         },
       },
       InstanceSettings: {
