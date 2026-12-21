@@ -1,64 +1,63 @@
-<!-- Sign-in, first account and OAuth consent: one narrow card on the black page, the wordmark above it. -->
+<!-- Sign-in, first account and OAuth consent: a narrow column on the black page, the mark centred above. -->
 <script lang="ts">
   let { children } = $props();
 </script>
 
 <main>
-  <a class="brand" href="/">Apollon<span>.</span></a>
-  <div class="card">{@render children()}</div>
+  <a class="brand" href="/" aria-label="Apollon"><img src="/favicon.svg" alt="" width="40" height="40" /></a>
+  <div class="column">{@render children()}</div>
 </main>
 
 <style>
   main {
     display: grid;
-    place-content: center;
-    gap: var(--space-5);
+    align-content: start;
+    justify-items: center;
+    gap: var(--space-6);
     min-height: 100dvh;
-    padding: var(--space-5) var(--page-x);
+    padding: 12vh var(--page-x) var(--space-6);
+    background: #000;
   }
-  .brand {
-    justify-self: center;
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.04em;
+  .brand img {
+    display: block;
+    border-radius: 10px;
   }
-  .brand span {
-    color: var(--accent);
-  }
-  .card {
+  .column {
     display: grid;
-    gap: var(--space-4);
-    width: min(400px, 100vw - 2 * var(--page-x));
-    padding: var(--space-5);
-    border-radius: var(--radius-l);
-    background: var(--surface);
+    gap: var(--space-5);
+    width: min(360px, 100%);
   }
-  .card :global(h1) {
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
+  .column :global(h1) {
+    font-size: var(--text-page);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-align: center;
   }
-  .card :global(.lead) {
+  .column :global(.lead) {
     color: var(--muted);
+    font-size: var(--text-m);
+    text-align: center;
   }
-  .card :global(form) {
+  .column :global(form) {
     display: grid;
     gap: var(--space-4);
   }
-  .card :global(.notice) {
+  .column :global(.notice) {
     padding: var(--space-3);
     border-radius: var(--radius-m);
     background: var(--raised);
+    font-size: var(--text-m);
   }
-  .card :global(.notice.error) {
-    background: color-mix(in srgb, var(--down) 18%, transparent);
+  .column :global(.notice.error) {
+    background: color-mix(in srgb, var(--down) 16%, transparent);
   }
-  .card :global(.foot) {
+  .column :global(.foot) {
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text-m);
     text-align: center;
   }
-  .card :global(.foot a) {
+  .column :global(.foot a) {
     color: var(--ink);
     font-weight: 600;
   }

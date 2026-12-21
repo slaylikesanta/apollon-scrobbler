@@ -6,8 +6,8 @@ import type { PageServerLoad } from "./$types";
 export const load: PageServerLoad = async ({ parent, url }) => {
   const search = Object.fromEntries(url.searchParams);
   const oauth = isOAuthRequest(search);
-  const { viewer, owner } = await parent();
+  const { viewer } = await parent();
   const redirectTo = safeRedirect(search.redirect) ?? null;
   if (viewer && !oauth) redirect(303, redirectTo ?? "/");
-  return { redirectTo, created: search.cree === "1", firstAccount: owner === null };
+  return { redirectTo, created: search.cree === "1" };
 };

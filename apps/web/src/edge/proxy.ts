@@ -39,5 +39,22 @@ export function forwardToApi(request: Request, target: ApiTarget): Promise<Respo
   }
   const url = new URL(request.url);
   const upstream = new URL(url.pathname + url.search, target.origin);
-  return fetch(new Request(upstream, request));
+  return fetch(new Request(upstream, request)).then(decoded);
+}
+
+/**
+ * fetch() has already decompressed the body it hands over, but keeps the upstream Content-Encoding and
+ * Content-Length: passed on as they are, the browser decodes a second time and fails
+ * (ERR_CONTENT_DECODING_FAILED). The body goes out as plain bytes, so those two headers are dropped.
+ */
+function decoded(response: Response): Response {
+  if (!response.headers.has("content-encoding")) return response;
+  const headers = new Headers(response.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }

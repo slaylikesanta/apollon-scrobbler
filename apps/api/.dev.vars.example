@@ -3,3 +3,6 @@ BETTER_AUTH_SECRET=
 # Local database: run `turso dev --db-file .turso/dev.db` (a local libSQL server), then
 # `TURSO_DATABASE_URL=http://127.0.0.1:8080 vp run db:migrate` once.
 TURSO_DATABASE_URL=http://127.0.0.1:8080
+# Local dev behind the web front (apps/web on :3001 relays /api/auth here): Better Auth checks the
+# browser's Origin against BASE_URL, so give it the web front's origin or sign-in answers 403.
+BASE_URL=http://localhost:3001

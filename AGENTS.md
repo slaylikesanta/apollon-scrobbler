@@ -43,7 +43,8 @@ packages/
 - A personal instance: every screen shows the owner's profile (`locals.owner`, from GET /v1/instance, cached once known). No
   landing page and no per-user URLs (`/u/...` redirects to the matching screen). Before the first account, `/inscription`.
 - `src/hooks.server.ts` is the Worker's request path: `/covers` and the API paths are relayed (`src/edge`, service binding `API`;
-  `API_ORIGIN` in `.dev.vars` for local dev), then `locals` (api, utcOffset, owner) and Paraglide's language. Libraries that
+  `API_ORIGIN` in `.dev.vars` for local dev; the API's own `.dev.vars` then needs `BASE_URL=http://localhost:3001`, or Better
+  Auth refuses sign-in with 403 "Invalid origin"), then `locals` (api, utcOffset, owner) and Paraglide's language. Libraries that
   Vite cannot discover through Paraglide's virtual modules are listed in `prebundle` (vite.config.ts): add new ones there.
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
 - `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
