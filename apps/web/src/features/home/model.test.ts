@@ -7,15 +7,19 @@ const input = {
   summary: {
     listenCount: 1204,
     listeningTime: { totalMs: 230_040_000, listensWithDuration: 1204 },
+    artistCount: 87,
+    recordingCount: 412,
   },
   artists: [{ artist: "JUL", listenCount: 301 }],
   streaks: { current: { days: 5 }, longest: { days: 21 } },
 };
 
-test("the band: listening time, leading artist with their share, streak with the record", () => {
-  const [time, artist, streak] = summaryBand(input, "this_month");
+test("the band: time, listens, leading artist with their share, streak with the record", () => {
+  const [time, listens, artist, streak] = summaryBand(input, "this_month");
   expect(nbsp(time?.value)).toBe("3 834 minutes");
-  expect(nbsp(time?.note)).toBe("1 204 écoutes");
+  expect(nbsp(time?.note)).toBe("soit 64 heures");
+  expect(nbsp(listens?.value)).toBe("1 204");
+  expect(nbsp(listens?.note)).toBe("412 titres · 87 artistes");
   expect(artist?.value).toBe("JUL");
   expect(nbsp(artist?.note)).toBe("25 % de tes écoutes");
   expect(artist?.lookup).toEqual({ kind: "artist", artist: "JUL" });
@@ -28,7 +32,7 @@ test("listens instead of minutes when no player reported durations; no artist on
   const band = summaryBand(
     {
       ...input,
-      summary: { listenCount: 1204, listeningTime: { totalMs: 0, listensWithDuration: 0 } },
+      summary: { ...input.summary, listeningTime: { totalMs: 0, listensWithDuration: 0 } },
       artists: [],
     },
     "all_time",

@@ -1,7 +1,6 @@
 <!--
   A titled block of a page. On a computer: the title, then on the right the arrows of a row that scrolls (only when it is wider
-  than the page)
-  and a plain "Tout voir" link. On a phone: a grey "TOUT VOIR" pill. An optional overline
+  than the page), a plain "Tout voir" link and any controls given as `aside` (under the title on a phone). On a phone: a grey "TOUT VOIR" pill. An optional overline
   and small round picture go before the title.
 -->
 <script lang="ts">
@@ -22,9 +21,11 @@
     avatar?: Lookup;
     /** Shows previous / next arrows for the row that scrolls inside (a Carousel). */
     arrows?: boolean;
+    /** Controls on the title's line, on the right (under the title on a phone): filters, pills. */
+    aside?: Snippet;
     children: Snippet;
   }
-  let { title, href, more, overline, avatar, arrows = false, children }: Props = $props();
+  let { title, href, more, overline, avatar, arrows = false, aside, children }: Props = $props();
 
   let section: HTMLElement | undefined = $state();
   /** Whether the row is wider than the page, and whether it can still move back or forward. */
@@ -70,6 +71,7 @@
       </span>
     {/if}
     {#if href}<a class="more" {href}>{more ?? m.see_all()}</a>{/if}
+    {#if aside}<div class="aside">{@render aside()}</div>{/if}
   </header>
   {@render children()}
 </section>
@@ -82,9 +84,24 @@
   }
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     min-height: 28px;
+  }
+  .aside {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    .aside {
+      flex-basis: auto;
+      max-width: 70%;
+    }
+    .aside :global(.scroller) {
+      margin: 0;
+      padding: 0;
+    }
   }
   .avatar {
     width: 32px;

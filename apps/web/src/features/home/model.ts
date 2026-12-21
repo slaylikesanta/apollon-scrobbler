@@ -1,6 +1,6 @@
 /** The home's figures, from one period's summary (no I/O, no UI). */
 import type { Summary } from "../../api/index.ts";
-import { formatCount, formatDays, formatPlays } from "../../lib/format/index.ts";
+import { formatCount, formatDays } from "../../lib/format/index.ts";
 import { m } from "../../paraglide/messages.js";
 import type { Figure } from "../../ui/kit/items.ts";
 import type { Period } from "../explorer/model.ts";
@@ -16,26 +16,33 @@ export const percent = (value: number) => `${Math.round(value * 100)} %`;
 
 /** What the home's band needs: the period's figures, its leading artist and the streaks. */
 export interface BandInput {
-  summary: Pick<Summary, "listenCount" | "listeningTime">;
+  summary: Pick<Summary, "listenCount" | "listeningTime" | "artistCount" | "recordingCount">;
   artists: { artist: string; listenCount: number }[];
   streaks: { current: { days: number }; longest: { days: number } | null };
 }
 
 /**
- * The home's three figures, built the same way: listening time (or listens when no player reported
- * durations), the leading artist with their share, the current streak with the record.
+ * The home's figures, four columns built the same way: listening time (left out when no player reported
+ * durations), listens with the tracks and artists behind them, the leading artist with their share,
+ * the current streak with the record.
  */
 export function summaryBand(d: BandInput, period: Period): Figure[] {
-  const minutes = Math.round(d.summary.listeningTime.totalMs / 60_000);
-  const figures: Figure[] = [
-    minutes > 0
-      ? {
-          label: m.stat_time(),
-          value: m.count_minutes({ count: formatCount(minutes) }),
-          note: formatPlays(d.summary.listenCount),
-        }
-      : { label: m.stat_listens(), value: formatCount(d.summary.listenCount) },
-  ];
+  const ms = d.summary.listeningTime.totalMs;
+  const figures: Figure[] = [];
+  if (ms > 0)
+    figures.push({
+      label: m.stat_time(),
+      value: m.count_minutes({ count: formatCount(Math.round(ms / 60_000)) }),
+      note: m.home_time_note({ hours: formatCount(Math.round(ms / 3_600_000)) }),
+    });
+  figures.push({
+    label: m.stat_listens(),
+    value: formatCount(d.summary.listenCount),
+    note: m.home_listens_note({
+      tracks: formatCount(d.summary.recordingCount),
+      artists: formatCount(d.summary.artistCount),
+    }),
+  });
   const top = d.artists[0];
   if (top) {
     figures.push({

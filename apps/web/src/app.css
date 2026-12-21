@@ -368,14 +368,14 @@ input[type="checkbox"]:checked::after {
   display: none;
 }
 [data-slot="segmented-control-item"] {
-  height: 30px;
+  height: 32px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: var(--chip);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-s);
+  font-size: var(--text-m);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;

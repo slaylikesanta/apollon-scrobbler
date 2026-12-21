@@ -13,12 +13,17 @@
     small?: boolean;
     mbid?: string | null;
     lookup?: Lookup;
+    /** Tried after `lookup` finds nothing (a track without a sleeve: its artist's photo). */
+    fallback?: Lookup;
     youtube?: string | null;
     radius?: string;
   }
-  let { round = false, small = false, mbid, lookup, youtube, radius }: Props = $props();
+  let { round = false, small = false, mbid, lookup, fallback, youtube, radius }: Props = $props();
 
-  const sources = $derived(artworkSources(mbid, lookup, small ? 250 : 500, youtube));
+  const sources = $derived([
+    ...artworkSources(mbid, lookup, small ? 250 : 500, youtube),
+    ...(fallback ? artworkSources(null, fallback, small ? 250 : 500) : []),
+  ]);
   let index = $state(0);
   let retried = $state(false);
   let loaded = $state(false);

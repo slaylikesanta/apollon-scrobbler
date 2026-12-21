@@ -15,13 +15,14 @@
   import {
     Bars,
     Empty,
+    Facts,
     Figures,
+    Highlights,
     type Item,
     PeriodPicker,
     Carousel,
     Section,
     TrackRows,
-    Tiles,
     TrackTable,
   } from "../../ui/kit/index.ts";
   import { explorerPath, retrospectivePath } from "../paths/index.ts";
@@ -30,6 +31,7 @@
     hourChart,
     minutesOrPlays,
     monthChart,
+    favourites,
     records,
     story,
     yearChoices,
@@ -106,6 +108,7 @@
   const charts = $derived({ months: monthChart(w), hours: hourChart(w), days: dayChart(w) });
   let rhythm: "months" | "hours" | "days" = $state("months");
   const chart = $derived(charts[rhythm]);
+  const favouriteCards = $derived(favourites(w, periode));
   const recordRows = $derived(records(w));
   const top = $derived(w.topArtists[0]);
 </script>
@@ -198,9 +201,15 @@
       </div>
     {/if}
 
+    {#if favouriteCards.length > 0}
+      <Section title={m.retro_favourites({ year: w.year })}>
+        <Highlights items={favouriteCards} />
+      </Section>
+    {/if}
+
     {#if recordRows.length > 0}
-      <Section title={m.retro_records()}>
-        <Tiles tiles={recordRows} />
+      <Section title={m.retro_records_title()}>
+        <Facts facts={recordRows} />
       </Section>
     {/if}
   {:else}

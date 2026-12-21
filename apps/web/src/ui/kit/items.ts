@@ -37,11 +37,20 @@ export interface Figure {
   href?: string;
 }
 
-/** One fact in a grid of tiles: a label, a value, a grey detail, and a picture or a link if any. */
-export interface Tile {
+/** A media card: a picture on top (round for an artist), a small label, a title, a grey detail. */
+export interface Highlight {
+  label: string;
+  title: string;
+  detail?: string;
+  lookup: Lookup;
+  /** Picture to try when `lookup` finds none (a track without a sleeve: its artist). */
+  fallback?: Lookup;
+  href?: string;
+}
+
+/** One row of facts: a label with a grey detail under it, the value on the right. */
+export interface Fact {
   label: string;
   value: string;
   detail?: string;
-  lookup?: Lookup;
-  href?: string;
 }
