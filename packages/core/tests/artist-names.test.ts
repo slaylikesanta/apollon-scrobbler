@@ -80,9 +80,11 @@ describe("spellings of one artist", () => {
     expect(artistKey("Ｇｆｒｉｅｎｄ")).toBe(artistKey("GFRIEND"));
   });
 
-  test("other differences still count", async () => {
+  test("accents on Latin letters are ignored; other differences still count", async () => {
     const { artistKey } = await import("../src/index.ts");
-    expect(artistKey("Beyoncé")).not.toBe(artistKey("Beyonce"));
+    expect(artistKey("Beyoncé")).toBe(artistKey("Beyonce"));
+    expect(artistKey("Måneskin")).toBe(artistKey("Maneskin"));
+    expect(artistKey("が")).not.toBe(artistKey("か"));
     expect(artistKey("AC/DC")).not.toBe(artistKey("ACDC"));
     expect(artistKey("Florence + The Machine")).not.toBe(artistKey("Florence The Machine"));
     expect(artistKey("여자친구")).not.toBe(artistKey("GFRIEND"));

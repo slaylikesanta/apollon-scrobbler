@@ -312,7 +312,7 @@ describe("one name per artist", () => {
     expect(repos._listens.map((l) => l.artistName)).toEqual(["Heize", "Heize", "Heize"]);
     expect((await s.listens.current(user))?.artist_name).toBe("Heize");
   });
-  test("spellings that differ by case or punctuation join the first one stored", async () => {
+  test("spellings that differ by case, accents or punctuation join the first one stored", async () => {
     const { user } = await signUp("alice");
     const one = (artist: string, t: number, track = `T${t}`) => ({
       listen_type: "single",
@@ -337,7 +337,7 @@ describe("one name per artist", () => {
       "Despo Rutti",
       "Beyoncé",
       "Beyoncé",
-      "Beyonce",
+      "Beyoncé",
     ]);
   });
 
@@ -402,6 +402,53 @@ describe("one name per album", () => {
       "Lover (Deluxe)",
       "Midnights (3am Edition)",
       "Lover (Deluxe)",
+    ]);
+  });
+
+  test("a fuller edition replaces another one, once: editions never take turns", async () => {
+    const { user } = await signUp("alice");
+    const one = (album: string, track: string, t: number) => ({
+      listen_type: "single",
+      payload: [
+        {
+          listened_at: T0 + t,
+          track_metadata: { artist_name: "Taylor Swift", track_name: track, release_name: album },
+        },
+      ],
+    });
+    await s.listens.submit(user, one("Midnights (3am Edition)", "Anti-Hero", 1));
+    // Same track, other edition: nothing new, the stored edition stays.
+    await s.listens.submit(user, one("Midnights (The Til Dawn Edition)", "Anti-Hero", 2));
+    expect(repos._listens.map((l) => l.releaseName)).toEqual([
+      "Midnights (3am Edition)",
+      "Midnights (3am Edition)",
+    ]);
+    // A track the stored edition lacks: the fuller edition takes over, earlier listens included.
+    await s.listens.submit(
+      user,
+      one("Midnights (The Til Dawn Edition)", "Karma (feat. Ice Spice)", 3),
+    );
+    await s.listens.submit(user, one("Midnights (3am Edition)", "Anti-Hero", 4));
+    expect(repos._listens.map((l) => l.releaseName)).toEqual(
+      Array(4).fill("Midnights (The Til Dawn Edition)"),
+    );
+  });
+
+  test("an artist spelt without accents joins the accented one", async () => {
+    const { user } = await signUp("alice");
+    const one = (artist: string, t: number) => ({
+      listen_type: "single",
+      payload: [
+        { listened_at: T0 + t, track_metadata: { artist_name: artist, track_name: `T${t}` } },
+      ],
+    });
+    await s.listens.submit(user, one("Beyoncé", 1));
+    await s.listens.submit(user, one("Beyonce", 2));
+    await s.listens.submit(user, one("BEYONCE & Jay-Z", 3));
+    expect(repos._listens.map((l) => l.artistName)).toEqual([
+      "Beyoncé",
+      "Beyoncé",
+      "Beyoncé & Jay-Z",
     ]);
   });
 
