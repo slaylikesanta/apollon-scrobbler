@@ -14,7 +14,7 @@
     Figures,
     Icon,
     type Item,
-    PeriodPicker,
+    PeriodSelect,
     Section,
     TrackRows,
     TrackTable,
@@ -43,7 +43,7 @@
 </script>
 
 {#snippet picker()}
-  <PeriodPicker
+  <PeriodSelect
     label={m.period_label()}
     value={periode}
     options={periodOptions()}

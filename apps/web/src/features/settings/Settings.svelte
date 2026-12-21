@@ -7,18 +7,13 @@
   import { Button } from "@ui-sdk/svelte/button";
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
   import { Input } from "@ui-sdk/svelte/input";
-  import {
-    SegmentedControl,
-    SegmentedControlIndicator,
-    SegmentedControlItem,
-  } from "@ui-sdk/svelte/segmented-control";
-  import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
+    import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
   import { toast } from "@ui-sdk/svelte/toast";
   import { goto, refreshAll } from "$app/navigation";
   import { api, type ApiKey, type InstanceSettings, type Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
-  import { Icon, type IconName } from "../../ui/kit/index.ts";
+  import { Icon, type IconName, PeriodSelect } from "../../ui/kit/index.ts";
   import { settingsPath } from "../paths/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { getLocale, locales, setLocale } from "../../paraglide/runtime.js";
@@ -230,19 +225,15 @@
       </Switch>
     </Row>
     <Row label={m.language()}>
-      <SegmentedControl
-        aria-label={m.language()}
+      <PeriodSelect
+        label={m.language()}
         value={getLocale()}
-        onValueChange={(v: string | null) => {
+        options={locales.map((l) => ({ value: l, label: languageName(l) }))}
+        onchange={(v) => {
           const next = locales.find((l) => l === v);
           if (next && next !== getLocale()) setLocale(next);
         }}
-      >
-        <SegmentedControlIndicator />
-        {#each locales as locale (locale)}
-          <SegmentedControlItem value={locale}>{languageName(locale)}</SegmentedControlItem>
-        {/each}
-      </SegmentedControl>
+      />
     </Row>
     <Row label={m.settings_account()} help={m.settings_signed_in_as({ name: me.userName })}>
       <span class="value">{me.userName}</span>

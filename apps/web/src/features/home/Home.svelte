@@ -9,7 +9,7 @@
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import { Button } from "@ui-sdk/svelte/button";
-  import { Carousel, Empty, type Figure, Figures, Icon, type Item, PeriodPicker, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { Carousel, Empty, type Figure, Figures, Icon, type Item, PeriodSelect, Section, TrackTable } from "../../ui/kit/index.ts";
   import { periodOptions } from "../explorer/model.ts";
   import { isLoved, lovedSet } from "../favourites/index.ts";
   import { ListenList, love, unlove } from "../listens/index.ts";
@@ -101,7 +101,7 @@
 
   <Section title={m.home_summary()}>
     {#snippet aside()}
-      <PeriodPicker
+      <PeriodSelect
         label={m.period_label()}
         value={periode}
         options={periodOptions()}

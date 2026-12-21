@@ -8,7 +8,7 @@ export { default as Highlights } from "./Highlights.svelte";
 export { default as Icon } from "./Icon.svelte";
 export type { IconName } from "./icons.ts";
 export type { Bar, Fact, Figure, Highlight, Item } from "./items.ts";
-export { default as PeriodPicker } from "./PeriodPicker.svelte";
+export { default as PeriodSelect } from "./PeriodSelect.svelte";
 export { default as Section } from "./Section.svelte";
 export { default as TrackRows } from "./TrackRows.svelte";
 export { default as TrackTable } from "./TrackTable.svelte";

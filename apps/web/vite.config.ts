@@ -31,6 +31,7 @@ const prebundle = [
   "@ui-sdk/svelte/input",
   "@ui-sdk/svelte/menu",
   "@ui-sdk/svelte/segmented-control",
+  "@ui-sdk/svelte/select",
   "@ui-sdk/svelte/switch",
   "@ui-sdk/svelte/toast",
   "better-auth/client",

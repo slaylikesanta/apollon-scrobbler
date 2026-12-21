@@ -1,6 +1,6 @@
 <!--
   A titled block of a page. On a computer: the title, then on the right the arrows of a row that scrolls (only when it is wider
-  than the page), a plain "Tout voir" link and any controls given as `aside` (under the title on a phone). On a phone: a grey "TOUT VOIR" pill. An optional overline
+  than the page), a plain "Tout voir" link and any compact control given as `aside` (a select). On a phone: a grey "TOUT VOIR" pill. An optional overline
   and small round picture go before the title.
 -->
 <script lang="ts">
@@ -21,7 +21,7 @@
     avatar?: Lookup;
     /** Shows previous / next arrows for the row that scrolls inside (a Carousel). */
     arrows?: boolean;
-    /** Controls on the title's line, on the right (under the title on a phone): filters, pills. */
+    /** A compact control on the title's line, on the right: a select. */
     aside?: Snippet;
     children: Snippet;
   }
@@ -90,18 +90,8 @@
     min-height: 28px;
   }
   .aside {
-    flex-basis: 100%;
+    flex: none;
     min-width: 0;
-  }
-  @media (min-width: 1024px) {
-    .aside {
-      flex-basis: auto;
-      max-width: 70%;
-    }
-    .aside :global(.scroller) {
-      margin: 0;
-      padding: 0;
-    }
   }
   .avatar {
     width: 32px;

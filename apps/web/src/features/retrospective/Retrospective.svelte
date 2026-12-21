@@ -4,12 +4,7 @@
 -->
 <script lang="ts">
   import type { Wrapped } from "../../api/index.ts";
-  import {
-    SegmentedControl,
-    SegmentedControlIndicator,
-    SegmentedControlItem,
-  } from "@ui-sdk/svelte/segmented-control";
-  import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
+    import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import {
@@ -19,7 +14,7 @@
     Figures,
     Highlights,
     type Item,
-    PeriodPicker,
+    PeriodSelect,
     Carousel,
     Section,
     TrackRows,
@@ -129,19 +124,27 @@
         {/if}
       {:else}
         <h1>{m.retro_empty({ year: w.year })}</h1>
+        <PeriodSelect
+          label={m.retro_years()}
+          value={String(w.year)}
+          options={years}
+          href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
+        />
       {/if}
     </div>
   </header>
 
-  <PeriodPicker
-    label={m.retro_years()}
-    value={String(w.year)}
-    options={years}
-    href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
-  />
 
   {#if w.listenCount > 0}
     <Section title={m.retro_in_brief()}>
+      {#snippet aside()}
+      <PeriodSelect
+        label={m.retro_years()}
+        value={String(w.year)}
+        options={years}
+        href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
+      />
+      {/snippet}
       <div class="brief">
         <div class="hero-figure">
           <strong class="num">{hero.value}</strong>
@@ -171,19 +174,21 @@
     {/if}
 
     <Section title={m.retro_rhythm()}>
-      <div class="rhythm">
-        <SegmentedControl
-          aria-label={m.retro_rhythm()}
+      {#snippet aside()}
+        <PeriodSelect
+          label={m.retro_rhythm()}
           value={rhythm}
-          onValueChange={(v: string | null) => {
+          options={[
+            { value: "months", label: m.retro_tab_months() },
+            { value: "hours", label: m.retro_tab_hours() },
+            { value: "days", label: m.retro_tab_days() },
+          ]}
+          onchange={(v) => {
             if (v === "months" || v === "hours" || v === "days") rhythm = v;
           }}
-        >
-          <SegmentedControlIndicator />
-          <SegmentedControlItem value="months">{m.retro_tab_months()}</SegmentedControlItem>
-          <SegmentedControlItem value="hours">{m.retro_tab_hours()}</SegmentedControlItem>
-          <SegmentedControlItem value="days">{m.retro_tab_days()}</SegmentedControlItem>
-        </SegmentedControl>
+        />
+      {/snippet}
+      <div class="rhythm">
         {#key rhythm}
           <Bars bars={chart.bars} height={180} labelEvery={rhythm === "hours" ? 6 : 1} />
         {/key}
