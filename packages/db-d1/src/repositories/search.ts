@@ -33,10 +33,10 @@ export function d1Search(db: D1Like): SearchRepository {
           .bind(userId, anywhere, prefix, limit),
         db
           .prepare(
-            `SELECT artist_name, track_name, max(release_name) AS release_name, max(release_mbid) AS release_mbid,
+            `SELECT max(artist_name) AS artist_name, track_name, max(release_name) AS release_name, max(release_mbid) AS release_mbid,
                     count(*) AS listen_count
-             FROM listens WHERE ${where("track_name")}
-             GROUP BY artist_name, track_name ORDER BY ${rank("track_name")}, track_name LIMIT ?4`,
+             FROM ${ALBUM_LISTENS} WHERE ${where("track_name")}
+             GROUP BY ${ALBUM_ARTIST}, track_name ORDER BY ${rank("track_name")}, track_name LIMIT ?4`,
           )
           .bind(userId, anywhere, prefix, limit),
       ]);

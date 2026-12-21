@@ -20,11 +20,13 @@ const ENTITIES: Record<StatsEntity, EntitySql> = {
     group: ARTIST,
     filter: "",
   },
+  // A track counts for its first credited artist: "Gárgolas" by "Yng Lvcas" and by "Yng Lvcas & FUFU" is one
+  // track, shown with its fullest credit.
   recordings: {
     select:
-      "artist_name, track_name, max(release_name) AS release_name, max(recording_mbid) AS recording_mbid, max(release_mbid) AS release_mbid, max(artist_mbids) AS artist_mbids",
-    from: "listens",
-    group: "artist_name, track_name",
+      "max(artist_name) AS artist_name, track_name, max(release_name) AS release_name, max(recording_mbid) AS recording_mbid, max(release_mbid) AS release_mbid, max(artist_mbids) AS artist_mbids",
+    from: ALBUM_LISTENS,
+    group: `${ALBUM_ARTIST}, track_name`,
     filter: "",
   },
   // An album counts for its first credited artist, joint credits included.
