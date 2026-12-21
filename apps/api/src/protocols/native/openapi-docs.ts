@@ -243,7 +243,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getDiscoveries",
     tag: "Insights",
     description:
-      "Artists and tracks the user heard **for the very first time** during the range (their first listen ever falls in it). `total` counts all discoveries; `items` lists the ones played most since, with the date of the first listen.",
+      "Artists and tracks the user heard **for the very first time** during the range (their first listen ever falls in it). `total` counts all discoveries; `items` lists the ones played most during the range, with the date of the first listen.",
   },
   "GET /users/{userName}/stats/forgotten": {
     operationId: "getForgotten",
@@ -309,7 +309,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getYearInReview",
     tag: "Insights",
     description:
-      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak, busiest day and month, favourite hour, top 5 artists / tracks / albums, how many artists and tracks were discovered (with the top discoveries), and the longest session.",
+      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak with its dates, busiest day and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday, top 10 artists / tracks / albums with their listening time, how many artists and tracks were discovered (with the top discoveries), sessions, the year before for comparison, and `firstYear` (the year of the first listen) to list the years available.",
   },
   "GET /users/{userName}/stats/milestones": {
     operationId: "getMilestones",

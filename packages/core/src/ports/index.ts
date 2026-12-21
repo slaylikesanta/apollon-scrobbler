@@ -23,6 +23,7 @@ import type {
   InsightEntity,
   InsightQuery,
   Milestone,
+  RankedEntity,
   Repeat,
   SessionStats,
   Trend,
@@ -94,7 +95,11 @@ export interface InsightsRepository {
   listeningDays(query: InsightQuery): Promise<number[]>;
   /** Sum of `duration_ms` sent by clients, and how many listens carried one. */
   duration(query: InsightQuery): Promise<{ totalMs: number; listensWithDuration: number }>;
-  /** Entities whose very first listen (over all time) falls in the window. */
+  /** The time of the user's very first listen, or null without listens. */
+  firstListenedAt(userId: UserId): Promise<number | null>;
+  /** The most played entities of the window, with the listening time clients reported for them. */
+  ranking(query: InsightQuery & { entity: InsightEntity; limit: number }): Promise<RankedEntity[]>;
+  /** Entities whose very first listen (over all time) falls in the window; counts are listens in the window. */
   discoveries(
     query: InsightQuery & { entity: InsightEntity; limit: number },
   ): Promise<{ total: number; items: Discovery[] }>;

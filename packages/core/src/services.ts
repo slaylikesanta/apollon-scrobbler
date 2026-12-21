@@ -2,6 +2,7 @@
  * Composition root for core: builds every service from a set of ports.
  * Apps call this once per request (it is cheap: plain objects, no I/O).
  */
+import type { Defer } from "./cache/versioned.ts";
 import { AuthService } from "./auth/service.ts";
 import { FavouriteService } from "./favourites/service.ts";
 import { ImportService } from "./imports/service.ts";
@@ -29,6 +30,11 @@ export interface ServiceOptions {
   cacheMinListens?: number;
   /** Free per-isolate cache used for every user, including those below cacheMinListens. */
   localCache?: Cache;
+  /**
+   * Runs work after the response (a Worker's waitUntil). Given, outdated cached stats are answered at once and
+   * recomputed in the background; without it they are recomputed before answering.
+   */
+  defer?: Defer;
   /** Operator switch (env DISABLE_SIGNUP): sign-up closed whatever the instance setting says. */
   signupForceClosed?: boolean;
 }
@@ -61,6 +67,7 @@ export function createServices(
       options.cache,
       options.cacheMinListens,
       options.localCache,
+      options.defer,
     ),
     imports: new ImportService(repos.imports),
     insights: new InsightsService(
@@ -70,6 +77,7 @@ export function createServices(
       options.cache,
       options.cacheMinListens,
       options.localCache,
+      options.defer,
     ),
     favourites: new FavouriteService(repos.favourites, clock),
     instance: new InstanceService(repos.instance, options.signupForceClosed),

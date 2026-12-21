@@ -1,6 +1,7 @@
-import { Link, type ErrorComponentProps } from "@tanstack/react-router";
+import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { css, cx } from "styled-system/css";
 import { isNotFound } from "../../api/index.ts";
+import { Equalizer } from "../../ui/feedback/index.ts";
 import { Main } from "../../ui/layout/index.ts";
 import { Shell } from "../shell/index.ts";
 import { button, lead, pageTitle } from "../../ui/primitives/index.ts";
@@ -71,16 +72,44 @@ export function NotFound() {
   );
 }
 
+/** A request cut by the transport's timeout (api/timeout.ts), or a network failure. */
+export const isTimeout = (error: unknown) =>
+  error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+
+/** Shown while a page's data loads (after the router's pending delay), so a slow page never looks frozen. */
+export function PagePending() {
+  return (
+    <Main narrow gap={12} padding="96px 24px" className={css({ alignItems: "center" })}>
+      <Equalizer label={m.loading()} />
+      <p className={text} role="status" aria-live="polite">
+        {m.loading()}
+      </p>
+    </Main>
+  );
+}
+
 export function RouteError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter();
   if (isNotFound(error)) return <NotFound />;
   // A tab older than the last deploy: reload into the new build instead of showing an error.
   if (typeof window !== "undefined" && isStaleBuildError(error) && reloadForNewBuild()) return null;
   return (
     <Main narrow gap={16} padding="56px 24px 80px">
       <h1 className={title}>{m.error_title()}</h1>
-      <p className={text}>{error instanceof Error ? error.message : m.error_unknown()}</p>
       <p className={text}>
-        <button type="button" onClick={reset} className={button({ tone: "outline", size: "sm" })}>
+        {isTimeout(error)
+          ? m.error_timeout()
+          : error instanceof Error
+            ? error.message
+            : m.error_unknown()}
+      </p>
+      <p className={text}>
+        <button
+          type="button"
+          // Run the loaders again, not just redraw the error boundary.
+          onClick={() => void router.invalidate().then(reset)}
+          className={button({ tone: "outline", size: "sm" })}
+        >
           {m.retry()}
         </button>
       </p>

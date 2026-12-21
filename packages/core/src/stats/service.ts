@@ -11,12 +11,16 @@ import type {
 import { ApiError } from "../errors/index.ts";
 import type { Cache, Clock, StatsRepository } from "../ports/index.ts";
 import { DEFAULT_CACHE_MIN_LISTENS } from "../cache/policy.ts";
+import { type Defer, versioned } from "../cache/versioned.ts";
 import { parseRange, rangeWindow } from "./range.ts";
 
 const DEFAULT_COUNT = 25;
 const MAX_COUNT = 100;
-/** Cached results are keyed by the user's listen count, so new listens invalidate them; the TTL only bounds staleness of deletions + window edges. */
-const STATS_CACHE_TTL = 6 * 60 * 60;
+/**
+ * Cached results carry the user's data version: a newer one recomputes them (in the background when the app
+ * can defer work, see cache/versioned.ts). The TTL bounds how long an unused entry is kept.
+ */
+const STATS_CACHE_TTL = 7 * 24 * 60 * 60;
 
 export interface StatsParams {
   range?: string | undefined;
@@ -58,6 +62,7 @@ export class StatsService {
     private readonly cache?: Cache,
     private readonly cacheMinListens = DEFAULT_CACHE_MIN_LISTENS,
     private readonly localCache?: Cache,
+    private readonly defer?: Defer,
   ) {}
 
   /** The shared cache for large histories (see cache/policy.ts), else the free per-isolate one. */
@@ -72,20 +77,29 @@ export class StatsService {
     const now = this.clock();
     const window = rangeWindow(range, now);
 
-    // Open-ended windows (this_*, all_time) end "now": key on their start only, the listen count covers new data.
-    const key = `stats:v3:${user.id}:${user.dataVersion}:${entity}:${range}:${window.fromTs}:${limit}:${offset}`;
-    const cached = await this.cacheFor(user)?.get<StatsResult>(key);
-    if (cached) return cached;
-
-    const top = await this.stats.top({ userId: user.id, entity, window, limit, offset });
-    const result: StatsResult = { ...top, entity, range, window, lastUpdated: now };
-    await this.cacheFor(user)?.set(key, result, STATS_CACHE_TTL);
-    return result;
+    // Open-ended windows (this_*, all_time) end "now": key on their start only, the data version covers new data.
+    const compute = async (): Promise<StatsResult> => ({
+      ...(await this.stats.top({ userId: user.id, entity, window, limit, offset })),
+      entity,
+      range,
+      window,
+      lastUpdated: now,
+    });
+    const cache = this.cacheFor(user);
+    if (!cache) return compute();
+    return versioned({
+      cache,
+      key: `stats:v4:${user.id}:${entity}:${range}:${window.fromTs}:${limit}:${offset}`,
+      version: user.dataVersion,
+      ttlSeconds: STATS_CACHE_TTL,
+      compute,
+      defer: this.defer,
+    });
   }
 
   /**
-   * Computes `compute(window)` once per (user, listen count, kind, window start): new listens change the
-   * listen count and so the key, which is how cached stats stay fresh without explicit invalidation.
+   * Computes `compute(window)` once per (user, data version, kind, window start). A new data version (any
+   * change to the user's listens) recomputes it: see cache/versioned.ts.
    */
   private async windowed<T>(
     user: User,
@@ -96,13 +110,27 @@ export class StatsService {
     const range = parseRange(rawRange);
     const now = this.clock();
     const window = rangeWindow(range, now);
-    const key = `stats:v3:${user.id}:${user.dataVersion}:${kind}:${range}:${window.fromTs}`;
-    const cached = await this.cacheFor(user)?.get<Windowed<T>>(key);
-    if (cached) return cached;
-    const result: Windowed<T> = { range, window, lastUpdated: now, data: await compute(window) };
-    // Not-found results are not cached: random names must not turn into cache writes.
-    if (result.data !== null) await this.cacheFor(user)?.set(key, result, STATS_CACHE_TTL);
-    return result;
+    const run = async (): Promise<Windowed<T>> => ({
+      range,
+      window,
+      lastUpdated: now,
+      data: await compute(window),
+    });
+    const cache = this.cacheFor(user);
+    if (!cache) return run();
+    const result = await versioned<Windowed<T> | null>({
+      cache,
+      key: `stats:v4:${user.id}:${kind}:${range}:${window.fromTs}`,
+      version: user.dataVersion,
+      ttlSeconds: STATS_CACHE_TTL,
+      // A not-found result comes back as null, which is not stored: random names must not turn into cache writes.
+      compute: async () => {
+        const r = await run();
+        return r.data === null ? null : r;
+      },
+      defer: this.defer,
+    });
+    return result ?? { range, window, lastUpdated: now, data: null as T };
   }
 
   /** Listens per local day, for a chart. Days without listens are included as 0 inside the window. */

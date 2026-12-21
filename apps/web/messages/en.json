@@ -237,6 +237,7 @@
   "empty_listens": "No listens yet. Create a token and connect your player.",
   "empty_period": "No listens in this period.",
   "error_generic": "Something went wrong. Try again.",
+  "error_timeout": "Loading took too long. Try again: the statistics may still be computing.",
   "error_title": "That didn't work",
   "error_unknown": "Unknown error.",
   "facts": "Facts",

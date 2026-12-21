@@ -96,6 +96,10 @@ function keyFilter(key: EntityKey, params: unknown[]): string {
 
 const WINDOW = "user_id = ?1 AND listened_at BETWEEN ?2 AND ?3";
 
+/** Duration of a listen in ms, as clients send it (ListenBrainz: duration_ms, or duration in seconds); NULL if absent. */
+const DURATION_MS =
+  "coalesce(json_extract(additional_info, '$.duration_ms'), json_extract(additional_info, '$.duration') * 1000)";
+
 export function d1Insights(db: D1Like): InsightsRepository {
   const all = async <T>(sql: string, ...params: unknown[]) =>
     (
@@ -141,8 +145,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
     },
 
     async duration({ userId, window }) {
-      const ms =
-        "coalesce(json_extract(additional_info, '$.duration_ms'), json_extract(additional_info, '$.duration') * 1000)";
+      const ms = DURATION_MS;
       const [row] = await all<{ total: number | null; n: number }>(
         `SELECT sum(${ms}) AS total, count(${ms}) AS n FROM listens WHERE ${WINDOW} AND additional_info IS NOT NULL`,
         userId,
@@ -153,14 +156,35 @@ export function d1Insights(db: D1Like): InsightsRepository {
     },
 
     async discoveries({ userId, window, entity, limit }) {
-      const e = ENTITY[entity];
+      // Counts are listens within the window. Artists: the artists of the window that have no earlier listen,
+      // each checked by an index seek ((user_id, artist_name, listened_at), joint credits included), so only
+      // the window is read. Tracks and albums have no index with their name: one pass over the history wins
+      // there (measured on a 95k-listen history: the per-candidate check read more rows than the pass).
+      const sql =
+        entity === "artists"
+          ? `WITH cand AS (
+               SELECT ${ARTIST} AS artist_name, NULL AS track_name, NULL AS release_name,
+                      min(listened_at) AS first, count(*) AS listen_count
+               FROM ${ARTIST_LISTENS} WHERE ${WINDOW} GROUP BY ${ARTIST}
+             ),
+             firsts AS MATERIALIZED (
+               SELECT * FROM cand c WHERE NOT EXISTS (
+                 SELECT 1 FROM listens l WHERE l.user_id = ?1 AND l.listened_at < ?2
+                   AND l.artist_name IN (SELECT c.artist_name UNION SELECT credit FROM artist_credits WHERE artist = c.artist_name)
+               )
+             )
+             SELECT *, (SELECT count(*) FROM firsts) AS total
+             FROM firsts ORDER BY listen_count DESC, first LIMIT ?4`
+          : `WITH firsts AS MATERIALIZED (
+               SELECT ${ENTITY[entity].cols}, min(listened_at) AS first,
+                      sum(listened_at BETWEEN ?2 AND ?3) AS listen_count
+               FROM listens WHERE user_id = ?1${ENTITY[entity].filter} GROUP BY ${ENTITY[entity].group}
+               HAVING first BETWEEN ?2 AND ?3
+             )
+             SELECT *, (SELECT count(*) FROM firsts) AS total
+             FROM firsts ORDER BY listen_count DESC, first LIMIT ?4`;
       const rows = await all<Row & { first: number; total: number }>(
-        `WITH firsts AS (
-           SELECT ${e.cols}, min(listened_at) AS first, count(*) AS listen_count
-           FROM ${e.from} WHERE user_id = ?1${e.filter} GROUP BY ${e.group}
-         )
-         SELECT *, (SELECT count(*) FROM firsts WHERE first BETWEEN ?2 AND ?3) AS total
-         FROM firsts WHERE first BETWEEN ?2 AND ?3 ORDER BY listen_count DESC, first LIMIT ?4`,
+        sql,
         userId,
         window.fromTs,
         window.toTs,
@@ -174,6 +198,33 @@ export function d1Insights(db: D1Like): InsightsRepository {
           firstListenedAt: r.first,
         })),
       };
+    },
+
+    async firstListenedAt(userId) {
+      // min() over the (user_id, listened_at) index prefix: one seek.
+      const [row] = await all<{ first: number | null }>(
+        "SELECT min(listened_at) AS first FROM listens WHERE user_id = ?1",
+        userId,
+      );
+      return row?.first ?? null;
+    },
+
+    async ranking({ userId, window, entity, limit }) {
+      const e = ENTITY[entity];
+      const rows = await all<Row & { ms: number | null }>(
+        `SELECT ${e.cols}, count(*) AS listen_count, sum(${DURATION_MS}) AS ms
+         FROM ${e.from} WHERE ${WINDOW}${e.filter} GROUP BY ${e.group}
+         ORDER BY listen_count DESC, ${e.group} LIMIT ?4`,
+        userId,
+        window.fromTs,
+        window.toTs,
+        limit,
+      );
+      return rows.map((r) => ({
+        ...toKey(r),
+        listenCount: r.listen_count,
+        listeningTimeMs: Math.round(r.ms ?? 0),
+      }));
     },
 
     async forgotten({ userId, entity, before, minListens, limit }) {

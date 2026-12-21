@@ -8,6 +8,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { apiTarget } from "../edge/env.ts";
 import { forwardToApi } from "../edge/proxy.ts";
 import { workerEnv } from "../edge/runtime.ts";
+import { aborted, withTimeout } from "./timeout.ts";
 
 export const transport: Transport = createIsomorphicFn()
   .server(async (path: string, init?: RequestInit) => {
@@ -15,11 +16,14 @@ export const transport: Transport = createIsomorphicFn()
     const headers = new Headers(init?.headers);
     const cookie = incoming.headers.get("cookie");
     if (cookie) headers.set("cookie", cookie);
-    const request = new Request(new URL(path, incoming.url), { ...init, headers });
-    return forwardToApi(request, apiTarget(await workerEnv()));
+    const signal = withTimeout(init?.signal);
+    const request = new Request(new URL(path, incoming.url), { ...init, headers, signal });
+    // A service binding may not follow the request's signal: the race makes the timeout hold anyway.
+    return Promise.race([forwardToApi(request, apiTarget(await workerEnv())), aborted(signal)]);
   })
   .client(async (path: string, init?: RequestInit) => {
-    const request = () => fetch(path, { credentials: "same-origin", ...init });
+    const request = () =>
+      fetch(path, { credentials: "same-origin", ...init, signal: withTimeout(init?.signal) });
     const method = (init?.method ?? "GET").toUpperCase();
     if (method !== "GET") return request();
     // A read cut short (network blip, Worker restarting during a deploy) is tried again once before

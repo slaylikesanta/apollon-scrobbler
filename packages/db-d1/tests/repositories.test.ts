@@ -415,6 +415,87 @@ describe("joint credits", () => {
   });
 });
 
+describe("year in review queries", () => {
+  const JOINT = "Peso Pluma & Estevan Plazola";
+  const q = (fromTs: number, toTs: number) => ({
+    userId,
+    window: { fromTs, toTs },
+    utcOffsetSeconds: 0,
+  });
+
+  beforeEach(async () => {
+    await repos.listens.insertMany(
+      userId,
+      [
+        // Before the window: Peso Pluma (alone) and Air.
+        listen(1, { artistName: "Peso Pluma", trackName: "Solo" }),
+        listen(2, { artistName: "Air", trackName: "Alpha", additionalInfo: { duration_ms: 1000 } }),
+        // In the window [10, 20]: a joint credit, Air again, and Moby twice.
+        listen(10, { artistName: JOINT, trackName: "Duo" }),
+        listen(11, { artistName: "Air", trackName: "Alpha", additionalInfo: { duration: 2 } }),
+        listen(12, {
+          artistName: "Moby",
+          trackName: "Porcelain",
+          additionalInfo: { duration_ms: 500 },
+        }),
+        listen(13, {
+          artistName: "Moby",
+          trackName: "Porcelain",
+          additionalInfo: { duration_ms: 500 },
+        }),
+        // After the window: Moby once more (not counted for the window).
+        listen(30, { artistName: "Moby", trackName: "Porcelain" }),
+      ],
+      T0,
+    );
+  });
+
+  test("artist discoveries: new artists only, joint credits against their artists, counts in the window", async () => {
+    const d = await repos.insights.discoveries({
+      ...q(T0 + 10, T0 + 20),
+      entity: "artists",
+      limit: 10,
+    });
+    // Peso Pluma was heard before (alone), Air too: Moby and Estevan Plazola are new.
+    expect(d.total).toBe(2);
+    expect(d.items.map((i) => [i.artistName, i.listenCount])).toEqual([
+      ["Moby", 2],
+      ["Estevan Plazola", 1],
+    ]);
+  });
+
+  test("track discoveries count listens in the window", async () => {
+    const d = await repos.insights.discoveries({
+      ...q(T0 + 10, T0 + 20),
+      entity: "recordings",
+      limit: 10,
+    });
+    expect(d.total).toBe(2);
+    expect(d.items[0]).toMatchObject({
+      artistName: "Moby",
+      trackName: "Porcelain",
+      listenCount: 2,
+    });
+  });
+
+  test("ranking adds the reported listening time", async () => {
+    const rows = await repos.insights.ranking({
+      ...q(T0 + 10, T0 + 20),
+      entity: "artists",
+      limit: 10,
+    });
+    expect(rows[0]).toMatchObject({ artistName: "Moby", listenCount: 2, listeningTimeMs: 1000 });
+    expect(rows.find((r) => r.artistName === "Air")?.listeningTimeMs).toBe(2000);
+    expect(rows.find((r) => r.artistName === "Peso Pluma")?.listeningTimeMs).toBe(0);
+  });
+
+  test("first listen of all time, in one seek", async () => {
+    db.roundTrips = 0;
+    expect(await repos.insights.firstListenedAt(userId)).toBe(T0 + 1);
+    expect(db.roundTrips).toBe(1);
+  });
+});
+
 describe("artist names", () => {
   test("spellings: the first name recorded for a key stays", async () => {
     await repos.artists.spellings([["desporutti", "Despo Rutti"]]);

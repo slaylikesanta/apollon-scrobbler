@@ -6,11 +6,14 @@ import type { EntityKey, StatsRange, TimeWindow, User } from "@scrobbler/types";
 import { ApiError } from "../errors/index.ts";
 import type { Cache, Clock, InsightsRepository, StatsRepository } from "../ports/index.ts";
 import { DEFAULT_CACHE_MIN_LISTENS } from "../cache/policy.ts";
+import { type Defer, versioned } from "../cache/versioned.ts";
 import { parseRange, rangeWindow } from "../stats/range.ts";
 import * as p from "./params.ts";
+import { assembleWrapped } from "./wrapped.ts";
 import { DAY, dayToDate, percentChange, type Raw, weekToDate } from "./params.ts";
 
-const CACHE_TTL = 6 * 60 * 60;
+/** How long an unused entry is kept; freshness comes from the data version (cache/versioned.ts). */
+const CACHE_TTL = 7 * 24 * 60 * 60;
 const MILESTONES = [
   1, 10, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
   1_000_000,
@@ -57,6 +60,7 @@ export class InsightsService {
     private readonly cache?: Cache,
     private readonly cacheMinListens = DEFAULT_CACHE_MIN_LISTENS,
     private readonly localCache?: Cache,
+    private readonly defer?: Defer,
   ) {}
 
   private async cached<T>(
@@ -70,14 +74,14 @@ export class InsightsService {
     // Small histories are cheaper to recompute than to cache (see cache/policy.ts).
     const cache = user.listenCount >= this.cacheMinListens ? this.cache : this.localCache;
     if (!cache) return compute();
-    const version = byListenCount ? user.dataVersion : "any";
-    const key = `insights:v3:${user.id}:${version}:${name}:${JSON.stringify(params)}`;
-    const hit = await cache.get<T>(key);
-    if (hit !== null && hit !== undefined) return hit;
-    const value = await compute();
-    // Not-found results are not cached: random names must not turn into cache writes.
-    if (value !== null) await cache.set(key, value, CACHE_TTL);
-    return value;
+    return versioned({
+      cache,
+      key: `insights:v4:${user.id}:${name}:${JSON.stringify(params)}`,
+      version: byListenCount ? user.dataVersion : "any",
+      ttlSeconds: CACHE_TTL,
+      compute,
+      defer: this.defer,
+    });
   }
 
   private ranged(raw: Raw): Ranged & { window: TimeWindow } {
@@ -536,85 +540,75 @@ export class InsightsService {
     }));
   }
 
-  /** 24: a year in review. */
+  /** 24: a year in review (see wrapped.ts), with the year before for comparison. */
   async wrapped(user: User, q: Params) {
     const offset = p.utcOffset(q.utcOffset);
     const thisYear = new Date(this.clock() * 1000).getUTCFullYear();
     const year = p.int("year", q.year, thisYear, 2002, thisYear);
-    const window = {
-      fromTs: Date.UTC(year, 0, 1) / 1000 - offset,
-      toTs: Date.UTC(year + 1, 0, 1) / 1000 - 1 - offset,
-    };
+    const yearWindow = (y: number) => ({
+      fromTs: Date.UTC(y, 0, 1) / 1000 - offset,
+      toTs: Date.UTC(y + 1, 0, 1) / 1000 - 1 - offset,
+    });
+    const window = yearWindow(year);
+    const before = yearWindow(year - 1);
     return this.cached(user, "wrapped", [year, offset], async () => {
       const query = { userId: user.id, window, utcOffsetSeconds: offset };
-      const top = (entity: "artists" | "recordings" | "releases") =>
-        this.stats.top({ userId: user.id, entity, window, limit: 5, offset: 0 });
+      const ranking = (entity: "artists" | "recordings" | "releases") =>
+        this.insights.ranking({ ...query, entity, limit: 10 });
       const [
+        firstListenedAt,
         summary,
-        artists,
-        tracks,
-        albums,
+        duration,
         days,
         months,
         clock,
-        duration,
+        monthTopArtists,
+        artists,
+        tracks,
+        albums,
         newArtists,
         newTracks,
         sessions,
-        listeningDays,
+        previousSummary,
+        previousDuration,
       ] = await Promise.all([
+        this.insights.firstListenedAt(user.id),
         this.stats.summary(user.id, window),
-        top("artists"),
-        top("recordings"),
-        top("releases"),
+        this.insights.duration(query),
         this.insights.histogram({ ...query, bucket: "day" }),
         this.insights.timeline({ ...query, bucket: "month" }),
-        this.insights.histogram({ ...query, bucket: "hour" }),
-        this.insights.duration(query),
+        this.insights.histogram({ ...query, bucket: "hour_weekday" }),
+        this.insights.chart({ ...query, entity: "artists", bucket: "month", limit: 1 }),
+        ranking("artists"),
+        ranking("recordings"),
+        ranking("releases"),
         this.insights.discoveries({ ...query, entity: "artists", limit: 5 }),
         this.insights.discoveries({ ...query, entity: "recordings", limit: 5 }),
         this.insights.sessions({ ...query, gapSeconds: 30 * 60 }),
-        this.insights.listeningDays(query),
+        this.stats.summary(user.id, before),
+        this.insights.duration({ ...query, window: before }),
       ]);
-      const max = <T extends { listenCount: number }>(rows: T[]) =>
-        rows.reduce<T | null>((b, x) => (!b || x.listenCount > b.listenCount ? x : b), null);
-      let longest = 0;
-      for (let i = 0, run = 0; i < listeningDays.length; i++) {
-        run = i > 0 && listeningDays[i] === listeningDays[i - 1]! + 1 ? run + 1 : 1;
-        longest = Math.max(longest, run);
-      }
-      const day = max(days);
-      const month = max(months);
-      const hour = max(clock);
       return {
-        year,
-        utcOffset: offset / 60,
-        from: window.fromTs,
-        to: window.toTs,
-        ...summary,
-        listeningTimeMs: duration.totalMs,
-        activeDays: listeningDays.length,
-        longestStreakDays: longest,
-        busiestDay: day
-          ? { date: dayToDate(day.key as number), listenCount: day.listenCount }
-          : null,
-        busiestMonth: month ? { month: String(month.key), listenCount: month.listenCount } : null,
-        favouriteHour: hour ? { hour: hour.key as number, listenCount: hour.listenCount } : null,
-        topArtists: artists.rows.map((a) => ({ artist: a.artistName, listenCount: a.listenCount })),
-        topTracks: tracks.rows.map((t) => ({
-          artist: t.artistName,
-          track: t.trackName,
-          listenCount: t.listenCount,
-        })),
-        topAlbums: albums.rows.map((a) => ({
-          artist: a.artistName,
-          album: a.releaseName,
-          listenCount: a.listenCount,
-        })),
-        newArtists: newArtists.total,
-        newTracks: newTracks.total,
-        topDiscoveries: newArtists.items,
-        longestSession: sessions.longest,
+        ...assembleWrapped({
+          year,
+          offset,
+          window,
+          now: this.clock(),
+          firstListenedAt,
+          summary,
+          durationMs: duration.totalMs,
+          days,
+          months,
+          clock,
+          monthTopArtists,
+          artists,
+          tracks,
+          albums,
+          newArtists,
+          newTracks,
+          sessions,
+          previous: { summary: previousSummary, durationMs: previousDuration.totalMs },
+        }),
         lastUpdated: this.clock(),
       };
     });

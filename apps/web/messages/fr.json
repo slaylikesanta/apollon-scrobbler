@@ -237,6 +237,7 @@
   "empty_listens": "Pas encore d'écoute. Crée un token et branche ton lecteur.",
   "empty_period": "Aucune écoute sur cette période.",
   "error_generic": "Quelque chose n'a pas marché. Réessaie.",
+  "error_timeout": "Le chargement a pris trop de temps. Réessaie : les statistiques sont peut-être en cours de calcul.",
   "error_title": "Ça n'a pas marché",
   "error_unknown": "Erreur inconnue.",
   "facts": "Infos",

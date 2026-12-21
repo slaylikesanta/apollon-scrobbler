@@ -378,13 +378,14 @@ const insightPaths = {
   ),
   "/users/{userName}/stats/wrapped": insight(
     "A year in review",
-    "Totals, top 5 artists / tracks / albums, busiest day and month, favourite hour, longest streak and session, discoveries.",
+    "Totals, month by month, listening clock, top 10 artists / tracks / albums with listening time, busiest day and month, favourite hour, longest streak and session, discoveries, and the year before.",
     [
       q("year", { type: "integer", minimum: 2002 }, "Defaults to the current year."),
       utcOffsetParam,
     ],
     {
       year: { type: "integer" },
+      firstYear: { type: "integer", description: "Year of the user's first listen (local time)." },
       utcOffset: { type: "integer" },
       from: { type: "integer" },
       to: { type: "integer" },
@@ -396,7 +397,16 @@ const insightPaths = {
       artistCount: { type: "integer" },
       listeningTimeMs: { type: "integer" },
       activeDays: { type: "integer" },
+      averagePerDay: { type: "number", description: "Listens per day of the year so far." },
       longestStreakDays: { type: "integer" },
+      longestStreak: nullableObject(
+        {
+          days: { type: "integer" },
+          from: { type: "string", format: "date" },
+          to: { type: "string", format: "date" },
+        },
+        "Most local days in a row with at least one listen.",
+      ),
       busiestDay: nullableObject(
         { date: { type: "string", format: "date" }, listenCount: { type: "integer" } },
         "Local calendar day with the most listens.",
@@ -409,20 +419,43 @@ const insightPaths = {
         hour: { type: "integer", minimum: 0, maximum: 23, description: "Local hour." },
         listenCount: { type: "integer" },
       }),
-      topArtists: list({ artist: { type: "string" }, listenCount: { type: "integer" } }),
+      months: list({
+        month: { type: "string", description: "YYYY-MM" },
+        listenCount: { type: "integer" },
+        topArtist: nullableObject({ artist: { type: "string" }, listenCount: { type: "integer" } }),
+      }),
+      hours: {
+        type: "array",
+        items: { type: "integer" },
+        description: "Listens per local hour, 0 to 23.",
+      },
+      weekdays: {
+        type: "array",
+        items: { type: "integer" },
+        description: "Listens per weekday, Monday first.",
+      },
+      topArtists: list({
+        artist: { type: "string" },
+        listenCount: { type: "integer" },
+        listeningTimeMs: { type: "integer" },
+      }),
       topTracks: list({
         artist: { type: "string" },
         track: { type: "string" },
+        album: { type: ["string", "null"] },
         listenCount: { type: "integer" },
+        listeningTimeMs: { type: "integer" },
       }),
       topAlbums: list({
         artist: { type: "string" },
         album: { type: "string" },
         listenCount: { type: "integer" },
+        listeningTimeMs: { type: "integer" },
       }),
       newArtists: { type: "integer" },
       newTracks: { type: "integer" },
       topDiscoveries: counted({ firstListenedAt: { type: "integer" } }),
+      topNewTracks: counted({ firstListenedAt: { type: "integer" } }),
       longestSession: nullableObject(
         {
           listenCount: { type: "integer" },
@@ -430,6 +463,23 @@ const insightPaths = {
           endedAt: { type: "integer" },
         },
         "Listens with less than 30 minutes between them.",
+      ),
+      sessionCount: { type: "integer" },
+      previousYear: nullableObject(
+        {
+          year: { type: "integer" },
+          listenCount: { type: "integer" },
+          artistCount: { type: "integer" },
+          recordingCount: { type: "integer" },
+          listeningTimeMs: { type: "integer" },
+          listenChange: { type: ["number", "null"], description: "Percent change of listens." },
+          artistChange: { type: ["number", "null"], description: "Percent change of artists." },
+          timeChange: {
+            type: ["number", "null"],
+            description: "Percent change of listening time.",
+          },
+        },
+        "The year before, for comparison; null without listens that year.",
       ),
     },
   ),

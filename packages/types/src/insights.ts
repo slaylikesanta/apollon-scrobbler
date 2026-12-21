@@ -34,6 +34,11 @@ export interface EntityCount extends EntityKey {
   listenCount: number;
 }
 
+export interface RankedEntity extends EntityCount {
+  /** Sum of the durations clients reported (0 when none did). */
+  listeningTimeMs: number;
+}
+
 export interface Discovery extends EntityCount {
   firstListenedAt: number;
 }

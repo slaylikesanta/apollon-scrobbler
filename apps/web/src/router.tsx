@@ -1,6 +1,6 @@
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen.ts";
-import { NotFound, RouteError } from "./features/errors/index.ts";
+import { NotFound, PagePending, RouteError } from "./features/errors/index.ts";
 
 export function getRouter() {
   return createRouter({
@@ -12,6 +12,9 @@ export function getRouter() {
     defaultStaleTime: 60_000,
     defaultNotFoundComponent: NotFound,
     defaultErrorComponent: RouteError,
+    // A page whose data takes more than a moment shows that it is loading instead of a frozen screen.
+    defaultPendingComponent: PagePending,
+    defaultPendingMs: 400,
   });
 }
 

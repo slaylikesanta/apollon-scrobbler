@@ -103,6 +103,8 @@ export const createContainer = (options: ContainerOptions = {}): MiddlewareHandl
         authCache,
         clock: options.clock,
         signupForceClosed: c.env.DISABLE_SIGNUP === "true",
+        // Outdated stats are answered from the cache and recomputed after the response.
+        defer: waitUntilOf(c),
         cacheMinListens: c.env.CACHE_MIN_LISTENS
           ? Number(c.env.CACHE_MIN_LISTENS)
           : c.env.TURSO_DATABASE_URL

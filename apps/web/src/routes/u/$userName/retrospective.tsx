@@ -11,33 +11,20 @@ export const Route = createFileRoute("/u/$userName/retrospective")({
     return { annee: Number.isInteger(year) && year > 1900 && year < 3000 ? year : undefined };
   },
   loaderDeps: ({ search }) => ({ year: search.annee }),
-  loader: async ({ params, deps }) => {
-    const offset = utcOffset();
-    const wrapped = await api.stats.wrapped(params.userName, {
-      year: deps.year,
-      utcOffset: offset,
-    });
-    const first = await api.stats.summary(params.userName, {
-      range: "all_time",
-      utcOffset: offset,
-    });
-    return {
-      wrapped,
-      firstYear: first.firstListenedAt
-        ? new Date(first.firstListenedAt * 1000).getUTCFullYear()
-        : wrapped.year,
-    };
-  },
+  // One request: the review carries the year of the first listen (for the year picker). It used to wait for
+  // it, then ask for the all-time summary, whose full-history scans were the slowest query of the app.
+  loader: ({ params, deps }) =>
+    api.stats.wrapped(params.userName, { year: deps.year, utcOffset: utcOffset() }),
   head: ({ params }) => ({
     meta: [{ title: pageTitle(m.title_wrapped_of({ user: params.userName })) }],
   }),
   component: () => {
-    const { wrapped, firstYear } = Route.useLoaderData();
+    const wrapped = Route.useLoaderData();
     return (
       <WrappedReview
         userName={Route.useParams().userName}
         wrapped={wrapped}
-        firstYear={firstYear}
+        firstYear={wrapped.firstYear}
       />
     );
   },
