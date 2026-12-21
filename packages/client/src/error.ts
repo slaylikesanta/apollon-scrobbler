@@ -21,5 +21,15 @@ export class ApiError extends Error {
   }
 }
 
-export const isNotFound = (e: unknown) => e instanceof ApiError && e.status === 404;
-export const isUnauthorized = (e: unknown) => e instanceof ApiError && e.status === 401;
+/**
+ * An API error, also when it was made by another copy of this module (a bundler may load the package twice,
+ * once per environment): recognised by its name and status, not only by its class.
+ */
+export const isApiError = (e: unknown): e is ApiError =>
+  e instanceof ApiError ||
+  (e instanceof Error &&
+    e.name === "ApiError" &&
+    typeof (e as { status?: unknown }).status === "number");
+
+export const isNotFound = (e: unknown) => isApiError(e) && e.status === 404;
+export const isUnauthorized = (e: unknown) => isApiError(e) && e.status === 401;

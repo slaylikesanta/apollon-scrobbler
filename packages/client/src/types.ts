@@ -32,9 +32,11 @@ export interface Profile {
   accent: string | null;
 }
 
-/** GET /v1/instance: public, only whether sign-up is open. */
+/** GET /v1/instance: public, whether sign-up is open and whose instance it is. */
 export interface Instance {
   signupOpen: boolean;
+  /** User name of the instance owner (the first account), null before it exists. */
+  owner: string | null;
 }
 
 /** GET /v1/instance/settings and PATCH /v1/instance: the owner only. */
@@ -224,6 +226,8 @@ export interface OnThisDay {
 
 export interface Wrapped {
   year: number;
+  /** Year of the first listen (local time): the years from it to now have a review. */
+  firstYear: number;
   from: number;
   to: number;
   listenCount: number;
@@ -234,17 +238,45 @@ export interface Wrapped {
   lastListenedAt: number | null;
   listeningTimeMs: number;
   activeDays: number;
+  averagePerDay: number;
   longestStreakDays: number;
+  longestStreak: { days: number; from: string; to: string } | null;
   busiestDay?: { date: string; listenCount: number } | null;
   busiestMonth?: { month: string; listenCount: number } | null;
   favouriteHour?: { hour: number; listenCount: number } | null;
-  topArtists: { artist: string; listenCount: number }[];
-  topTracks: { artist: string; track: string; listenCount: number }[];
-  topAlbums: { artist: string; album: string; listenCount: number }[];
+  months: {
+    month: string;
+    listenCount: number;
+    topArtist: { artist: string; listenCount: number } | null;
+  }[];
+  /** Listens per local hour (24) and per weekday (7, Monday first). */
+  hours: number[];
+  weekdays: number[];
+  topArtists: { artist: string; listenCount: number; listeningTimeMs: number }[];
+  topTracks: {
+    artist: string;
+    track: string;
+    album: string | null;
+    listenCount: number;
+    listeningTimeMs: number;
+  }[];
+  topAlbums: { artist: string; album: string; listenCount: number; listeningTimeMs: number }[];
   newArtists: number;
   newTracks: number;
   topDiscoveries: Discovery[];
+  topNewTracks: Discovery[];
   longestSession?: { listenCount: number; startedAt: number; endedAt: number } | null;
+  sessionCount: number;
+  previousYear: {
+    year: number;
+    listenCount: number;
+    artistCount: number;
+    recordingCount: number;
+    listeningTimeMs: number;
+    listenChange: number | null;
+    artistChange: number | null;
+    timeChange: number | null;
+  } | null;
 }
 
 export interface ArtistPage extends Ranged {

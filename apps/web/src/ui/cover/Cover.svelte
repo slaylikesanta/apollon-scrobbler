@@ -1,0 +1,114 @@
+<!--
+  A square sleeve (round for artists). Tries each artwork source in turn; the last one, a /covers lookup,
+  is retried once after a pause (a first visit asks for many new covers at once). With no artwork at all,
+  a neutral tile with a note.
+-->
+<script lang="ts">
+  import { artworkSources, type Lookup } from "./artwork.ts";
+
+  interface Props {
+    /** Round for artists. */
+    round?: boolean;
+    /** Ask for the small image (lists, rows). */
+    small?: boolean;
+    mbid?: string | null;
+    lookup?: Lookup;
+    /** Tried after `lookup` finds nothing (a track without a sleeve: its artist's photo). */
+    fallback?: Lookup;
+    youtube?: string | null;
+    radius?: string;
+  }
+  let { round = false, small = false, mbid, lookup, fallback, youtube, radius }: Props = $props();
+
+  const sources = $derived([
+    ...artworkSources(mbid, lookup, small ? 250 : 500, youtube),
+    ...(fallback ? artworkSources(null, fallback, small ? 250 : 500) : []),
+  ]);
+  let index = $state(0);
+  let retried = $state(false);
+  let loaded = $state(false);
+
+  $effect(() => {
+    void sources.join("|");
+    index = 0;
+    retried = false;
+    loaded = false;
+  });
+
+  const src = $derived(sources[index]);
+  let img: HTMLImageElement | undefined = $state();
+
+  // An image that loaded (or failed) before hydration fired its event before anyone listened.
+  $effect(() => {
+    if (!img?.complete) return;
+    if (img.naturalWidth > 0) loaded = true;
+    else failed();
+  });
+
+  function failed() {
+    loaded = false;
+    if (index < sources.length - 1) index += 1;
+    else if (!retried) {
+      retried = true;
+      const again = index;
+      index = sources.length;
+      setTimeout(() => (index = again), 4000);
+    } else index = sources.length;
+  }
+</script>
+
+<div
+  class="cover"
+  aria-hidden="true"
+  style:border-radius={round ? "50%" : (radius ?? "var(--radius-s)")}
+>
+  {#if !loaded}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </svg>
+  {/if}
+  {#if src}
+    <img
+      bind:this={img}
+      {src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      class={{ loaded }}
+      onload={() => (loaded = true)}
+      onerror={failed}
+    />
+  {/if}
+</div>
+
+<style>
+  .cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    flex: none;
+    background: var(--raised);
+    color: var(--faint);
+  }
+  svg {
+    position: absolute;
+    inset: 32%;
+    width: 36%;
+    height: 36%;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+  img.loaded {
+    opacity: 1;
+  }
+</style>

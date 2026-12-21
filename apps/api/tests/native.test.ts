@@ -428,10 +428,10 @@ describe("instance sign-up", () => {
 
   test("open until the first account, then closed server-side; only the owner reopens it", async () => {
     const fresh = testApi();
-    expect((await fresh.json("/v1/instance")).body).toEqual({ signupOpen: true });
+    expect((await fresh.json("/v1/instance")).body).toEqual({ signupOpen: true, owner: null });
     const ownerToken = await fresh.signUp("owner");
-    // The public check gives the boolean only.
-    expect((await fresh.json("/v1/instance")).body).toEqual({ signupOpen: false });
+    // The public check gives the boolean and whose instance it is, nothing else.
+    expect((await fresh.json("/v1/instance")).body).toEqual({ signupOpen: false, owner: "owner" });
 
     // Closed in Better Auth itself, not just hidden: a direct sign-up is refused.
     const refused = await signUpRaw(fresh, "intruder");
@@ -511,7 +511,7 @@ describe("instance sign-up", () => {
       });
       expect(r.status).toBe(403);
     }
-    expect((await fresh.json("/v1/instance")).body).toEqual({ signupOpen: true });
+    expect((await fresh.json("/v1/instance")).body).toMatchObject({ signupOpen: true });
 
     // The owner closes it: registration itself is refused, not just hidden.
     const closed = await fresh.json("/v1/instance", {

@@ -295,8 +295,9 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
       async setSetting(key, value) {
         settings.set(key, value);
       },
-      async ownerUserId() {
-        return users[0]?.id ?? null;
+      async owner() {
+        const first = users[0];
+        return first ? { id: first.id, name: first.name } : null;
       },
     },
     insights: new Proxy({} as InsightsRepository, {

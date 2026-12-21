@@ -1,10 +1,9 @@
-import { cloudflare } from "@cloudflare/vite-plugin";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
+import adapter from "@sveltejs/adapter-cloudflare";
+import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, type PluginOption } from "vite-plus";
 
-// Tests render components in happy-dom: no Worker runtime, no router codegen.
+// Tests run plain TypeScript modules (models, formatting, edge): no Worker runtime, no SvelteKit.
 const testing = process.env.VITEST === "true";
 
 /**
@@ -22,22 +21,39 @@ const paraglide = plugin(
   }),
 );
 
-const plugins: PluginOption[] = testing
-  ? [paraglide, plugin(viteReact())]
-  : [
-      paraglide,
-      plugin(cloudflare({ viteEnvironment: { name: "ssr" } })),
-      plugin(tanstackStart({ srcDirectory: "src", router: { routesDirectory: "routes" } })),
-      plugin(viteReact()),
-    ];
+/**
+ * The dependency scan cannot follow Paraglide's virtual modules, so dev would discover these one page at a
+ * time and reload mid-request. Listed up front, they are bundled once.
+ */
+const prebundle = [
+  "@ui-sdk/svelte/button",
+  "@ui-sdk/svelte/field",
+  "@ui-sdk/svelte/input",
+  "@ui-sdk/svelte/menu",
+  "@ui-sdk/svelte/segmented-control",
+  "@ui-sdk/svelte/select",
+  "@ui-sdk/svelte/switch",
+  "@ui-sdk/svelte/toast",
+  "better-auth/client",
+  "better-auth/client/plugins",
+  "@better-auth/api-key/client",
+  "@better-auth/oauth-provider/client",
+];
 
 export default defineConfig({
   server: { port: 3000 },
-  plugins,
-  resolve: { alias: { "styled-system": new URL("./styled-system", import.meta.url).pathname } },
+  optimizeDeps: { include: prebundle, noDiscovery: false },
+  ssr: { optimizeDeps: { include: prebundle } },
+  plugins: testing
+    ? [paraglide]
+    : [
+        paraglide,
+        // SvelteKit's config lives here (Kit 3). The Cloudflare adapter builds the Worker from wrangler.jsonc.
+        plugin(sveltekit({ adapter: adapter(), files: { assets: "public" } })),
+      ],
   test: {
     environment: "happy-dom",
-    include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     setupFiles: ["./tests/setup.ts"],
   },
 });

@@ -31,13 +31,17 @@ export class InstanceService {
     return (await this.settings()).signupOpen;
   }
 
-  /** What anyone may know (the sign-in and sign-up pages): whether sign-up is open, nothing else. */
-  async publicSettings(): Promise<{ signupOpen: boolean }> {
-    return { signupOpen: await this.signupOpen() };
+  /**
+   * What anyone may know: whether sign-up is open, and whose instance this is (the web front opens on the
+   * owner's profile: a personal instance has one person on it). Null before the first account.
+   */
+  async publicSettings(): Promise<{ signupOpen: boolean; owner: string | null }> {
+    const [signupOpen, owner] = await Promise.all([this.signupOpen(), this.instance.owner()]);
+    return { signupOpen, owner: owner?.name ?? null };
   }
 
   async isOwner(user: User): Promise<boolean> {
-    return (await this.instance.ownerUserId()) === user.id;
+    return (await this.instance.owner())?.id === user.id;
   }
 
   private async assertOwner(user: User): Promise<void> {

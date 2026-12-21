@@ -1,7 +1,7 @@
-import { api, type Favourite } from "../../api/index.ts";
+import type { Api, Favourite } from "../../api/index.ts";
 
-/** How many loved tracks are read to mark hearts (newest first, pages of 100). */
-const MAX_LOVED = 500;
+/** How many loved tracks are read to mark hearts: the newest 100, one request. */
+const MAX_LOVED = 100;
 
 export interface FavouritesData {
   loved: Favourite[];
@@ -12,15 +12,15 @@ export interface FavouritesData {
 const NONE: FavouritesData = { loved: [], total: 0, obsession: null };
 
 /** Never fails the page: without favourites (older API, network), hearts are simply not shown. */
-export async function loadFavourites(userName: string): Promise<FavouritesData> {
+export async function loadFavourites(api: Api, userName: string): Promise<FavouritesData> {
   try {
-    return await readFavourites(userName);
+    return await readFavourites(api, userName);
   } catch {
     return NONE;
   }
 }
 
-async function readFavourites(userName: string): Promise<FavouritesData> {
+async function readFavourites(api: Api, userName: string): Promise<FavouritesData> {
   const [first, obsession] = await Promise.all([
     api.favourites.loved(userName, { limit: 100 }),
     api.favourites.obsession(userName),

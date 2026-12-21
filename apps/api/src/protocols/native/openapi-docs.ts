@@ -142,7 +142,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getInstance",
     tag: "Account",
     description:
-      "Public, no token needed. Only `signupOpen`: whether the sign-up form should be offered. Sign-up is open until the first account exists, then closed unless the owner reopens it (and always closed when the operator sets `DISABLE_SIGNUP`). The other settings are at `GET /instance/settings`, for the owner.",
+      "Public, no token needed. `owner`: the user name of the first account, whose profile a personal instance opens on (null before it exists). `signupOpen`: whether the sign-up form should be offered. Sign-up is open until the first account exists, then closed unless the owner reopens it (and always closed when the operator sets `DISABLE_SIGNUP`). The other settings are at `GET /instance/settings`, for the owner.",
   },
   "GET /instance/settings": {
     operationId: "getInstanceSettings",
@@ -225,7 +225,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getSummary",
     tag: "Stats",
     description:
-      "Totals over the range: listens, distinct artists, recordings and releases, first and last listen, number of days with listens, average listens per day (over the whole range and per active day), the busiest day, and the listening time.\n\n`listeningTime.totalMs` only adds up durations that clients sent (`durationMs`); `listensWithDuration` says how many listens had one, so you can tell how complete it is.",
+      "Totals over the range: listens, distinct artists, recordings and releases, first and last listen, number of days with listens, average listens per day (over the whole range and per active day), the busiest day, and the listening time.\n\n`listeningTime.totalMs` adds up durations that clients sent (`durationMs`); a listen without one counts as the same track's other listens in the range, else as the range's average listen (0 when no listen of the range has a duration). `listensWithDuration` says how many listens were measured, so you can tell how much is estimated.",
   },
   "GET /users/{userName}/stats/clock": {
     operationId: "getListeningClock",
@@ -243,7 +243,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getDiscoveries",
     tag: "Insights",
     description:
-      "Artists and tracks the user heard **for the very first time** during the range (their first listen ever falls in it). `total` counts all discoveries; `items` lists the ones played most since, with the date of the first listen.",
+      "Artists and tracks the user heard **for the very first time** during the range (their first listen ever falls in it). `total` counts all discoveries; `items` lists the ones played most during the range, with the date of the first listen.",
   },
   "GET /users/{userName}/stats/forgotten": {
     operationId: "getForgotten",
@@ -309,7 +309,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getYearInReview",
     tag: "Insights",
     description:
-      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak, busiest day and month, favourite hour, top 5 artists / tracks / albums, how many artists and tracks were discovered (with the top discoveries), and the longest session.",
+      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak with its dates, busiest day and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday, top 10 artists / tracks / albums ranked by listening time (listens without a duration count as the entity's average listen, else the year's), how many artists and tracks were discovered (with the top discoveries), sessions, the year before for comparison, and `firstYear` (the year of the first listen) to list the years available.",
   },
   "GET /users/{userName}/stats/milestones": {
     operationId: "getMilestones",

@@ -14,21 +14,7 @@ const LABELS: Record<Range, () => string> = {
   all_time: m.range_all_time,
 };
 
-export const RANGE_VALUES = Object.keys(LABELS) as Range[];
-
 export const rangeLabel = (range: Range) => LABELS[range]();
-
-/** The period menu, grouped like the design: current periods, past periods, all time. */
-export const rangeOptions = (): { value: Range; label: string; separated?: boolean }[] =>
-  RANGE_VALUES.map((value) => ({
-    value,
-    label: rangeLabel(value),
-    separated: value === "week" || value === "all_time",
-  }));
-
-export function isRange(value: unknown): value is Range {
-  return typeof value === "string" && value in LABELS;
-}
 
 /** A non-empty string search parameter, or undefined. */
 export const textParam = (value: unknown) =>

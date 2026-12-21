@@ -23,6 +23,7 @@ import type {
   InsightEntity,
   InsightQuery,
   Milestone,
+  RankedEntity,
   Repeat,
   SessionStats,
   Trend,
@@ -94,7 +95,14 @@ export interface InsightsRepository {
   listeningDays(query: InsightQuery): Promise<number[]>;
   /** Sum of `duration_ms` sent by clients, and how many listens carried one. */
   duration(query: InsightQuery): Promise<{ totalMs: number; listensWithDuration: number }>;
-  /** Entities whose very first listen (over all time) falls in the window. */
+  /** The time of the user's very first listen, or null without listens. */
+  firstListenedAt(userId: UserId): Promise<number | null>;
+  /**
+   * The most listened entities of the window by reported listening time (then by listens, which alone
+   * decide when no client reported durations), with both figures.
+   */
+  ranking(query: InsightQuery & { entity: InsightEntity; limit: number }): Promise<RankedEntity[]>;
+  /** Entities whose very first listen (over all time) falls in the window; counts are listens in the window. */
   discoveries(
     query: InsightQuery & { entity: InsightEntity; limit: number },
   ): Promise<{ total: number; items: Discovery[] }>;
@@ -189,8 +197,8 @@ export interface InstanceRepository {
   /** Whether any account exists, and the value of one setting (null when unset), in one round trip. */
   hasUsersAndSetting(key: string): Promise<[boolean, string | null]>;
   setSetting(key: string, value: string): Promise<void>;
-  /** The first account's profile id (the instance owner), or null on an empty instance. */
-  ownerUserId(): Promise<UserId | null>;
+  /** The first account (the instance owner): its profile id and name, or null on an empty instance. */
+  owner(): Promise<{ id: UserId; name: string } | null>;
 }
 
 /** Which artist names a library uses, and the aliases learned for names that arrive in several forms. */

@@ -18,7 +18,7 @@ const MESSAGES: Record<string, () => string> = {
   SIGNUP_CLOSED: m.auth_err_signup_closed,
 };
 
-/** Which field of the sign-up form an error belongs to, if any. */
+/** Which field of the sign-in or sign-up form an error belongs to, if any. */
 export type AuthField = "username" | "email" | "password";
 
 const FIELDS: Record<string, AuthField> = {
@@ -30,6 +30,8 @@ const FIELDS: Record<string, AuthField> = {
   USER_ALREADY_EXISTS: "email",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "email",
   INVALID_EMAIL: "email",
+  INVALID_EMAIL_OR_PASSWORD: "password",
+  INVALID_USERNAME_OR_PASSWORD: "password",
   PASSWORD_TOO_SHORT: "password",
   PASSWORD_TOO_LONG: "password",
 };
@@ -44,6 +46,8 @@ export function describeAuthError(
 ): AuthFailure {
   const code = error?.code ?? "";
   if (error?.status === 429) return { message: m.auth_err_rate_limit() };
+  // Better Auth's origin check ("Invalid origin"): a server setting, not the visitor's password.
+  if (error?.status === 403 && !MESSAGES[code]) return { message: m.auth_err_origin() };
   return {
     message: MESSAGES[code]?.() ?? error?.message ?? m.error_generic(),
     field: FIELDS[code],

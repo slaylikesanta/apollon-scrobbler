@@ -173,7 +173,9 @@ describe("when you listen (1-8)", () => {
     const s = await get("/stats/summary");
     expect(s).toMatchObject({ listenCount: 25, artistCount: 5, activeDays: 8 });
     expect(s.busiestDay).toEqual({ date: "2026-03-01", listenCount: 12 });
-    expect(s.listeningTime).toEqual({ totalMs: 2 * 300_000 + 4 * 240_000, listensWithDuration: 6 });
+    // 6 listens carry a duration (2 × 5 min, 4 × 4 min); the 19 others count as the average listen.
+    const average = (2 * 300_000 + 4 * 240_000) / 6;
+    expect(s.listeningTime).toEqual({ totalMs: 25 * average, listensWithDuration: 6 });
     expect(s.averagePerActiveDay).toBe(3.1);
     expect(s.averagePerDay).toBeGreaterThan(0);
   });
@@ -332,8 +334,34 @@ describe("pages and evolution (17-26)", () => {
       busiestDay: { date: "2026-03-01", listenCount: 12 },
       busiestMonth: { month: "2026-03", listenCount: 12 },
     });
-    expect(w.topArtists[0]).toEqual({ artist: "Massive Attack", listenCount: 12 });
+    // Tops are ranked by listening time; Massive Attack's 12 listens carry no duration and count as the
+    // year's average listen (4 min, from Daft Punk's), as Air's 6 do, so both come before Daft Punk's 4.
+    expect(w.topArtists[0]).toEqual({
+      artist: "Massive Attack",
+      listenCount: 12,
+      listeningTimeMs: 12 * 240_000,
+    });
+    expect(w.topArtists[1]).toEqual({
+      artist: "Air",
+      listenCount: 6,
+      listeningTimeMs: 6 * 240_000,
+    });
+    expect(w.topArtists[2]).toEqual({
+      artist: "Daft Punk",
+      listenCount: 4,
+      listeningTimeMs: 4 * 240_000,
+    });
+    // Every 2026 listen counts: 23 of them at 4 min.
+    expect(w.listeningTimeMs).toBe(23 * 240_000);
     expect(w.newArtists).toBe(4);
+    expect(w.firstYear).toBe(2025);
+    expect(w.months).toHaveLength(12);
+    expect(w.months[2]).toMatchObject({ month: "2026-03", listenCount: 12 });
+    expect(w.months[2].topArtist).toMatchObject({ artist: "Massive Attack" });
+    expect(w.hours).toHaveLength(24);
+    expect(w.weekdays.reduce((a: number, b: number) => a + b, 0)).toBe(23);
+    expect(w.longestStreak).toMatchObject({ days: 4 });
+    expect(w.previousYear).toMatchObject({ year: 2025, listenCount: expect.any(Number) });
   });
 
   test("25 milestones", async () => {

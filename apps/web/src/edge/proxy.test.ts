@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (Workers and Node keep Origin and Cookie on a Request; the browser-like test DOM drops them.)
 import { describe, expect, test, vi } from "vite-plus/test";
 import { apiTarget } from "./env.ts";
 import { forwardToApi, isApiPath } from "./proxy.ts";
@@ -33,6 +35,45 @@ describe("forwardToApi", () => {
       },
     );
     expect(await res.text()).toBe("http://localhost:8787/1/user/jules/listens?count=2");
+    spy.mockRestore();
+  });
+
+  test("with an origin, the sign-in keeps its Origin, cookies and body, and the session cookie comes back", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const r = input as Request;
+      const seen = `${r.method} ${r.headers.get("origin")} ${r.headers.get("cookie")} ${await r.text()}`;
+      return new Response(seen, {
+        headers: { "set-cookie": "session_token=abc; Path=/; HttpOnly" },
+      });
+    });
+    const res = await forwardToApi(
+      new Request("http://localhost:3001/api/auth/sign-in/email", {
+        method: "POST",
+        headers: { origin: "http://localhost:3001", cookie: "utc_offset=60" },
+        body: '{"email":"a@b.c"}',
+      }),
+      { origin: "http://localhost:8787" },
+    );
+    expect(await res.text()).toBe('POST http://localhost:3001 utc_offset=60 {"email":"a@b.c"}');
+    expect(res.headers.get("set-cookie")).toBe("session_token=abc; Path=/; HttpOnly");
+    spy.mockRestore();
+  });
+
+  test("with an origin, a body fetch already decompressed loses its encoding headers", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response('{"code":"INVALID_EMAIL_OR_PASSWORD"}', {
+          status: 401,
+          headers: { "content-encoding": "gzip", "content-length": "20", "set-cookie": "a=b" },
+        }),
+    );
+    const res = await forwardToApi(new Request("http://localhost:3001/api/auth/sign-in/email"), {
+      origin: "http://localhost:8787",
+    });
+    expect(res.status).toBe(401);
+    expect(res.headers.get("content-encoding")).toBeNull();
+    expect(res.headers.get("set-cookie")).toBe("a=b");
+    expect(await res.json()).toEqual({ code: "INVALID_EMAIL_OR_PASSWORD" });
     spy.mockRestore();
   });
 

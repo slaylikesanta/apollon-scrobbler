@@ -196,8 +196,10 @@ export function registerStatsTools(server: McpServer, ctx: ToolContext) {
     {
       title: "Year in review",
       description:
-        "A Wrapped-style recap of one year: totals, listening time, active days, longest streak, busiest day " +
-        "and month, favourite hour, top 5 artists / tracks / albums, discoveries and the longest session.",
+        "A Wrapped-style recap of one year: totals, listening time (ms), active days, longest streak, busiest day " +
+        "and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday " +
+        "(Monday first), top 10 artists / tracks / albums with listening time, discoveries, the longest session, " +
+        "and the year before with percent changes. firstYear is the earliest year with a review.",
       inputSchema: {
         year: z
           .number()

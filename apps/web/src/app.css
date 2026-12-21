@@ -1,0 +1,530 @@
+/* ui-sdk's own layer first, so every rule below wins over it. */
+@import "@ui-sdk/core/layer.css";
+/* Inter Tight, served from this Worker (no third-party font request). */
+@import "@fontsource-variable/inter-tight";
+
+/*
+ * Apollon: flat black, bold tight sans-serif, square covers and round artist photos doing the visual work.
+ * One accent (cyan), used sparingly: active tab, bars, progress. No gradients, no glow.
+ * Colours and spacing are custom properties; components style themselves in their own <style> blocks.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #0b0b0c;
+  --raised: #1a1a1c;
+  --hover: #242427;
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 16%);
+  /* Three text levels: white, grey, dim grey. */
+  --ink: #fff;
+  --muted: #a0a0a0;
+  --faint: #6b6b6b;
+  --accent: #33ffee;
+  --accent-ink: #000;
+  --accent-soft: rgb(51 255 238 / 12%);
+  --up: #33ffee;
+  --down: #ff6b6b;
+  /* Form errors: a magenta red, as a thin line and small helper text. */
+  --danger: #ff3d71;
+  /* Filled controls: rest, hover, focus. */
+  --field: #1f1f1f;
+  --field-hover: #262626;
+  --field-focus: #303030;
+
+  --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /*
+   * The one type scale. Nothing else sets a font size.
+   * label: tiny uppercase grey labels · s, m: meta and secondary lines · l: body · lead: emphasised line
+   * figure: a secondary figure · section: a section title · hero: the one big figure of a section
+   * page: a page title · display: a page title over a photo (artist, album, year).
+   */
+  --text-label: 11px;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 14px;
+  --text-lead: 16px;
+  --text-figure: 20px;
+  --text-section: 20px;
+  --text-hero: 40px;
+  --text-page: 32px;
+  --text-display: clamp(32px, 4vw, 48px);
+  --radius-s: 2px;
+  --radius-m: 6px;
+  --radius-l: 8px;
+  --chip: #1f1f1f;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --page-x: 16px;
+  --sidebar: 232px;
+  --tabbar: 60px;
+  --content-max: 1480px;
+}
+
+/* Tiny uppercase letter-spaced labels: overlines, metadata badges. */
+.overline {
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: var(--radius-s);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-x: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --page-x: 40px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-l);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Everything that reacts to a click shows the hand; anything disabled says it will not. */
+a[href],
+button,
+summary,
+select,
+label:has(input[type="checkbox"]),
+[role="button"],
+[role="radio"],
+[role="tab"],
+[role="switch"],
+[role="menuitem"],
+[role="option"] {
+  cursor: pointer;
+}
+:disabled,
+[aria-disabled="true"],
+[data-disabled] {
+  cursor: not-allowed;
+}
+
+img {
+  display: block;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Keyboard focus: a thin light ring, only when navigating by keyboard. */
+:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 70%);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ui-sdk parts used across the app. Buttons are pills: white primary, dark quiet. */
+[data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #000;
+  font-weight: 600;
+  font-size: var(--text-m);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    transform 80ms;
+}
+[data-slot="button"]:hover {
+  background: #e2e2e2;
+}
+[data-slot="button"]:active {
+  background: #c8c8c8;
+  transform: scale(0.98);
+}
+[data-slot="button"][data-variant="quiet"] {
+  background: var(--chip);
+  color: var(--ink);
+}
+[data-slot="button"][data-variant="quiet"]:hover {
+  background: #2a2a2a;
+}
+[data-slot="button"][data-variant="quiet"]:active {
+  background: #333;
+}
+[data-slot="button"][data-variant="danger"] {
+  background: transparent;
+  color: var(--danger);
+}
+[data-slot="button"][data-variant="danger"]:hover {
+  background: rgb(255 61 113 / 12%);
+}
+[data-slot="button"][data-disabled],
+[data-slot="button"]:disabled {
+  background: #3a3a3a;
+  color: #8a8a8a;
+  cursor: default;
+  transform: none;
+}
+[data-slot="button"][data-pending] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Text fields: filled, no border at rest, a lighter fill on hover and focus, a thin red line on error. */
+[data-slot="input"],
+textarea,
+select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--field);
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-l);
+  outline: none;
+  appearance: none;
+  transition: background-color 120ms;
+}
+textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 12px 14px;
+}
+[data-slot="input"]:hover,
+textarea:hover,
+select:hover {
+  background: var(--field-hover);
+}
+[data-slot="input"]:focus,
+textarea:focus,
+select:focus {
+  background: var(--field-focus);
+  outline: none;
+}
+/* Fields show focus by their lighter fill and the caret: no ring, no line. */
+[data-slot="input"]:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+[data-slot="input"]::placeholder,
+textarea::placeholder {
+  color: #7a7a7a;
+}
+[data-slot="field"][data-invalid] [data-slot="input"],
+[data-slot="input"][aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+[data-slot="input"]:disabled,
+[data-slot="input"][data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* Browser and password-manager autofill keep the dark fill and white text. */
+[data-slot="input"]:-webkit-autofill,
+[data-slot="input"]:-webkit-autofill:hover,
+[data-slot="input"]:-webkit-autofill:focus,
+[data-slot="input"]:autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: inset 0 0 0 1000px var(--field-focus);
+  transition: background-color 100000s 0s;
+}
+/* Date and time pickers: a light icon on the dark field. */
+[data-slot="input"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+  cursor: pointer;
+}
+
+[data-slot="field"] {
+  display: grid;
+  gap: 8px;
+}
+[data-slot="field-label"] {
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-slot="field-description"] {
+  color: var(--faint);
+  font-size: var(--text-s);
+}
+[data-slot="field-error"],
+.field-error {
+  color: var(--danger);
+  font-size: var(--text-s);
+}
+
+/* Check boxes: a small square, white with a black tick when on. */
+input[type="checkbox"] {
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid #6b6b6b;
+  border-radius: 3px;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border: solid #000;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+}
+
+/* Segmented controls are separate chips: the chosen one white, the others dark grey. */
+[data-slot="segmented-control"] {
+  display: inline-flex;
+  gap: 8px;
+}
+[data-slot="segmented-control-indicator"] {
+  display: none;
+}
+[data-slot="segmented-control-item"] {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-m);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+[data-slot="segmented-control-item"]:not([data-checked]):hover {
+  background: #2a2a2a;
+}
+[data-slot="segmented-control-item"][data-checked] {
+  background: var(--ink);
+  color: #000;
+}
+
+/*
+ * Menus: the trigger stays lit while its menu is open; the panel is a solid dark surface;
+ * the item under the pointer or the keyboard is lit; a chosen item carries a tick on the right.
+ */
+[data-slot="menu-trigger"][aria-expanded="true"],
+[data-slot="menu-trigger"][data-open] {
+  background: #2a2a2a;
+  color: var(--ink);
+}
+[data-slot="menu-content"],
+[data-slot="select-content"] {
+  min-width: 220px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: #242424;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 55%);
+  color: var(--ink);
+  outline: none;
+}
+[data-slot="select-content"] {
+  min-width: 200px;
+  z-index: 50;
+}
+[data-slot="menu-item"],
+[data-slot="select-item"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-l);
+  cursor: pointer;
+  outline: none;
+}
+[data-slot="menu-item"][data-highlighted],
+[data-slot="select-item"][data-highlighted] {
+  background: #333;
+}
+[data-slot="select-item"] {
+  min-height: 36px;
+  justify-content: space-between;
+}
+[data-slot="select-item"][data-selected] {
+  font-weight: 600;
+}
+[data-slot="select-item-indicator"] {
+  display: inline-flex;
+  margin-left: auto;
+}
+[data-slot="menu-item"][data-checked]::after,
+[data-slot="menu-item"][aria-checked="true"]::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  margin: -3px 2px 0 auto;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+}
+[data-slot="menu-item"][data-name="danger"] {
+  color: var(--danger);
+}
+[data-slot="menu-separator"] {
+  height: 1px;
+  margin: 6px 4px;
+  background: rgb(255 255 255 / 8%);
+}
+
+/* Switches: dark grey track when off, white when on, the thumb sliding across. */
+[data-slot="switch"] {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #3a3a3a;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+[data-slot="switch"]:hover {
+  background: #474747;
+}
+[data-slot="switch"][data-checked] {
+  background: var(--ink);
+}
+[data-slot="switch-thumb"] {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition:
+    translate 150ms,
+    background-color 150ms;
+}
+[data-slot="switch-thumb"][data-checked] {
+  translate: 16px 0;
+  background: #000;
+}
+[data-slot="switch"][data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+[data-slot="toast-region"] {
+  position: fixed;
+  z-index: 50;
+  bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  gap: var(--space-2);
+  width: min(92vw, 380px);
+}
+@media (min-width: 1024px) {
+  [data-slot="toast-region"] {
+    bottom: 24px;
+  }
+}
+[data-slot="toast"] {
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  background: #2a2a2a;
+  color: var(--ink);
+  font-size: var(--text-m);
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+}
+[data-slot="toast"][data-type="error"] {
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    0 8px 24px rgb(0 0 0 / 50%);
+}
