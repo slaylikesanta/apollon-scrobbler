@@ -24,6 +24,7 @@ import { Route as ReglagesProfilRouteImport } from './routes/reglages/profil'
 import { Route as ReglagesTokensRouteImport } from './routes/reglages/tokens'
 import { Route as UUserNameRouteRouteImport } from './routes/u/$userName/route'
 import { Route as UUserNameProfileRouteRouteImport } from './routes/u/$userName/_profile/route'
+import { Route as UUserNameExplorerRouteImport } from './routes/u/$userName/explorer'
 import { Route as UUserNameRechercheRouteImport } from './routes/u/$userName/recherche'
 import { Route as UUserNameRetrospectiveRouteImport } from './routes/u/$userName/retrospective'
 import { Route as UUserNameProfileIndexRouteImport } from './routes/u/$userName/_profile/index'
@@ -111,6 +112,11 @@ const UUserNameProfileRouteRoute = UUserNameProfileRouteRouteImport.update({
   id: '/_profile',
   getParentRoute: () => UUserNameRouteRoute,
 } as any)
+const UUserNameExplorerRoute = UUserNameExplorerRouteImport.update({
+  id: '/explorer',
+  path: '/explorer',
+  getParentRoute: () => UUserNameRouteRoute,
+} as any)
 const UUserNameRechercheRoute = UUserNameRechercheRouteImport.update({
   id: '/recherche',
   path: '/recherche',
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/reglages/profil': typeof ReglagesProfilRoute
   '/reglages/tokens': typeof ReglagesTokensRoute
   '/reglages/': typeof ReglagesIndexRoute
+  '/u/$userName/explorer': typeof UUserNameExplorerRoute
   '/u/$userName/recherche': typeof UUserNameRechercheRoute
   '/u/$userName/retrospective': typeof UUserNameRetrospectiveRoute
   '/u/$userName/coups-de-coeur': typeof UUserNameProfileCoupsDeCoeurRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/reglages/profil': typeof ReglagesProfilRoute
   '/reglages/tokens': typeof ReglagesTokensRoute
   '/reglages': typeof ReglagesIndexRoute
+  '/u/$userName/explorer': typeof UUserNameExplorerRoute
   '/u/$userName/recherche': typeof UUserNameRechercheRoute
   '/u/$userName/retrospective': typeof UUserNameRetrospectiveRoute
   '/u/$userName/coups-de-coeur': typeof UUserNameProfileCoupsDeCoeurRoute
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/reglages/tokens': typeof ReglagesTokensRoute
   '/reglages/': typeof ReglagesIndexRoute
   '/u/$userName/_profile': typeof UUserNameProfileRouteRouteWithChildren
+  '/u/$userName/explorer': typeof UUserNameExplorerRoute
   '/u/$userName/recherche': typeof UUserNameRechercheRoute
   '/u/$userName/retrospective': typeof UUserNameRetrospectiveRoute
   '/u/$userName/_profile/coups-de-coeur': typeof UUserNameProfileCoupsDeCoeurRoute
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
     | '/reglages/profil'
     | '/reglages/tokens'
     | '/reglages/'
+    | '/u/$userName/explorer'
     | '/u/$userName/recherche'
     | '/u/$userName/retrospective'
     | '/u/$userName/coups-de-coeur'
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/reglages/profil'
     | '/reglages/tokens'
     | '/reglages'
+    | '/u/$userName/explorer'
     | '/u/$userName/recherche'
     | '/u/$userName/retrospective'
     | '/u/$userName/coups-de-coeur'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/reglages/tokens'
     | '/reglages/'
     | '/u/$userName/_profile'
+    | '/u/$userName/explorer'
     | '/u/$userName/recherche'
     | '/u/$userName/retrospective'
     | '/u/$userName/_profile/coups-de-coeur'
@@ -465,6 +477,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/u/$userName'
       preLoaderRoute: typeof UUserNameProfileRouteRouteImport
+      parentRoute: typeof UUserNameRouteRoute
+    }
+    '/u/$userName/explorer': {
+      id: '/u/$userName/explorer'
+      path: '/explorer'
+      fullPath: '/u/$userName/explorer'
+      preLoaderRoute: typeof UUserNameExplorerRouteImport
       parentRoute: typeof UUserNameRouteRoute
     }
     '/u/$userName/recherche': {
@@ -605,6 +624,7 @@ const UUserNameProfileRouteRouteWithChildren =
 
 interface UUserNameRouteRouteChildren {
   UUserNameProfileRouteRoute: typeof UUserNameProfileRouteRouteWithChildren
+  UUserNameExplorerRoute: typeof UUserNameExplorerRoute
   UUserNameRechercheRoute: typeof UUserNameRechercheRoute
   UUserNameRetrospectiveRoute: typeof UUserNameRetrospectiveRoute
   UUserNameArtistesArtistRoute: typeof UUserNameArtistesArtistRoute
@@ -614,6 +634,7 @@ interface UUserNameRouteRouteChildren {
 
 const UUserNameRouteRouteChildren: UUserNameRouteRouteChildren = {
   UUserNameProfileRouteRoute: UUserNameProfileRouteRouteWithChildren,
+  UUserNameExplorerRoute: UUserNameExplorerRoute,
   UUserNameRechercheRoute: UUserNameRechercheRoute,
   UUserNameRetrospectiveRoute: UUserNameRetrospectiveRoute,
   UUserNameArtistesArtistRoute: UUserNameArtistesArtistRoute,

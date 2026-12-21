@@ -22,44 +22,22 @@ export async function loadBanner(userName: string) {
 
 export type BannerData = Awaited<ReturnType<typeof loadBanner>>;
 
-const TABS = [
-  { key: "overview", path: "", label: m.ds_tab_overview },
-  { key: "reports", path: "/rapports", label: m.ds_nav_reports },
-  { key: "library", path: "/historique", label: m.ds_tab_library },
-  { key: "loved", path: "/coups-de-coeur", label: m.ds_tab_loved_long },
-  { key: "obsessions", path: "/obsessions", label: m.ds_tab_obsessions },
-  { key: "laurels", path: "/lauriers", label: m.ds_tab_laurels },
-] as const;
-
-/** The library tabs are several pages (history and the three tops): they all light "Bibliothèque". */
-const LIBRARY = ["/historique", "/tops/"];
-
 /**
- * The dark profile banner (design system: ProfileHeader): name, member since, the tabs, and the top track of
+ * The dark profile banner (design system: ProfileHeader): name, member since, and the top track of
  * the month; on Coups de cœur and Obsessions, the obsession instead.
  */
-export function ProfileBanner({ userName, banner }: { userName: string; banner: BannerData }) {
+export function ProfileBanner({ banner }: { banner: BannerData }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const root = `/u/${encodeURIComponent(userName)}`;
-  const rest = decodeURIComponent(pathname).slice(decodeURIComponent(root).length);
-  const active =
-    TABS.find((t) =>
-      t.key === "library"
-        ? LIBRARY.some((p) => rest.startsWith(p))
-        : t.path === ""
-          ? rest === "" || rest === "/"
-          : rest.startsWith(t.path),
-    ) ?? TABS[0];
+  // On Coups de cœur and Obsessions the banner shows the obsession instead of the top track.
   const showObsession =
-    (active.key === "loved" || active.key === "obsessions") && banner.obsession !== null;
+    /\/(coups-de-coeur|obsessions)\/?$/.test(pathname) && banner.obsession !== null;
   const top = showObsession ? banner.obsession : banner.topTrack;
   return (
     <ProfileHeader
       userName={banner.profile.userName}
       createdAt={banner.profile.createdAt}
       hours={banner.hours.some((h) => h > 0) ? banner.hours : undefined}
-      tabs={TABS.map((t) => ({ label: t.label(), href: `${root}${t.path}` }))}
-      activeTab={active.label()}
+      tabs={[]}
       topLabel={showObsession ? m.ds_obsession_now() : m.ds_top_track()}
       topTrack={top ? { track: top.track ?? "", artist: top.artist, album: top.album } : undefined}
       topTrackCoverUrl={top ? coverUrl(top) : undefined}

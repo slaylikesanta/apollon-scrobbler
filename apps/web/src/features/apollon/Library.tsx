@@ -1,25 +1,14 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
-import {
-  api,
-  type Listen,
-  type ListensPage,
-  type Range,
-  type Top,
-  type TopItem,
-  type Track,
-} from "../../api/index.ts";
-import { rangeOptions } from "../../lib/ranges.ts";
+import { api, type Listen, type ListensPage, type Track } from "../../api/index.ts";
 import {
   Button,
   Columns,
-  LibraryTabs,
   Page,
   SearchField,
   SectionHeader,
   StatInline,
   TextField,
-  TopChart,
   TrackList,
   TrendChart,
 } from "../../ui/apollon/index.ts";
@@ -27,56 +16,15 @@ import { LoadMore } from "../../ui/feedback/index.ts";
 import { useFavourites } from "../favourites/index.ts";
 import { localToUnix } from "../scrobble/index.ts";
 import { olderCursor, PAGE_SIZE } from "../listens/pages.ts";
-import { KINDS, type Kind } from "../tops/kinds.ts";
 import { m } from "../../paraglide/messages.js";
-import {
-  albumHref,
-  artistHref,
-  artistImage,
-  artistLinks,
-  coverUrl,
-  playHref,
-  trackHref,
-} from "./links.ts";
+import { artistLinks, coverUrl, playHref, trackHref } from "./links.ts";
 import { ListenMenu } from "./ListenMenu.tsx";
 
-export type LibraryTab = "listens" | Kind;
-
-/** The library's frame (design system: PageLibrary): title, the four tabs, main column and sidebar. */
-function LibraryFrame({
-  userName,
-  tab,
-  main,
-  side,
-}: {
-  userName: string;
-  tab: LibraryTab;
-  main: ReactNode[];
-  side: ReactNode[];
-}) {
-  const root = `/u/${encodeURIComponent(userName)}`;
+/** The history's frame: title, main column and sidebar (the tops moved to the explorer). */
+function LibraryFrame({ main, side }: { main: ReactNode[]; side: ReactNode[] }) {
   return (
     <Page>
-      <h1 className="ap-pagetitle">{m.ds_tab_library()}</h1>
-      <LibraryTabs
-        value={tab}
-        tabs={[
-          {
-            value: "listens",
-            label: m.ds_scrobbles(),
-            icon: "history",
-            href: `${root}/historique`,
-          },
-          {
-            value: "artistes",
-            label: m.tab_artists(),
-            icon: "star",
-            href: `${root}/tops/artistes`,
-          },
-          { value: "albums", label: m.tab_albums(), icon: "disc", href: `${root}/tops/albums` },
-          { value: "titres", label: m.tab_tracks(), icon: "note", href: `${root}/tops/titres` },
-        ]}
-      />
+      <h1 className="ap-pagetitle">{m.home_history_title()}</h1>
       <div className="ap-lib__gap" />
       <Columns main={main} side={side} />
     </Page>
@@ -220,96 +168,5 @@ export function LibraryListens({
       </section>
     ) : null,
   ].filter(Boolean);
-  return <LibraryFrame userName={userName} tab="listens" main={main} side={side} />;
-}
-
-export const TOP_PAGE = 50;
-
-/** Artists, Albums or Titres tab: the whole ranking for a period, longer as the page scrolls. */
-export function LibraryTop({
-  userName,
-  kind,
-  range,
-  first,
-}: {
-  userName: string;
-  kind: Kind;
-  range: Range;
-  first: Top;
-}) {
-  const fav = useFavourites();
-  const navigate = useNavigate();
-  const entity = KINDS[kind].entity;
-  const [items, setItems] = useState(first.items);
-  const [loading, setLoading] = useState(false);
-
-  async function more() {
-    if (loading || items.length >= first.total) return;
-    setLoading(true);
-    try {
-      const page = await api.stats.top(userName, entity, {
-        range,
-        limit: TOP_PAGE,
-        offset: items.length,
-      });
-      setItems((i) => [...i, ...page.items]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const hrefFor = (i: TopItem) =>
-    entity === "artists"
-      ? artistHref(userName, i.artist)
-      : entity === "releases"
-        ? albumHref(userName, i.artist, i.album ?? "")
-        : trackHref(userName, { artist: i.artist, track: i.track ?? "", album: i.album });
-
-  const main = [
-    <StatInline key="stats" stats={[{ label: KINDS[kind].title(), value: first.total }]} />,
-    <div key="chart">
-      <TopChart
-        entity={entity}
-        unit={m.ds_scrobbles_unit()}
-        items={items}
-        readOnly={!fav.owner || entity !== "recordings"}
-        isLoved={(i: TopItem) =>
-          i.track ? fav.isLoved({ artist: i.artist, track: i.track }) : false
-        }
-        onToggleLove={(i: TopItem) =>
-          void fav.toggleLove({ artist: i.artist, track: i.track ?? "", album: i.album })
-        }
-        coverFor={(i: TopItem) => (entity === "artists" ? artistImage(i.artist, 250) : coverUrl(i))}
-        hrefFor={hrefFor}
-        artistLinks={(i: TopItem) => artistLinks(userName, i.artist)}
-      />
-      {items.length < first.total ? (
-        <LoadMore
-          onMore={() => void more()}
-          loading={loading}
-          label={m.show_more()}
-          loadingLabel={m.loading()}
-        />
-      ) : null}
-    </div>,
-  ];
-  const side = [
-    <section key="period">
-      <SectionHeader
-        title={m.ds_period()}
-        size="sm"
-        periods={rangeOptions().map(({ value, label }) => ({ value, label }))}
-        period={range}
-        onPeriodChange={(v: string) =>
-          void navigate({
-            to: "/u/$userName/tops/$kind",
-            params: { userName, kind },
-            search: { periode: v as Range },
-          })
-        }
-      />
-    </section>,
-    <SearchBox key="q" userName={userName} />,
-  ];
-  return <LibraryFrame userName={userName} tab={kind} main={main} side={side} />;
+  return <LibraryFrame main={main} side={side} />;
 }

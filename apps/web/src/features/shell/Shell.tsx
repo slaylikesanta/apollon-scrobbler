@@ -65,18 +65,13 @@ export function Shell({
   }, [menuOpen]);
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  // Three sections, the same for the owner and for visitors: home, explorer, retrospective.
   const links = owner
-    ? visitor ||
-      (profile && viewer && profile.userName.toLowerCase() !== viewer.userName.toLowerCase())
-      ? [
-          { label: m.ds_nav_profile(), href: profilePath(owner) },
-          { label: m.ds_nav_reports(), href: profilePath(owner, "/rapports") },
-        ]
-      : [
-          { label: m.ds_nav_music(), href: profilePath(owner) },
-          { label: m.ds_nav_reports(), href: profilePath(owner, "/rapports") },
-          { label: m.ds_nav_wrapped(), href: profilePath(owner, "/retrospective") },
-        ]
+    ? [
+        { label: m.nav_home(), href: profilePath(owner) },
+        { label: m.explore_title(), href: profilePath(owner, "/explorer") },
+        { label: m.ds_nav_wrapped(), href: profilePath(owner, "/retrospective") },
+      ]
     : [];
   const current = (href: string) =>
     href === profilePath(owner ?? "")
@@ -85,12 +80,18 @@ export function Shell({
 
   const tabs = owner
     ? [
-        { value: "profile", label: m.ds_tab_profile(), icon: "user", href: profilePath(owner) },
+        { value: "home", label: m.nav_home(), icon: "user", href: profilePath(owner) },
         {
-          value: "reports",
-          label: m.ds_nav_reports(),
+          value: "explore",
+          label: m.explore_title(),
           icon: "chart",
-          href: profilePath(owner, "/rapports"),
+          href: profilePath(owner, "/explorer"),
+        },
+        {
+          value: "retro",
+          label: m.ds_nav_wrapped(),
+          icon: "star",
+          href: profilePath(owner, "/retrospective"),
         },
         {
           value: "search",
@@ -98,26 +99,14 @@ export function Shell({
           icon: "search",
           href: profilePath(owner, "/recherche"),
         },
-        {
-          value: "laurels",
-          label: m.ds_tab_laurels(),
-          icon: "laurel",
-          href: profilePath(owner, "/lauriers"),
-        },
-        {
-          value: "loved",
-          label: m.ds_tab_loved(),
-          icon: "heart",
-          href: profilePath(owner, "/coups-de-coeur"),
-        },
       ]
     : null;
   const activeTab =
     tabs
       ?.slice()
       .reverse()
-      .find((t) => t.value !== "profile" && pathname.startsWith(t.href))?.value ??
-    (owner && pathname.startsWith(profilePath(owner)) ? "profile" : undefined);
+      .find((t) => t.value !== "home" && pathname.startsWith(t.href))?.value ??
+    (owner && pathname.startsWith(profilePath(owner)) ? "home" : undefined);
 
   async function signOut() {
     setMenuOpen(false);

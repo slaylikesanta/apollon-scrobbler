@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "../../../api/index.ts";
-import { WrappedReview } from "../../../features/apollon/index.ts";
+import { Retrospective } from "../../../features/retrospective/index.ts";
 import { utcOffset } from "../../../lib/timezone.ts";
 import { m } from "../../../paraglide/messages.js";
 import { pageTitle } from "../../../ui/brand/index.ts";
@@ -19,13 +19,6 @@ export const Route = createFileRoute("/u/$userName/retrospective")({
     meta: [{ title: pageTitle(m.title_wrapped_of({ user: params.userName })) }],
   }),
   component: () => {
-    const wrapped = Route.useLoaderData();
-    return (
-      <WrappedReview
-        userName={Route.useParams().userName}
-        wrapped={wrapped}
-        firstYear={wrapped.firstYear}
-      />
-    );
+    return <Retrospective userName={Route.useParams().userName} wrapped={Route.useLoaderData()} />;
   },
 });

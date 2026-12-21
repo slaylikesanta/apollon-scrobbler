@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { ProfileBanner, loadBanner } from "../../../../features/apollon/index.ts";
 
-/** The profile's tab pages (Aperçu, Rapports, Bibliothèque, Coups de cœur, Obsessions, Lauriers): the banner. */
+/** The profile's own pages (Accueil, Historique, Coups de cœur, Obsessions, Lauriers): the banner. */
 export const Route = createFileRoute("/u/$userName/_profile")({
   loader: ({ params }) => loadBanner(params.userName),
   staleTime: 60_000,
@@ -9,11 +9,10 @@ export const Route = createFileRoute("/u/$userName/_profile")({
 });
 
 function Banner() {
-  const { userName } = Route.useParams();
   const banner = Route.useLoaderData();
   return (
     <>
-      <ProfileBanner userName={userName} banner={banner} />
+      <ProfileBanner banner={banner} />
       <Outlet />
     </>
   );

@@ -1,35 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-  isReportPeriod,
-  loadReport,
-  type ReportPeriod,
-  Reports,
-} from "../../../../features/apollon/index.ts";
-import { m } from "../../../../paraglide/messages.js";
-import { pageTitle } from "../../../../ui/brand/index.ts";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** Reports: ?periode=semaine|mois|annee, ?precedente=1 for the last complete one. */
+/** Reports were merged into the explorer (one period picker): old links land there, on the same period. */
+const PERIODS = { semaine: "this_week", mois: "this_month", annee: "this_year" } as const;
+
 export const Route = createFileRoute("/u/$userName/_profile/rapports")({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { periode?: ReportPeriod; precedente?: boolean } => ({
-    periode: isReportPeriod(search.periode) ? search.periode : undefined,
-    precedente:
-      search.precedente === true || search.precedente === "1" || search.precedente === "true"
-        ? true
-        : undefined,
-  }),
-  loaderDeps: ({ search }) => ({
-    period: search.periode ?? "semaine",
-    past: search.precedente === true,
-  }),
-  loader: ({ params, deps }) => loadReport(params.userName, deps.period, deps.past),
-  head: ({ params }) => ({ meta: [{ title: pageTitle(m.ds_nav_reports(), params.userName) }] }),
-  component: Report,
+  beforeLoad: ({ params, search }) => {
+    const p = (search as { periode?: string }).periode;
+    throw redirect({
+      to: "/u/$userName/explorer",
+      params,
+      search: { periode: p && p in PERIODS ? PERIODS[p as keyof typeof PERIODS] : undefined },
+    });
+  },
 });
-
-function Report() {
-  const { userName } = Route.useParams();
-  const { period, past } = Route.useLoaderDeps();
-  return <Reports userName={userName} period={period} past={past} data={Route.useLoaderData()} />;
-}

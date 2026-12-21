@@ -561,37 +561,40 @@ function ProfileHeader(p) {
               : null,
           ),
         ),
-        h(
-          "nav",
-          { className: "ap-banner__tabs" },
-          tabs.map(function (tab) {
-            // A tab is a label (the design's buttons) or { label, href } (a page of the profile).
-            if (typeof tab === "object")
-              return h(
-                A,
-                {
-                  key: tab.href,
-                  href: tab.href,
-                  className: "ap-banner__tab",
-                  "aria-current": tab.label === active ? "page" : undefined,
-                },
-                tab.label,
-              );
-            return h(
-              "button",
-              {
-                key: tab,
-                type: "button",
-                className: "ap-banner__tab",
-                "aria-current": tab === active ? "page" : undefined,
-                onClick: function () {
-                  if (p.onTab) p.onTab(tab);
-                },
-              },
-              tab,
-            );
-          }),
-        ),
+        // tabs: [] draws no tab row (the site header carries the navigation).
+        tabs.length === 0
+          ? null
+          : h(
+              "nav",
+              { className: "ap-banner__tabs" },
+              tabs.map(function (tab) {
+                // A tab is a label (the design's buttons) or { label, href } (a page of the profile).
+                if (typeof tab === "object")
+                  return h(
+                    A,
+                    {
+                      key: tab.href,
+                      href: tab.href,
+                      className: "ap-banner__tab",
+                      "aria-current": tab.label === active ? "page" : undefined,
+                    },
+                    tab.label,
+                  );
+                return h(
+                  "button",
+                  {
+                    key: tab,
+                    type: "button",
+                    className: "ap-banner__tab",
+                    "aria-current": tab === active ? "page" : undefined,
+                    onClick: function () {
+                      if (p.onTab) p.onTab(tab);
+                    },
+                  },
+                  tab,
+                );
+              }),
+            ),
       ),
       t
         ? h(
