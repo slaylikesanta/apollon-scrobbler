@@ -35,38 +35,68 @@ export function d1Artists(db: D1Like): ArtistRepository {
         .bind(JSON.stringify(pairs))
         .run();
     },
-    async knownAlbums(userId, pairs) {
-      if (pairs.length === 0) return new Set();
-      // Each pair seeks (user_id, artist_name, ...) and stops at the first listen of that album.
-      const { results } = await db
-        .prepare(
-          `SELECT json_extract(p.value, '$[0]') AS artist, json_extract(p.value, '$[1]') AS album FROM json_each(?2) AS p
-           WHERE EXISTS (SELECT 1 FROM listens WHERE user_id = ?1 AND artist_name = json_extract(p.value, '$[0]')
-                         AND release_name = json_extract(p.value, '$[1]'))`,
-        )
-        .bind(userId, JSON.stringify(pairs))
-        .all<{ artist: string; album: string }>();
-      return new Set(results.map((r) => `${r.artist}\u0000${r.album}`));
+    async renameAlbum(userId, [artistKey, albumKey], artist, from, to) {
+      // The artist's own credit and its joint credits: each seeks (user_id, artist_name, ...).
+      const credits = `(SELECT ?2 UNION SELECT credit FROM artist_credits WHERE artist = ?2)`;
+      await db.batch([
+        db
+          .prepare("UPDATE album_names SET album = ?3 WHERE artist_key = ?1 AND album_key = ?2")
+          .bind(artistKey, albumKey, to),
+        ...["listens", "loved_tracks", "obsessions"].map((t) =>
+          db
+            .prepare(
+              `UPDATE OR IGNORE ${t} SET release_name = ?4 WHERE user_id = ?1 AND artist_name IN ${credits} AND release_name = ?3`,
+            )
+            .bind(userId, artist, from, to),
+        ),
+        db.prepare("UPDATE users SET data_version = data_version + 1 WHERE id = ?1").bind(userId),
+      ]);
     },
-    async spellings(pairs) {
-      if (pairs.length === 0) return new Map();
-      const json = JSON.stringify(pairs);
+    async names(artists, albums) {
+      if (artists.length === 0 && albums.length === 0)
+        return { artists: new Map(), albums: new Map() };
+      const [a, b] = [JSON.stringify(artists), JSON.stringify(albums)];
       // Record the new keys, then read every key back: one batch, so one round trip.
-      const [, read] = await db.batch([
+      const [, readArtists, , readAlbums] = await db.batch([
         db
           .prepare(
             "INSERT OR IGNORE INTO artist_spellings (key, artist) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1)",
           )
-          .bind(json),
+          .bind(a),
         db
           .prepare(
             "SELECT key, artist FROM artist_spellings WHERE key IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))",
           )
-          .bind(json),
+          .bind(a),
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO album_names (artist_key, album_key, album) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?1)",
+          )
+          .bind(b),
+        db
+          .prepare(
+            `SELECT n.artist_key, n.album_key, n.album FROM json_each(?1) AS e
+             JOIN album_names AS n ON n.artist_key = json_extract(e.value, '$[0]') AND n.album_key = json_extract(e.value, '$[1]')`,
+          )
+          .bind(b),
       ]);
-      return new Map(
-        ((read?.results ?? []) as { key: string; artist: string }[]).map((r) => [r.key, r.artist]),
-      );
+      return {
+        artists: new Map(
+          ((readArtists?.results ?? []) as { key: string; artist: string }[]).map((r) => [
+            r.key,
+            r.artist,
+          ]),
+        ),
+        albums: new Map(
+          (
+            (readAlbums?.results ?? []) as {
+              artist_key: string;
+              album_key: string;
+              album: string;
+            }[]
+          ).map((r) => [`${r.artist_key}\u0000${r.album_key}`, r.album]),
+        ),
+      };
     },
     async albumsStartingWith(userId, name) {
       // Reads the user's listens (no index on release_name): only run for a native-script name seen for the

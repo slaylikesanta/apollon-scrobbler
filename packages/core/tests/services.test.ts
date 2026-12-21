@@ -378,7 +378,7 @@ describe("one name per artist", () => {
 });
 
 describe("one name per album", () => {
-  test("Midnights [Clean] is stored as Midnights; a deluxe edition joins the album the library has", async () => {
+  test("Midnights [Clean] is stored as Midnights; a later edition renames the album to the fuller edition", async () => {
     const { user } = await signUp("alice");
     const one = (album: string, t: number) => ({
       listen_type: "single",
@@ -393,11 +393,60 @@ describe("one name per album", () => {
     await s.listens.submit(user, one("Midnights [Clean]", 2));
     await s.listens.submit(user, one("Midnights (3am Edition)", 3));
     await s.listens.submit(user, one("Lover (Deluxe)", 4));
+    await s.listens.submit(user, one("Midnights", 5));
+    await s.listens.submit(user, one("Lover", 6));
     expect(repos._listens.map((l) => l.releaseName)).toEqual([
-      "Midnights",
-      "Midnights",
-      "Midnights",
+      "Midnights (3am Edition)",
+      "Midnights (3am Edition)",
+      "Midnights (3am Edition)",
       "Lover (Deluxe)",
+      "Midnights (3am Edition)",
+      "Lover (Deluxe)",
+    ]);
+  });
+
+  test("a joint credit files the album with its first artist's; capitalisations are one album", async () => {
+    const { user } = await signUp("alice");
+    const one = (artist: string, album: string, t: number) => ({
+      listen_type: "single",
+      payload: [
+        {
+          listened_at: T0 + t,
+          track_metadata: { artist_name: artist, track_name: `T${t}`, release_name: album },
+        },
+      ],
+    });
+    await s.listens.submit(user, one("Booba", "Temps mort", 1));
+    await s.listens.submit(user, one("Booba", "Temps Mort", 2));
+    await s.listens.submit(user, one("Taylor Swift", "Midnights (The Til Dawn Edition)", 3));
+    await s.listens.submit(user, one("Taylor Swift, Ice Spice", "Midnights", 4));
+    await s.listens.submit(user, one("Taylor Swift", "1989 (Taylor's Version)", 5));
+    await s.listens.submit(user, one("Taylor Swift", "1989", 6));
+    expect(repos._listens.map((l) => l.releaseName)).toEqual([
+      "Temps mort",
+      "Temps mort",
+      "Midnights (The Til Dawn Edition)",
+      "Midnights (The Til Dawn Edition)",
+      "1989 (Taylor's Version)",
+      "1989",
+    ]);
+  });
+
+  test("a featuring joins the artist's spelling: Fufu & Tale$ becomes FUFU & Tale$", async () => {
+    const { user } = await signUp("alice");
+    const one = (artist: string, t: number) => ({
+      listen_type: "single",
+      payload: [
+        { listened_at: T0 + t, track_metadata: { artist_name: artist, track_name: `T${t}` } },
+      ],
+    });
+    await s.listens.submit(user, one("FUFU", 1));
+    await s.listens.submit(user, one("Fufu & Tale$", 2));
+    await s.listens.submit(user, one("Yng Lvcas & Fufu", 3));
+    expect(repos._listens.map((l) => l.artistName)).toEqual([
+      "FUFU",
+      "FUFU & Tale$",
+      "Yng Lvcas & FUFU",
     ]);
   });
 

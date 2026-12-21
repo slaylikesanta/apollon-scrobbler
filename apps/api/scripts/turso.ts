@@ -5,13 +5,16 @@
  *   vpx scripts/turso.ts migrate              apply pending migrations (packages/db-d1/migrations)
  *   vpx scripts/turso.ts status               applied / pending migrations and row counts
  *   vpx scripts/turso.ts import <dump.sql>    run a data-only SQL dump (e.g. from `wrangler d1 export --no-schema`)
- *   vpx scripts/turso.ts backfill-credits     fill artist_credits from the listens already stored
+ *   vpx scripts/turso.ts backfill-credits [--rebuild]  fill artist_credits from the listens already stored
+ *                                                       (--rebuild: drop it first, after a change to the split rules)
  *   vpx scripts/turso.ts merge-artist <from> <to>          rename an artist everywhere (and remember the alias)
  *   vpx scripts/turso.ts merge-album <artist> <from> <to>  rename one artist's album everywhere
- *   vpx scripts/turso.ts dedupe-albums [--apply]          list (then, with --apply, merge) albums whose names
- *                                                          differ only by store suffixes ("X - EP" → "X")
+ *   vpx scripts/turso.ts dedupe-albums [--apply]          list (then, with --apply, merge) the editions and
+ *                                                          spellings of each album under its fullest edition, and
+ *                                                          record every album's name (album_names)
  *   vpx scripts/turso.ts dedupe-artists [--apply]         list (then, with --apply, merge) artists stored under
- *                                                          several names, and record every artist's spelling key
+ *                                                          several names (featured artists of joint credits too),
+ *                                                          and record every artist's spelling key
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -19,12 +22,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";
 import {
+  albumKey,
   albumNamedAfter,
   artistKey,
   creditPairs,
   isLatinOnly,
   isNativeOnly,
-  withoutStoreSuffixes,
+  pickAlbum,
+  splitArtistCredit,
+  type AlbumVariant,
 } from "@scrobbler/core";
 import { MIGRATIONS_DIR } from "@scrobbler/db-d1/testing";
 
@@ -140,16 +146,23 @@ async function importDump(path: string) {
   await counts();
 }
 
-async function backfillCredits() {
+async function backfillCredits(rebuild: boolean) {
   // Reads each distinct credit once through the (user_id, artist_name, ...) index.
   const rs = await db.execute("SELECT DISTINCT artist_name FROM listens");
   const pairs = creditPairs(rs.rows.map((r) => r.artist_name as string));
   console.log(`${rs.rows.length} credits, ${pairs.length} (credit, artist) pairs to record.`);
-  if (pairs.length === 0) return;
-  await db.execute({
-    sql: "INSERT OR IGNORE INTO artist_credits (credit, artist) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)",
-    args: [JSON.stringify(pairs)],
-  });
+  // artist_credits is derived from the credits, so rebuilding it loses nothing.
+  await db.batch(
+    [
+      ...(rebuild ? ["DELETE FROM artist_credits"] : []),
+      {
+        sql: "INSERT OR IGNORE INTO artist_credits (credit, artist) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)",
+        args: [JSON.stringify(pairs)],
+      },
+      "UPDATE users SET data_version = data_version + 1",
+    ],
+    "write",
+  );
   console.log("Done.");
 }
 
@@ -207,10 +220,10 @@ async function mergeAlbum(artist: string, from: string, to: string) {
 }
 
 /**
- * Albums stored before a store-suffix rule existed ("Love, Yerin - EP" next to "Love, Yerin"). Each name
- * joins the one new listens get (`withoutStoreSuffixes`), per user and artist. Dry run unless `apply`;
- * applying first writes every affected row to ~/stunning-winner-backups. Listens keep their release MBID,
- * so a sleeve found through the merged name's MBID still shows on the album.
+ * Every edition and spelling of an album under one name: per user, per first credited artist (so the joint credits
+ * of an album join it) and per `albumKey`, the names found are replaced by `pickAlbum`'s (the fullest edition), and
+ * every album's name is recorded in album_names so new listens join it. Dry run unless `apply`; applying first
+ * writes every affected row to ~/stunning-winner-backups. Listens keep their release MBID.
  */
 async function dedupeAlbums(apply: boolean) {
   // Full scan: an occasional maintenance read, never in the API.
@@ -219,7 +232,8 @@ async function dedupeAlbums(apply: boolean) {
      FROM listens WHERE release_name IS NOT NULL GROUP BY user_id, artist_name, release_name`,
   );
   type Row = { user: number; artist: string; album: string; tracks: number; listens: number };
-  const groups = new Map<string, Row[]>();
+  type Group = { user: number; artistKey: string; albumKey: string; rows: Row[] };
+  const groups = new Map<string, Group>();
   for (const r of rs.rows) {
     const row: Row = {
       user: r.user_id as number,
@@ -228,32 +242,49 @@ async function dedupeAlbums(apply: boolean) {
       tracks: r.tracks as number,
       listens: r.listens as number,
     };
-    const key = `${row.user}\u0000${row.artist}\u0000${withoutStoreSuffixes(row.album)}`;
-    groups.set(key, [...(groups.get(key) ?? []), row]);
+    const aKey = artistKey(splitArtistCredit(row.artist)[0] ?? row.artist);
+    const kKey = albumKey(row.album);
+    const id = `${row.user}\u0000${aKey}\u0000${kKey}`;
+    const g = groups.get(id) ?? { user: row.user, artistKey: aKey, albumKey: kKey, rows: [] };
+    g.rows.push(row);
+    groups.set(id, g);
   }
-  const moves: { user: number; artist: string; from: Row; to: string; kept?: Row }[] = [];
-  for (const rows of groups.values()) {
-    const target = withoutStoreSuffixes(rows[0]!.album);
-    const kept = rows.find((r) => r.album === target);
-    for (const r of rows)
-      if (r.album !== target)
-        moves.push({ user: r.user, artist: r.artist, from: r, to: target, kept });
+  const moves: { user: number; artist: string; from: string; to: string; listens: number }[] = [];
+  const names: [string, string, string][] = [];
+  const merged: { to: string; from: string[]; listens: number }[] = [];
+  for (const g of groups.values()) {
+    const variants = new Map<string, AlbumVariant>();
+    for (const r of g.rows) {
+      const v = variants.get(r.album) ?? { name: r.album, tracks: 0, listens: 0 };
+      v.tracks += r.tracks;
+      v.listens += r.listens;
+      variants.set(r.album, v);
+    }
+    const to = pickAlbum([...variants.values()]);
+    names.push([g.artistKey, g.albumKey, to]);
+    for (const r of g.rows)
+      if (r.album !== to)
+        moves.push({ user: r.user, artist: r.artist, from: r.album, to, listens: r.listens });
+    if (variants.size > 1 || !variants.has(to))
+      merged.push({
+        to: `${g.rows[0]!.artist.split(/,|&| feat/i)[0]!.trim()} — ${to}`,
+        from: [...variants.keys()].filter((n) => n !== to),
+        listens: g.rows.reduce((n, r) => n + r.listens, 0),
+      });
   }
-  if (moves.length === 0) return console.log("No album to merge.");
-  for (const m of moves)
-    console.log(
-      `user ${m.user}  ${m.artist}: "${m.from.album}" (${m.from.tracks} tracks, ${m.from.listens} listens) → "${m.to}"` +
-        (m.kept ? ` (${m.kept.tracks} tracks, ${m.kept.listens} listens)` : " (new name)"),
-    );
-  if (!apply) return console.log(`${moves.length} album(s) to merge. Dry run: add --apply.`);
+  merged.sort((a, b) => b.listens - a.listens);
+  for (const m of merged)
+    console.log(`${m.to}  ⟵  ${m.from.map((f) => `"${f}"`).join(", ")}  (${m.listens} listens)`);
+  console.log(
+    `${merged.length} album(s) gather ${moves.length} (credit, name) pair(s); ${names.length} album names to record.`,
+  );
+  if (!apply) return console.log("Dry run: add --apply.");
 
   const backup = await db.batch(
-    moves.flatMap((m) =>
-      ["listens", "loved_tracks", "obsessions"].map((t) => ({
-        sql: `SELECT '${t}' AS _table, * FROM ${t} WHERE user_id = ? AND artist_name = ? AND release_name IN (?, ?)`,
-        args: [m.user, m.artist, m.from.album, m.to],
-      })),
-    ),
+    ["listens", "loved_tracks", "obsessions", "obsession_history"].map((t) => ({
+      sql: `SELECT '${t}' AS _table, * FROM ${t} WHERE (user_id, artist_name, release_name) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?1))`,
+      args: [JSON.stringify(moves.map((m) => [m.user, m.artist, m.from]))],
+    })),
     "read",
   );
   const dir = join(homedir(), "stunning-winner-backups");
@@ -265,23 +296,21 @@ async function dedupeAlbums(apply: boolean) {
   const out = await db.batch(
     [
       ...moves.flatMap((m) =>
-        ["listens", "loved_tracks", "obsessions"].map((t) => ({
+        ["listens", "loved_tracks", "obsessions", "obsession_history"].map((t) => ({
           sql: `UPDATE ${t} SET release_name = ? WHERE user_id = ? AND artist_name = ? AND release_name = ?`,
-          args: [m.to, m.user, m.artist, m.from.album],
+          args: [m.to, m.user, m.artist, m.from],
         })),
       ),
       {
-        sql: `UPDATE users SET data_version = data_version + 1 WHERE id IN (${moves.map(() => "?").join(",")})`,
-        args: moves.map((m) => m.user),
+        sql: "INSERT OR REPLACE INTO album_names (artist_key, album_key, album) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?1)",
+        args: [JSON.stringify(names)],
       },
+      "UPDATE users SET data_version = data_version + 1",
     ],
     "write",
   );
-  moves.forEach((m, i) =>
-    console.log(
-      `"${m.from.album}" → "${m.to}": listens ${out[i * 3]?.rowsAffected}, loved ${out[i * 3 + 1]?.rowsAffected}, obsessions ${out[i * 3 + 2]?.rowsAffected}`,
-    ),
-  );
+  const moved = moves.reduce((n, _, i) => n + (out[i * 4]?.rowsAffected ?? 0), 0);
+  console.log(`listens renamed: ${moved}, album names recorded: ${out.at(-2)!.rowsAffected}`);
 }
 
 /**
@@ -308,6 +337,15 @@ async function dedupeArtists(apply: boolean) {
     "read",
   );
   const count = new Map(names!.rows.map((r) => [r.name as string, r.n as number]));
+  // The artists named inside joint credits ("Fufu" in "Fufu & Tale$") are artists too: they join the same groups,
+  // and every name counts the listens it is credited on.
+  const joint = new Map<string, string[]>();
+  for (const r of names!.rows) {
+    const parts = splitArtistCredit(r.name as string);
+    if (parts.length < 2) continue;
+    joint.set(r.name as string, parts);
+    for (const p of parts) count.set(p, (count.get(p) ?? 0) + (r.n as number));
+  }
   const parent = new Map<string, string>([...count.keys()].map((n) => [n, n]));
   const reasons = new Map<string, Set<string>>();
   const find = (n: string): string => {
@@ -370,6 +408,21 @@ async function dedupeArtists(apply: boolean) {
           toListens: count.get(to!)!,
           why: [...(reasons.get(from) ?? [])].join(", "),
         });
+  }
+  // A joint credit naming a merged artist is respelled: "Fufu & Tale$" → "FUFU & Tale$".
+  const renamed = new Map(moves.map((m) => [m.from, m.to]));
+  for (const [credit, parts] of joint) {
+    if (renamed.has(credit)) continue;
+    let to = credit;
+    for (const p of parts) if (renamed.has(p)) to = to.replace(p, renamed.get(p)!);
+    if (to !== credit)
+      moves.push({
+        from: credit,
+        to,
+        fromListens: count.get(credit)!,
+        toListens: count.get(to) ?? 0,
+        why: "featured artist respelled",
+      });
   }
   for (const m of moves)
     console.log(
@@ -483,7 +536,7 @@ switch (command) {
     await importDump(arg);
     break;
   case "backfill-credits":
-    await backfillCredits();
+    await backfillCredits(process.argv.includes("--rebuild"));
     break;
   case "merge-artist": {
     const [from, to] = process.argv.slice(3);
