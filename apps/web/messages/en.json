@@ -6,6 +6,7 @@
   "ago_minutes": "{count} min ago",
   "ago_now": "just now",
   "ago_yesterday": "yesterday",
+  "artist_overline": "Artist · {count} tracks played",
   "album_overline": "Album · {count} tracks played",
   "artist_albums": "Albums",
   "artist_singles": "Singles and EPs",

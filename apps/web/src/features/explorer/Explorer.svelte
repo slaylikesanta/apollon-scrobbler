@@ -84,21 +84,26 @@
 {#snippet artistStep(name: string)}
   {#if data.artist}
     {@const a = data.artist}
-    <div class="page">
-      <header class="photo-hero">
-        <div class="photo" aria-hidden="true"><Cover lookup={{ kind: "artist", artist: a.artist }} radius="0" /></div>
-        <div class="hero-text">
-          <h1>{a.artist}</h1>
-          <p class="meta num">
-            {formatPlays(a.listenCount)} · {rangeLabel(periode)} · {m.tracks_count({ count: formatCount(a.trackCount) })}
-            {#if a.firstListenedAt}· {m.explore_since({ date: formatDate(a.firstListenedAt) })}{/if}
-          </p>
-        </div>
-      </header>
+    <div class="page tinted">
+      <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "artist", artist: a.artist }} /></span>
+      <div class="pad artist-head">
+        <div class="topline">{@render picker()}</div>
+        <header class="sleeve-hero">
+          <span class="sleeve"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
+          <div class="hero-text">
+            <span class="overline num">{m.artist_overline({ count: formatCount(a.trackCount) })}</span>
+            <h1>{a.artist}</h1>
+            <p class="meta num">
+              {formatPlays(a.listenCount)} · {rangeLabel(periode)}
+              {#if a.firstListenedAt}· {m.explore_since({ date: formatDate(a.firstListenedAt) })}{/if}
+            </p>
+          </div>
+        </header>
+      </div>
 
       <div class="pad stack">
         {#if a.topTracks.length > 0}
-          <Section title={m.top_tracks()} aside={picker}>
+          <Section title={m.top_tracks()}>
             <TrackTable
               title={m.col_title()}
               extra={m.col_album()}
@@ -114,10 +119,9 @@
             />
           </Section>
         {/if}
-        {#each albumGroups(a.albums) as group, i (group.kind)}
+        {#each albumGroups(a.albums) as group (group.kind)}
           <Section
             title={group.kind === "albums" ? m.artist_albums() : m.artist_singles()}
-            aside={i === 0 && a.topTracks.length === 0 ? picker : undefined}
           >
             <CoverGrid
               items={group.items.map((al) => ({
@@ -269,40 +273,6 @@
     text-decoration: underline;
   }
 
-  .photo-hero {
-    position: relative;
-    display: grid;
-    align-items: end;
-    min-height: 300px;
-    padding: var(--space-5) var(--page-x);
-    overflow: hidden;
-  }
-  @media (min-width: 1024px) {
-    .photo-hero {
-      min-height: 360px;
-    }
-  }
-  .photo {
-    position: absolute;
-    inset: 0;
-    filter: brightness(0.68) saturate(0.9);
-  }
-  .photo :global(.cover) {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-  }
-  .photo :global(img) {
-    object-position: 50% 25%;
-  }
-  .photo::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to top, #000 0%, rgb(0 0 0 / 0%) 55%),
-      linear-gradient(to right, rgb(0 0 0 / 70%) 0%, rgb(0 0 0 / 0%) 60%);
-  }
   .hero-text {
     position: relative;
     display: grid;
@@ -310,10 +280,6 @@
     gap: var(--space-2);
     min-width: 0;
   }
-  .photo-hero .meta {
-    color: rgb(255 255 255 / 78%);
-  }
-
   /* The header takes the colour of the cover: the cover itself, blurred, fading to black. */
   .tinted {
     position: relative;
@@ -336,6 +302,9 @@
     width: 180%;
     aspect-ratio: auto;
     filter: blur(70px) saturate(1.3);
+  }
+  .artist-head {
+    padding-bottom: var(--space-3);
   }
   .sleeve-hero {
     display: flex;
