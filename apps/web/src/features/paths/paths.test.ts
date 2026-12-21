@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vite-plus/test";
-import { explorerPath, homePath, legacyPath, retrospectivePath, searchPath } from "./paths.ts";
+import {
+  explorerPath,
+  homePath,
+  legacyPath,
+  pageArtist,
+  retrospectivePath,
+  searchPath,
+} from "./paths.ts";
 
 describe("paths", () => {
   test("the default period stays out of the address", () => {
@@ -31,5 +38,17 @@ describe("paths", () => {
     expect(legacyPath("dereje/titres/Air/La%20femme", none)).toBe(
       "/explorer?periode=all_time&artiste=Air&titre=La%20femme",
     );
+  });
+});
+
+describe("joint credits", () => {
+  test("an explorer link to a joint credit goes to its first artist", () => {
+    expect(explorerPath({ periode: "all_time", artiste: "Taylor Swift, Hayley Williams" })).toBe(
+      "/explorer?periode=all_time&artiste=Taylor%20Swift",
+    );
+    expect(explorerPath({ periode: "all_time", artiste: "Florence + The Machine" })).toBe(
+      "/explorer?periode=all_time&artiste=Florence%20%2B%20The%20Machine",
+    );
+    expect(pageArtist("Simon & Garfunkel")).toBe("Simon & Garfunkel");
   });
 });

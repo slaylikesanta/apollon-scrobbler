@@ -5,6 +5,7 @@ export {
   historyPath,
   homePath,
   legacyPath,
+  pageArtist,
   retrospectivePath,
   searchPath,
   settingsPath,

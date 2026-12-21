@@ -359,7 +359,31 @@ describe("joint credits", () => {
     expect(summary.artistCount).toBe(3);
   });
 
-  test("tracks and albums keep the credit as written", async () => {
+  test("an album counts for its first credited artist; search lists each artist once", async () => {
+    const { rows } = await repos.stats.top({
+      userId,
+      entity: "releases",
+      window: all,
+      limit: 10,
+      offset: 0,
+    });
+    expect(rows.map((r) => `${r.artistName} / ${r.releaseName}`).sort()).toEqual([
+      "Peso Pluma / Solo LP",
+      "Peso Pluma / Split",
+      "Simon & Garfunkel / Album 0",
+    ]);
+    const found = await repos.search.search(userId, "e", 10);
+    expect(found.artists.map((a) => [a.artistName, a.listenCount])).toEqual(
+      expect.arrayContaining([
+        ["Peso Pluma", 2],
+        ["Estevan Plazola", 1],
+      ]),
+    );
+    expect(found.artists.some((a) => a.artistName === JOINT)).toBe(false);
+    expect(found.albums.map((a) => a.artistName)).not.toContain(JOINT);
+  });
+
+  test("tracks keep the credit as written", async () => {
     const { rows } = await repos.stats.top({
       userId,
       entity: "recordings",

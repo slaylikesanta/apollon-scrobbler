@@ -1,6 +1,6 @@
 import type { StatsRepository } from "@scrobbler/core";
 import type { StatsEntity, TopRow } from "@scrobbler/types";
-import { ARTIST, ARTIST_LISTENS, creditedTo } from "../artists.ts";
+import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS, creditedTo } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 import { parseJson } from "../rows.ts";
 
@@ -27,11 +27,11 @@ const ENTITIES: Record<StatsEntity, EntitySql> = {
     group: "artist_name, track_name",
     filter: "",
   },
+  // An album counts for its first credited artist, joint credits included.
   releases: {
-    select:
-      "artist_name, release_name, max(release_mbid) AS release_mbid, max(artist_mbids) AS artist_mbids",
-    from: "listens",
-    group: "artist_name, release_name",
+    select: `${ALBUM_ARTIST} AS artist_name, release_name, max(release_mbid) AS release_mbid, max(CASE WHEN album_lead IS NULL THEN artist_mbids END) AS artist_mbids`,
+    from: ALBUM_LISTENS,
+    group: `${ALBUM_ARTIST}, release_name`,
     filter: " AND release_name IS NOT NULL",
   },
 };

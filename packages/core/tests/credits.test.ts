@@ -49,8 +49,8 @@ describe("creditPairs", () => {
   test("only joint credits, once each", () => {
     const joint = "Peso Pluma & Natanael Cano";
     expect(creditPairs([joint, "Radiohead", joint])).toEqual([
-      [joint, "Peso Pluma"],
-      [joint, "Natanael Cano"],
+      [joint, "Peso Pluma", 0],
+      [joint, "Natanael Cano", 1],
     ]);
   });
 });
