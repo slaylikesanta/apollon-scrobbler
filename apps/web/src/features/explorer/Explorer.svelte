@@ -113,7 +113,6 @@
               value={m.col_listens()}
               items={a.topTracks.map((t) => ({
                 title: t.track,
-                subtitle: a.artist,
                 extra: t.album ?? "",
                 extraHref: t.album ? explorerPath({ periode, artiste: a.artist, album: t.album }) : undefined,
                 detail: formatCount(t.listenCount),
@@ -128,7 +127,6 @@
             <Carousel
               items={a.albums.map((al) => ({
                 title: al.album,
-                subtitle: a.artist,
                 detail: formatPlays(al.listenCount),
                 href: explorerPath({ periode, artiste: a.artist, album: al.album }),
                 mbid: al.releaseMbid,
@@ -148,7 +146,8 @@
 {#snippet albumStep(artist: string, name: string)}
   {#if data.album}
     {@const al = data.album}
-    <div class="page pad">
+    <div class="page pad tinted">
+      <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} /></span>
       {@render backLink(artist)}
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} radius="var(--radius-s)" /></span>
@@ -169,7 +168,6 @@
         value={m.col_listens()}
         items={al.tracks.map((t) => ({
           title: t.trackName,
-          subtitle: al.artist,
           extra: formatDate(t.lastListenedAt),
           detail: formatCount(t.listenCount),
           href: explorerPath({ periode, artiste: artist, titre: t.trackName }),
@@ -186,7 +184,8 @@
   {#if data.track && data.track.listenCount > 0}
     {@const t = data.track}
     {@const peak = t.byMonth.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), t.byMonth[0])}
-    <div class="page pad">
+    <div class="page pad tinted">
+      <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} /></span>
       {@render backLink(artist)}
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} radius="var(--radius-s)" /></span>
@@ -322,6 +321,29 @@
     color: rgb(255 255 255 / 78%);
   }
 
+  /* The header takes the colour of the cover: the cover itself, blurred, fading to black. */
+  .tinted {
+    position: relative;
+    isolation: isolate;
+  }
+  .tint {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 420px;
+    overflow: hidden;
+    opacity: 0.55;
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  }
+  .tint :global(.cover) {
+    position: absolute;
+    inset: -40%;
+    width: 180%;
+    aspect-ratio: auto;
+    filter: blur(70px) saturate(1.3);
+  }
   .sleeve-hero {
     display: flex;
     flex-wrap: wrap;
