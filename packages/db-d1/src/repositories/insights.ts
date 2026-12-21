@@ -8,7 +8,7 @@
  */
 import type { InsightsRepository } from "@scrobbler/core";
 import type { Bucket, EntityKey, InsightEntity } from "@scrobbler/types";
-import { ARTIST, ARTIST_LISTENS, creditedTo } from "../artists.ts";
+import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS, creditedTo } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 
 /** Local time of a listen, given the offset bound at `?${n}`. */
@@ -53,10 +53,11 @@ const ENTITY: Record<InsightEntity, EntitySql> = {
     group: "artist_name, track_name",
     filter: "",
   },
+  // An album counts for its first credited artist, joint credits included.
   releases: {
-    cols: "artist_name, NULL AS track_name, release_name",
-    from: "listens",
-    group: "artist_name, release_name",
+    cols: `${ALBUM_ARTIST} AS artist_name, NULL AS track_name, release_name`,
+    from: ALBUM_LISTENS,
+    group: `${ALBUM_ARTIST}, release_name`,
     filter: " AND release_name IS NOT NULL",
   },
 };

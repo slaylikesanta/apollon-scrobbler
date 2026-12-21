@@ -92,15 +92,18 @@ export function splitArtistCredit(credit: string): string[] {
   return artists.length ? artists : [name];
 }
 
-/** (credit, artist) pairs for the credits that name several artists; single-artist credits need none. */
-export function creditPairs(credits: Iterable<string>): [string, string][] {
-  const pairs: [string, string][] = [];
+/**
+ * (credit, artist, position) triples for the credits that name several artists, position 0 being the first
+ * credited artist; single-artist credits need none.
+ */
+export function creditPairs(credits: Iterable<string>): [string, string, number][] {
+  const pairs: [string, string, number][] = [];
   const seen = new Set<string>();
   for (const credit of credits) {
     if (seen.has(credit)) continue;
     seen.add(credit);
     const artists = splitArtistCredit(credit);
-    if (artists.length > 1) for (const a of artists) pairs.push([credit, a]);
+    if (artists.length > 1) artists.forEach((a, i) => pairs.push([credit, a, i]));
   }
   return pairs;
 }

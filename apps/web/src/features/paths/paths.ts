@@ -2,6 +2,7 @@
  * Every address of the app, as plain hrefs. A personal instance shows one profile, so no address names a user.
  * The screens build links only from here, so a route's name or its query parameters change in one place.
  */
+import { splitArtistCredit } from "@scrobbler/core";
 import type { Period } from "../explorer/model.ts";
 import { DEFAULT_PERIOD } from "../explorer/model.ts";
 
@@ -25,11 +26,17 @@ export interface ExplorerTarget {
   titre?: string;
 }
 
+/**
+ * The artist an explorer page is about: a joint credit ("Taylor Swift, Hayley Williams") is its first artist's,
+ * whose pages include the joint credits naming them.
+ */
+export const pageArtist = (credit: string) => splitArtistCredit(credit)[0] ?? credit;
+
 /** The explorer at one step: a period, then an artist, then an album or a track of that artist. */
 export const explorerPath = (t: ExplorerTarget = {}) =>
   withQuery("/explorer", {
     periode: t.periode === DEFAULT_PERIOD ? undefined : t.periode,
-    artiste: t.artiste,
+    artiste: t.artiste === undefined ? undefined : pageArtist(t.artiste),
     album: t.artiste ? t.album : undefined,
     titre: t.artiste ? t.titre : undefined,
   });

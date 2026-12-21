@@ -1,4 +1,5 @@
 import type { SearchRepository } from "@scrobbler/core";
+import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 
 /** `text` as a LIKE pattern with %, _ and \\ escaped. */
@@ -18,15 +19,16 @@ export function d1Search(db: D1Like): SearchRepository {
       const [artists, albums, tracks] = await db.batch([
         db
           .prepare(
-            `SELECT artist_name, count(*) AS listen_count FROM listens WHERE ${where("artist_name")}
-             GROUP BY artist_name ORDER BY ${rank("artist_name")}, artist_name LIMIT ?4`,
+            // A joint credit ("Taylor Swift, Ice Spice") counts for each of its artists, as in the stats.
+            `SELECT ${ARTIST} AS artist_name, count(*) AS listen_count FROM ${ARTIST_LISTENS} WHERE ${where(ARTIST)}
+             GROUP BY ${ARTIST} ORDER BY ${rank(ARTIST)}, ${ARTIST} LIMIT ?4`,
           )
           .bind(userId, anywhere, prefix, limit),
         db
           .prepare(
-            `SELECT artist_name, release_name, max(release_mbid) AS release_mbid, count(*) AS listen_count
-             FROM listens WHERE ${where("release_name")}
-             GROUP BY artist_name, release_name ORDER BY ${rank("release_name")}, release_name LIMIT ?4`,
+            `SELECT ${ALBUM_ARTIST} AS artist_name, release_name, max(release_mbid) AS release_mbid, count(*) AS listen_count
+             FROM ${ALBUM_LISTENS} WHERE ${where("release_name")}
+             GROUP BY ${ALBUM_ARTIST}, release_name ORDER BY ${rank("release_name")}, release_name LIMIT ?4`,
           )
           .bind(userId, anywhere, prefix, limit),
         db
