@@ -97,7 +97,7 @@
     min-width: 0;
   }
   h2 {
-    font-size: 18px;
+    font-size: var(--text-section);
     font-weight: 700;
     letter-spacing: -0.01em;
     line-height: 1.2;
@@ -114,7 +114,7 @@
     border-radius: 999px;
     background: var(--chip);
     color: var(--muted);
-    font-size: 10px;
+    font-size: var(--text-label);
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -123,9 +123,6 @@
     color: var(--ink);
   }
   @media (min-width: 1024px) {
-    h2 {
-      font-size: var(--text-section);
-    }
     .arrows {
       display: flex;
       gap: 6px;

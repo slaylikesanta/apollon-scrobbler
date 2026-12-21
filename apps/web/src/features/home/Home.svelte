@@ -155,10 +155,10 @@
   .playing-text {
     display: grid;
     min-width: 0;
-    font-size: 13px;
+    font-size: var(--text-m);
   }
   .playing-text strong {
-    font-size: 15px;
+    font-size: var(--text-lead);
   }
   .playing-text span:last-child {
     color: var(--muted);
@@ -168,6 +168,6 @@
   }
   .retro-lead {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-m);
   }
 </style>

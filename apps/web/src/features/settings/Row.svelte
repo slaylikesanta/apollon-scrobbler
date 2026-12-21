@@ -32,6 +32,7 @@
   }
   .stacked {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
   .text {
@@ -59,6 +60,7 @@
   }
   .stacked .control {
     flex: initial;
+    width: 100%;
     min-width: 0;
   }
 </style>

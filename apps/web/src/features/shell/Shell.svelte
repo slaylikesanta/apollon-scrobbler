@@ -131,7 +131,7 @@
     background: var(--bg);
   }
   .brand {
-    font-size: 17px;
+    font-size: var(--text-lead);
     font-weight: 800;
     letter-spacing: -0.04em;
   }
@@ -171,7 +171,7 @@
     border-radius: 50%;
     background: var(--hover);
     color: var(--ink);
-    font-size: 13px;
+    font-size: var(--text-m);
     font-weight: 700;
   }
   .signin {
@@ -232,7 +232,7 @@
     }
     aside .brand {
       padding: 0 10px;
-      font-size: 18px;
+      font-size: var(--text-lead);
     }
     nav ul {
       display: grid;
@@ -339,7 +339,8 @@
       cursor: pointer;
     }
     .account :global(.who:hover),
-    .account :global(.who[data-state="open"]) {
+    .account :global(.who[data-open]),
+    .account :global(.who[aria-expanded="true"]) {
       background: var(--chip);
       color: var(--ink);
     }

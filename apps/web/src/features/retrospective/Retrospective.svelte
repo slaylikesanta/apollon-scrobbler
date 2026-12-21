@@ -117,9 +117,8 @@
       </div>
     {/if}
     <div class="hero-text">
-      <span class="overline">{m.nav_retro()}</span>
       {#if w.listenCount > 0}
-        <h1 class="num">{w.year}</h1>
+        <h1 class="num">{m.nav_retro()} {w.year}</h1>
         {#if top}
           <p class="meta">{m.retro_headline({ artist: top.artist, count: formatCount(top.listenCount) })}</p>
         {/if}
@@ -264,7 +263,7 @@
     gap: var(--space-2);
   }
   h1 {
-    font-size: clamp(36px, 4.6vw, 60px);
+    font-size: var(--text-display);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.035em;

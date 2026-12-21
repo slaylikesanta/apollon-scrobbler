@@ -217,8 +217,9 @@
     color: var(--faint);
   }
   .end :global(.more:hover),
-  .end :global(.more[data-open]) {
-    background: var(--hover);
+  .end :global(.more[data-open]),
+  .end :global(.more[aria-expanded="true"]) {
+    background: #2a2a2a;
     color: var(--ink);
   }
 </style>

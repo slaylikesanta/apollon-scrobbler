@@ -103,7 +103,7 @@
   .detail {
     margin-top: 3px;
     color: var(--faint);
-    font-size: 10px;
+    font-size: var(--text-label);
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;

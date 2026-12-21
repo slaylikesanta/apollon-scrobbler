@@ -245,7 +245,7 @@
     gap: var(--space-2);
   }
   h1 {
-    font-size: clamp(28px, 3.6vw, 48px);
+    font-size: var(--text-display);
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.03em;
@@ -261,7 +261,7 @@
     gap: 4px;
     justify-self: start;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
   .back:hover {
@@ -361,7 +361,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: 13px;
+    font-size: var(--text-m);
     font-weight: 700;
   }
   .by:hover {

@@ -81,24 +81,25 @@
   }
   .text {
     overflow: hidden;
-    font-size: 22px;
-    font-weight: 700;
+    font-size: var(--text-figure);
+    font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .big .text {
-    font-size: clamp(40px, 5vw, 56px);
+    font-size: var(--text-hero);
+    font-weight: 700;
     letter-spacing: -0.035em;
     line-height: 1.05;
   }
   .label {
     color: var(--muted);
-    font-size: var(--text-m);
-  }
-  .big .label {
-    font-size: var(--text-l);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .grey {
     color: var(--faint);
@@ -110,7 +111,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .figure {
+    .row > .figure {
       padding: 0 var(--space-4);
     }
     .row > .figure:nth-child(odd) {

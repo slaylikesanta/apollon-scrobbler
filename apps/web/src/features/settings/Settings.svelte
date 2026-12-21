@@ -7,12 +7,19 @@
   import { Button } from "@ui-sdk/svelte/button";
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
   import { Input } from "@ui-sdk/svelte/input";
+  import {
+    SegmentedControl,
+    SegmentedControlIndicator,
+    SegmentedControlItem,
+  } from "@ui-sdk/svelte/segmented-control";
   import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
   import { toast } from "@ui-sdk/svelte/toast";
   import { goto, refreshAll } from "$app/navigation";
   import { api, type ApiKey, type InstanceSettings, type Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
+  import { Icon, type IconName } from "../../ui/kit/index.ts";
+  import { settingsPath } from "../paths/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { getLocale, locales, setLocale } from "../../paraglide/runtime.js";
   import { NotALastFmExport, parseLastFmExport } from "../import/index.ts";
@@ -31,13 +38,28 @@
   }
   let { me, keys, instance, origin }: Props = $props();
 
-  const sections = $derived([
-    { id: "profil", label: m.settings_profile() },
-    { id: "lecteurs", label: m.settings_players() },
-    { id: "ecoute", label: m.settings_add_listen() },
-    { id: "import", label: m.settings_import_export() },
-    ...(instance ? [{ id: "instance", label: m.settings_instance() }] : []),
+  const sections: { id: string; label: string; icon: IconName }[] = $derived([
+    { id: "profil", label: m.settings_profile(), icon: "user" },
+    { id: "lecteurs", label: m.settings_players(), icon: "devices" },
+    { id: "ecoute", label: m.settings_add_listen(), icon: "plus" },
+    { id: "import", label: m.settings_import_export(), icon: "transfer" },
+    ...(instance ? [{ id: "instance", label: m.settings_instance(), icon: "server" as const }] : []),
   ]);
+
+  // One section at a time, named by the address's #fragment. On a computer the first one shows when
+  // none is named; on a phone the list of sections shows instead, and a section opens over it.
+  let hash = $state("");
+  $effect(() => {
+    const read = () => {
+      hash = location.hash.slice(1);
+      window.scrollTo({ top: 0 });
+    };
+    hash = location.hash.slice(1);
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  });
+  const active = $derived(sections.some((s) => s.id === hash) ? hash : "profil");
+  const open = $derived(sections.some((s) => s.id === hash));
 
   async function save(action: () => Promise<unknown>, done = m.settings_saved()) {
     try {
@@ -167,18 +189,36 @@
   const languageName = (locale: string) => (locale === "fr" ? m.language_fr() : m.language_en());
 </script>
 
-<div class="page">
-  <header>
+<div class={["page", { open }]}>
+  <aside class="menu">
     <h1>{m.nav_settings()}</h1>
     <p class="lead num">
       {m.settings_member({ date: formatDate(me.createdAt), count: formatCount(me.listenCount) })}
     </p>
     <nav aria-label={m.nav_settings()}>
-      {#each sections as s (s.id)}<a href="#{s.id}">{s.label}</a>{/each}
+      <ul>
+        {#each sections as s (s.id)}
+          <li>
+            <a href="#{s.id}" aria-current={active === s.id ? "page" : undefined}>
+              <Icon name={s.icon} size={18} />
+              <span>{s.label}</span>
+              <span class="go"><Icon name="chevron" size={16} /></span>
+            </a>
+          </li>
+        {/each}
+        <li>
+          <button type="button" class="signout" onclick={signOut}>
+            <Icon name="logout" size={18} />
+            <span>{m.signout()}</span>
+          </button>
+        </li>
+      </ul>
     </nav>
-  </header>
+  </aside>
 
-  <section id="profil">
+  <div class="panel">
+  <a class="back" href={settingsPath()}><Icon name="back" size={16} />{m.nav_settings()}</a>
+  <section id="profil" hidden={active !== "profil"}>
     <h2>{m.settings_profile()}</h2>
     <Row label={m.private_profile()} help={m.private_help()}>
       <Switch
@@ -190,21 +230,26 @@
       </Switch>
     </Row>
     <Row label={m.language()}>
-      {#each locales as locale (locale)}
-        <button
-          type="button"
-          class={["chip", { on: getLocale() === locale }]}
-          aria-pressed={getLocale() === locale}
-          onclick={() => setLocale(locale)}>{languageName(locale)}</button
-        >
-      {/each}
+      <SegmentedControl
+        aria-label={m.language()}
+        value={getLocale()}
+        onValueChange={(v: string | null) => {
+          const next = locales.find((l) => l === v);
+          if (next && next !== getLocale()) setLocale(next);
+        }}
+      >
+        <SegmentedControlIndicator />
+        {#each locales as locale (locale)}
+          <SegmentedControlItem value={locale}>{languageName(locale)}</SegmentedControlItem>
+        {/each}
+      </SegmentedControl>
     </Row>
     <Row label={m.settings_account()} help={m.settings_signed_in_as({ name: me.userName })}>
-      <Button type="button" data-variant="quiet" onclick={signOut}>{m.signout()}</Button>
+      <span class="value">{me.userName}</span>
     </Row>
   </section>
 
-  <section id="lecteurs">
+  <section id="lecteurs" hidden={active !== "lecteurs"}>
     <h2>{m.settings_players()}</h2>
     <Row label={m.settings_server()} help={m.token_paste_help()} stacked>
       <Copy value={serverAddress(origin)} />
@@ -241,7 +286,7 @@
             </span>
             <Button
               type="button"
-              data-variant="quiet"
+              data-variant="danger"
               onclick={() => save(() => api.tokens.delete(key.id), m.key_revoked())}>{m.key_revoke()}</Button
             >
           </li>
@@ -250,7 +295,7 @@
     {/if}
   </section>
 
-  <section id="ecoute">
+  <section id="ecoute" hidden={active !== "ecoute"}>
     <h2>{m.settings_add_listen()}</h2>
     <p class="intro">{m.settings_add_listen_help()}</p>
     <form class="listen" onsubmit={addListen} novalidate>
@@ -282,7 +327,7 @@
     </form>
   </section>
 
-  <section id="import">
+  <section id="import" hidden={active !== "import"}>
     <h2>{m.settings_import_export()}</h2>
     <Row label={m.import_choose()} help={m.import_intro()}>
       <label class="file">
@@ -299,7 +344,7 @@
   </section>
 
   {#if instance}
-    <section id="instance">
+    <section id="instance" hidden={active !== "instance"}>
       <h2>{m.settings_instance()}</h2>
       <Row label={m.signup_open()} help={m.signup_open_help()}>
         <Switch
@@ -312,20 +357,45 @@
       </Row>
     </section>
   {/if}
+  </div>
 </div>
 
 <style>
+  /* Phone: the list of sections, or one open section with a way back. Computer: both side by side. */
   .page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
-    max-width: 820px;
+    gap: var(--space-6);
     padding: var(--space-4) var(--page-x) 64px;
+  }
+  .page.open .menu,
+  .page:not(.open) .panel {
+    display: none;
   }
   @media (min-width: 1024px) {
     .page {
+      grid-template-columns: 260px minmax(0, 720px);
+      gap: 56px;
+      align-items: start;
       padding-top: var(--space-5);
     }
+    .page.open .menu,
+    .page:not(.open) .panel {
+      display: grid;
+    }
+    .menu {
+      position: sticky;
+      top: 84px;
+    }
+    .back,
+    .go {
+      display: none !important;
+    }
+  }
+  .menu {
+    display: grid;
+    align-content: start;
+    gap: 4px;
   }
   h1 {
     font-size: var(--text-page);
@@ -334,48 +404,104 @@
     letter-spacing: -0.02em;
   }
   .lead {
-    margin-top: 4px;
+    margin-bottom: var(--space-4);
     color: var(--muted);
     font-size: var(--text-m);
   }
-  nav {
-    display: flex;
-    gap: 8px;
-    margin: var(--space-4) calc(-1 * var(--page-x)) 0;
-    padding: 0 var(--page-x);
-    overflow-x: auto;
-    scrollbar-width: none;
+  nav ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav li:last-child {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
   }
   nav a,
-  .chip {
-    flex: none;
-    display: inline-flex;
+  .signout {
+    display: flex;
     align-items: center;
-    height: 30px;
-    padding: 0 14px;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 999px;
-    background: var(--chip);
-    color: var(--ink);
+    border-radius: var(--radius-m);
+    background: none;
+    color: var(--muted);
     font: inherit;
-    font-size: var(--text-s);
-    font-weight: 600;
+    font-size: var(--text-l);
+    font-weight: 500;
+    text-align: left;
+    transition:
+      background-color 120ms,
+      color 120ms;
+  }
+  nav a span:not(.go) {
+    flex: 1;
   }
   nav a:hover,
-  .chip:hover {
-    background: #2a2a2a;
+  .signout:hover {
+    background: var(--chip);
+    color: var(--ink);
   }
-  .chip.on {
-    background: var(--ink);
-    color: #000;
+  nav a[aria-current="page"] {
+    background: var(--chip);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .signout {
+    color: var(--danger);
+  }
+  .signout:hover {
+    color: var(--danger);
+  }
+  .go {
+    display: flex;
+    color: var(--faint);
+  }
+  /* On a phone the open section is not marked: the list is a plain list. */
+  @media (max-width: 1023px) {
+    nav a[aria-current="page"] {
+      background: none;
+      color: var(--muted);
+      font-weight: 500;
+    }
+  }
+  .panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    color: var(--muted);
+    font-size: var(--text-m);
+    font-weight: 600;
+  }
+  .back:hover {
+    color: var(--ink);
+  }
+  .value {
+    color: var(--muted);
+    font-size: var(--text-l);
   }
   section {
     display: grid;
-    scroll-margin-top: 76px;
+  }
+  section[hidden] {
+    display: none;
   }
   h2 {
-    padding-bottom: 6px;
-    border-bottom: 1px solid #1c1c1c;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
     font-size: var(--text-section);
     font-weight: 700;
     letter-spacing: -0.01em;

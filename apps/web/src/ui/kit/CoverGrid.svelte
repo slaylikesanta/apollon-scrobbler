@@ -52,7 +52,7 @@
     white-space: nowrap;
   }
   strong {
-    font-size: 14px;
+    font-size: var(--text-l);
     font-weight: 600;
   }
   strong span {
@@ -60,7 +60,7 @@
   }
   .sub,
   .detail {
-    font-size: 13px;
+    font-size: var(--text-m);
     color: var(--muted);
   }
   a.sub:hover {

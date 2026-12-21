@@ -132,13 +132,13 @@
   }
   .eyebrow {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-s);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
   .text strong {
-    font-size: clamp(26px, 5vw, 44px);
+    font-size: var(--text-display);
     font-weight: 800;
     line-height: 1.05;
     letter-spacing: -0.035em;
@@ -147,7 +147,7 @@
     color: var(--muted);
   }
   .since {
-    font-size: 13px;
+    font-size: var(--text-m);
   }
   .quiet {
     justify-self: start;

@@ -64,7 +64,7 @@
   }
   .rank {
     color: var(--faint);
-    font-size: 13px;
+    font-size: var(--text-m);
     text-align: right;
   }
   .art {
@@ -85,7 +85,7 @@
     font-weight: 600;
   }
   .sub {
-    font-size: 12px;
+    font-size: var(--text-s);
     color: var(--muted);
   }
   a.title:hover,
@@ -96,7 +96,7 @@
     color: var(--ink);
   }
   .detail {
-    font-size: 12px;
+    font-size: var(--text-s);
     color: var(--muted);
     white-space: nowrap;
   }

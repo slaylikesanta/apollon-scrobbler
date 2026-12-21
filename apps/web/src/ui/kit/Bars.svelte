@@ -86,7 +86,7 @@
   .labels span {
     overflow: hidden;
     color: var(--faint);
-    font-size: 11px;
+    font-size: var(--text-label);
     text-align: center;
     white-space: nowrap;
   }

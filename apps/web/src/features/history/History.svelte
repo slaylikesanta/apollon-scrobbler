@@ -106,7 +106,7 @@
       padding: 0 10px 0 54px;
       border-bottom: 1px solid #1c1c1c;
       color: var(--faint);
-      font-size: 10px;
+      font-size: var(--text-label);
       font-weight: 600;
       letter-spacing: 0.1em;
       text-transform: uppercase;

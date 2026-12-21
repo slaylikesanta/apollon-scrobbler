@@ -20,6 +20,7 @@
 
 <style>
   dl {
+    max-width: 720px;
     margin: 0;
     border-top: 1px solid var(--line);
   }
