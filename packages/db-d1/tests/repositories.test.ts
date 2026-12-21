@@ -564,6 +564,7 @@ describe("artist names", () => {
     await repos.artists.names(
       [["desporutti", "Despo Rutti"]],
       [["taylorswift", "midnights", "Midnights"]],
+      [["faussairebtb\u0000immullvad", "Faussaire BTB & Immullvad"]],
     );
     db.roundTrips = 0;
     const out = await repos.artists.names(
@@ -575,6 +576,10 @@ describe("artist names", () => {
         ["taylorswift", "midnights", "midnights"],
         ["taylorswift", "lover", "Lover"],
       ],
+      [["faussairebtb\u0000immullvad", "Immullvad & Faussaire BTB"]],
+    );
+    expect(out.credits).toEqual(
+      new Map([["faussairebtb\u0000immullvad", "Faussaire BTB & Immullvad"]]),
     );
     expect(out.artists).toEqual(
       new Map([

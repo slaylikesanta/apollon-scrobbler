@@ -18,7 +18,7 @@ import {
   withoutServiceLabel,
 } from "../artists/names.ts";
 import { albumKey, isEdition, withoutStoreSuffixes } from "../albums/names.ts";
-import { splitArtistCredit } from "../artists/credits.ts";
+import { creditKey, splitArtistCredit } from "../artists/credits.ts";
 import { LISTEN_LIMITS } from "./limits.ts";
 import { toApiListen, toNewListen } from "./mapping.ts";
 import { validateSubmission } from "./validate.ts";
@@ -154,14 +154,26 @@ export class ListenService {
       if (!entries.has(a.id)) entries.set(a.id, [a.key[0], a.key[1], m.release_name!]);
     }
 
-    const stored = await this.artists.names([...byKey], [...entries.values()]);
+    // A joint credit in another order than the library's ("B & A" for "A & B") joins the stored order. The key
+    // comes from spelling keys, so it does not depend on how each part is spelled.
+    const orders = new Map<string, string>();
+    for (const n of names) {
+      const key = creditKey(n);
+      if (key && !orders.has(key)) orders.set(key, n);
+    }
+
+    const stored = await this.artists.names([...byKey], [...entries.values()], [...orders]);
     const spelled = (n: string) => stored.artists.get(artistKey(n)) ?? byKey.get(artistKey(n)) ?? n;
     const respelled = new Map<string, string>();
     for (const n of names) {
       const list = parts.get(n)!;
       let name = n;
       if (list.length > 1) {
-        for (const p of list) if (spelled(p) !== p) name = name.replace(p, spelled(p));
+        const key = creditKey(n)!;
+        const kept = stored.credits.get(key) ?? orders.get(key)!;
+        name = kept === n ? n : kept;
+        for (const p of splitArtistCredit(name))
+          if (spelled(p) !== p) name = name.replace(p, spelled(p));
       } else name = spelled(n);
       respelled.set(n, name);
     }

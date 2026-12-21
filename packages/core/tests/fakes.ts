@@ -13,6 +13,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
   const settings = new Map<string, string>();
   const aliases = new Map<string, string>();
   const spellings = new Map<string, string>();
+  const creditOrders = new Map<string, string>();
   const albumNames = new Map<string, string>();
   /** Bumped by every listen change, like users.data_version. */
   const version = { n: 0 };
@@ -276,7 +277,8 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           )
             l.releaseName = to;
       },
-      async names(artists, albums) {
+      async names(artists, albums, credits = []) {
+        for (const [k, c] of credits) if (!creditOrders.has(k)) creditOrders.set(k, c);
         for (const [k, a] of artists) if (!spellings.has(k)) spellings.set(k, a);
         for (const [a, k, name] of albums)
           if (!albumNames.has(`${a}\u0000${k}`)) albumNames.set(`${a}\u0000${k}`, name);
@@ -285,6 +287,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           albums: new Map(
             albums.map(([a, k]) => [`${a}\u0000${k}`, albumNames.get(`${a}\u0000${k}`)!]),
           ),
+          credits: new Map(credits.map(([k]) => [k, creditOrders.get(k)!])),
         };
       },
       async albumsStartingWith(userId, name) {

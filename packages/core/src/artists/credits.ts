@@ -1,3 +1,5 @@
+import { artistKey } from "./names.ts";
+
 /**
  * Splits an artist credit into the artists it names, so a joint listen counts for each of them:
  * "Peso Pluma & Estevan Plazola" → ["Peso Pluma", "Estevan Plazola"], "Jennie feat. Doechii" → both.
@@ -106,4 +108,14 @@ export function creditPairs(credits: Iterable<string>): [string, string, number]
     if (artists.length > 1) artists.forEach((a, i) => pairs.push([credit, a, i]));
   }
   return pairs;
+}
+
+/**
+ * The same artists in any order share a key: "Faussaire BTB & Immullvad" and "Immullvad & Faussaire BTB" are one
+ * credit, which the library keeps in the order it first (or most) saw. Undefined for a single-artist credit.
+ */
+export function creditKey(credit: string): string | undefined {
+  const parts = splitArtistCredit(credit);
+  if (parts.length < 2) return undefined;
+  return [...new Set(parts.map(artistKey))].sort().join("\u0000");
 }

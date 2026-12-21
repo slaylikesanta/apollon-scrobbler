@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { creditPairs, splitArtistCredit } from "../src/artists/credits.ts";
+import { creditKey, creditPairs, splitArtistCredit } from "../src/artists/credits.ts";
 
 describe("splitArtistCredit", () => {
   test.each([
@@ -52,5 +52,14 @@ describe("creditPairs", () => {
       [joint, "Peso Pluma", 0],
       [joint, "Natanael Cano", 1],
     ]);
+  });
+});
+
+describe("creditKey", () => {
+  test("the same artists in any order share a key; a single artist has none", () => {
+    expect(creditKey("Faussaire BTB & Immullvad")).toBe(creditKey("Immullvad, Faussaire BTB"));
+    expect(creditKey("WeRenoi feat. Dystinct")).toBe(creditKey("Dystinct & Werenoi"));
+    expect(creditKey("Simon & Garfunkel")).toBeUndefined();
+    expect(creditKey("Immullvad")).toBeUndefined();
   });
 });
