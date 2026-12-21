@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "scrobbler-web",
-  "main": "src/server.ts",
+  // No "main": the SvelteKit Cloudflare adapter sets the Worker entry and serves the built assets.
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },

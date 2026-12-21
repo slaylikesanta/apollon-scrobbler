@@ -1,14 +1,26 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "$app/tsconfig",
   "compilerOptions": {
-    // Bundled by Vite: bundler resolution (Panda's generated code uses extensionless imports).
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
     "module": "preserve",
     "moduleResolution": "bundler",
-    "lib": ["es2023", "dom", "dom.iterable"],
-    "jsx": "react-jsx",
-    "types": ["node", "vite-plus/client"],
-    // Panda's generated code (styled-system/, git-ignored) lives next to src.
-    "paths": { "styled-system/*": ["./styled-system/*"] }
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node", "vite-plus/client", "$app/types"]
   },
-  "include": ["src", "tests", "panda.config.ts", "vite.config.ts"]
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper"
+    }
+  ]
 }

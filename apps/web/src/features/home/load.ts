@@ -1,37 +1,36 @@
-import { api } from "../../api/index.ts";
-import { utcOffset } from "../../lib/timezone.ts";
-import { DEFAULT_PERIOD, type Period } from "../explorer/index.ts";
-import { loadFavourites } from "../favourites/index.ts";
+import type { Api } from "../../api/index.ts";
+import { DEFAULT_PERIOD, type Period } from "../explorer/model.ts";
+import { loadFavourites } from "../favourites/data.ts";
 
 /**
- * The home of a profile, in parallel: what is playing and the last listens, the figures and tops of one period,
- * and the streak (with the last 28 days, which can straddle two months).
+ * The home, in parallel: now playing and the last listens, one period's figures and tops, the streak.
+ * Each is one indexed API request; the stats are cached by the API.
  */
-export async function loadHome(userName: string, period: Period = DEFAULT_PERIOD) {
-  const offset = utcOffset();
-  const [summary, listens, nowPlaying, favourites, artists, tracks, streaks, lastMonth, thisMonth] =
+export async function loadHome(api: Api, owner: string, period: Period, utcOffset: number) {
+  const [summary, listens, nowPlaying, favourites, artists, albums, tracks, streaks] =
     await Promise.all([
-      api.stats.summary(userName, { range: period, utcOffset: offset }),
-      api.listens.list(userName, { limit: 10 }),
-      api.listens.nowPlaying(userName),
-      loadFavourites(userName),
-      api.stats.top(userName, "artists", { range: period, limit: 6 }),
-      api.stats.top(userName, "recordings", { range: period, limit: 10 }),
-      api.stats.streaks(userName, { utcOffset: offset }),
-      api.stats.activity(userName, { range: "month", granularity: "day", utcOffset: offset }),
-      api.stats.activity(userName, { range: "this_month", granularity: "day", utcOffset: offset }),
+      api.stats.summary(owner, { range: period, utcOffset }),
+      api.listens.list(owner, { limit: 12 }),
+      api.listens.nowPlaying(owner),
+      loadFavourites(api, owner),
+      api.stats.top(owner, "artists", { range: period, limit: 5 }),
+      api.stats.top(owner, "releases", { range: period, limit: 6 }),
+      api.stats.top(owner, "recordings", { range: period, limit: 10 }),
+      api.stats.streaks(owner, { utcOffset }),
     ]);
   return {
     period,
     summary,
-    listens,
+    listens: listens.listens,
     nowPlaying: nowPlaying.nowPlaying,
-    favourites,
-    artists,
-    tracks,
+    loved: favourites.loved,
+    obsession: favourites.obsession,
+    artists: artists.items,
+    albums: albums.items,
+    tracks: tracks.items,
     streaks,
-    days: [...(lastMonth.days ?? []), ...(thisMonth.days ?? [])].slice(-28),
   };
 }
 
 export type HomeData = Awaited<ReturnType<typeof loadHome>>;
+export { DEFAULT_PERIOD };

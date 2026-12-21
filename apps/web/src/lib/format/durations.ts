@@ -17,3 +17,7 @@ export function formatDuration(seconds: number): string {
 
 export const formatDays = (n: number) =>
   n > 1 ? m.unit_days({ count: formatCount(n) }) : m.unit_day({ count: n });
+
+/** "1 écoute", "2 799 écoutes". */
+export const formatPlays = (n: number) =>
+  (n === 1 ? m.plays_one : m.plays)({ count: formatCount(n) });

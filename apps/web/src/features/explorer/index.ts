@@ -1,4 +1,4 @@
-export { Explorer } from "./Explorer.tsx";
+export { default as Explorer } from "./Explorer.svelte";
 export { type ExplorerData, loadExplorer } from "./load.ts";
 export {
   DEFAULT_PERIOD,

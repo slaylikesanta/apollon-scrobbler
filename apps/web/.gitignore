@@ -1,6 +1,5 @@
-styled-system
 .wrangler
-.tanstack
+.svelte-kit
 .output
 .dev.vars
 .env.cloudflare

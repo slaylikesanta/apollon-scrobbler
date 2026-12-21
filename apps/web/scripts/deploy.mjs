@@ -15,8 +15,9 @@ const envFile = `${root}.env.cloudflare`;
 if (existsSync(envFile)) {
   for (const line of readFileSync(envFile, "utf8").split("\n")) {
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
-    if (m && !line.trimStart().startsWith("#") && process.env[m[1]] === undefined)
-      process.env[m[1]] = m[2];
+    const [, key, value = ""] = m ?? [];
+    if (key && !line.trimStart().startsWith("#") && process.env[key] === undefined)
+      process.env[key] = value;
   }
 }
 

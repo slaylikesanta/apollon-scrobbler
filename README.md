@@ -14,7 +14,7 @@
     ListenBrainz-compatible, with listening stats and a yearly "Wrapped"-style review.
     <br />
     <br />
-    <a href="https://apollon.dereje.cc/u/dereje"><strong>See a live instance »</strong></a>
+    <a href="https://apollon.dereje.cc/"><strong>See a live instance »</strong></a>
     <br />
     <br />
     <a href="#getting-started">Deploy your own</a>
@@ -65,7 +65,7 @@
 
 ## About The Project
 
-[![Apollon profile overview in the dark theme: scrobbles, recent listens, current streak, laurels and listening reports][product-screenshot]](https://apollon.dereje.cc/u/dereje)
+[![Apollon profile overview in the dark theme: scrobbles, recent listens, current streak, laurels and listening reports][product-screenshot]](https://apollon.dereje.cc/)
 
 **Apollon is a self-hosted, ListenBrainz-compatible music scrobbler you deploy on your own Cloudflare account.**
 Track every song you play, browse your listening history, and get detailed listening stats and a yearly
@@ -93,27 +93,27 @@ Why another scrobbler?
 - **Accounts and API tokens** with Better Auth (username + password, per-app API keys that you can revoke), and an OAuth 2.1 authorization server for MCP clients.
 - **Single-user by default**: sign-up closes once the first account exists, and the owner can reopen it from the settings.
 - **Private profiles**: hide your listens and stats from everyone but yourself.
-- **English and French**, light and dark themes.
+- **English and French**.
 - **Rate limiting** on the API and auth endpoints.
 
 ### Screenshots
 
-Browse a real profile on the [live instance](https://apollon.dereje.cc/u/dereje). These are the public pages a visitor sees.
+Browse a real profile on the [live instance](https://apollon.dereje.cc/). These are the public pages a visitor sees.
 
-| Listening reports                                                                                                                                      | Laurels                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Listening reports                                                                                                                                         | Laurels                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | ![Monthly listening report: scrobbles compared with the previous month, listens per day, top artists, albums and tracks](docs/screenshots/v2/reports.png) | ![Laurels page: earned badges such as First note, Centurion, Marathon and A full week](docs/screenshots/v2/laurels.png) |
 
-| Artist page                                                                                                      | Album page                                                                                                     |
-| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Artist page                                                                                                         | Album page                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | ![Artist page with scrobbles, first and last listen, top tracks and plays by month](docs/screenshots/v2/artist.png) | ![Album page with cover, first and last listen and the tracklist with play counts](docs/screenshots/v2/album.png) |
 
-| Library                                                                                                   | Year in review                                                                                                                     |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Library                                                                                                      | Year in review                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Library: every scrobble by day, search, go to a date and listens per day](docs/screenshots/v2/library.png) | ![Year in review: artist of the year, totals, longest streak, top artists, tracks and albums](docs/screenshots/v2/year-in-review.png) |
 
-| Light theme                                                                | On a phone                                                                                                  |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Light theme                                                                   | On a phone                                                                                                     |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | ![Profile overview in the light theme](docs/screenshots/v2/profile-light.png) | ![Profile, monthly report and artist page on a phone, with the bottom tab bar](docs/screenshots/v2/mobile.png) |
 
 ### Built With
@@ -122,10 +122,7 @@ Browse a real profile on the [live instance](https://apollon.dereje.cc/u/dereje)
 - [![Turso][Turso]][Turso-url]
 - [![Hono][Hono]][Hono-url]
 - [![Better Auth][BetterAuth]][BetterAuth-url]
-- [![TanStack Start][TanStack]][TanStack-url]
-- [![React][React]][React-url]
-- [![Panda CSS][Panda]][Panda-url]
-- [![Zag.js][Zag]][Zag-url]
+- [![SvelteKit][SvelteKit]][SvelteKit-url]
 - [![Vite+][Vite]][Vite-url]
 - [![TypeScript][TypeScript]][TypeScript-url]
 
@@ -352,7 +349,7 @@ your instance for every endpoint, parameter and response field.
 ```
 apps/
   api/        Hono Worker: /1 (ListenBrainz), /v1 (native API + OpenAPI), /api/auth (Better Auth)
-  web/        TanStack Start front (Panda CSS, Zag.js) on its own Worker, relays API paths via a service binding
+  web/        SvelteKit front (ui-sdk, plain CSS) on its own Worker, relays API paths via a service binding
   mcp/        Remote MCP server (Streamable HTTP) on its own Worker, calls /v1 with the caller's token
 packages/
   types/      Wire and domain types
@@ -418,7 +415,7 @@ Open an [issue](https://github.com/gerejedetu/apollon-scrobbler/issues) for ques
 
 Project link: [github.com/gerejedetu/apollon-scrobbler](https://github.com/gerejedetu/apollon-scrobbler)
 
-Live instance: [apollon.dereje.cc](https://apollon.dereje.cc/u/dereje)
+Live instance: [apollon.dereje.cc](https://apollon.dereje.cc/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -444,14 +441,8 @@ Live instance: [apollon.dereje.cc](https://apollon.dereje.cc/u/dereje)
 [Hono-url]: https://hono.dev/
 [BetterAuth]: https://img.shields.io/badge/Better_Auth-000000?style=for-the-badge&logo=betterauth&logoColor=white
 [BetterAuth-url]: https://www.better-auth.com/
-[TanStack]: https://img.shields.io/badge/TanStack_Start-FF4154?style=for-the-badge&logo=reactquery&logoColor=white
-[TanStack-url]: https://tanstack.com/start
-[React]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
-[React-url]: https://react.dev/
-[Panda]: https://img.shields.io/badge/Panda_CSS-F6E458?style=for-the-badge&logo=pandacss&logoColor=black
-[Panda-url]: https://panda-css.com/
-[Zag]: https://img.shields.io/badge/Zag.js-2CC5D2?style=for-the-badge
-[Zag-url]: https://zagjs.com/
+[SvelteKit]: https://img.shields.io/badge/SvelteKit-FF3E00?style=for-the-badge&logo=svelte&logoColor=white
+[SvelteKit-url]: https://svelte.dev/docs/kit
 [Vite]: https://img.shields.io/badge/Vite%2B-646CFF?style=for-the-badge&logo=vite&logoColor=white
 [Vite-url]: https://viteplus.dev/
 [TypeScript]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white

@@ -1,0 +1,146 @@
+<!--
+  A numbered table (top tracks, an album's tracks): tiny uppercase column heads, a small square cover,
+  the title over its artist, a middle column (album) on wide screens, the figure at the end.
+-->
+<script lang="ts">
+  import { Cover } from "../cover/index.ts";
+  import type { Item } from "./items.ts";
+
+  interface Props {
+    items: Item[];
+    title: string;
+    /** Head of the middle column; no middle column without it. */
+    extra?: string;
+    value: string;
+    /** No covers (an album's own tracks). */
+    bare?: boolean;
+  }
+  let { items, title, extra, value, bare = false }: Props = $props();
+</script>
+
+<table class={{ bare, wide: Boolean(extra) }}>
+  <thead>
+    <tr>
+      <th class="n">#</th>
+      <th>{title}</th>
+      {#if extra}<th class="extra">{extra}</th>{/if}
+      <th class="value">{value}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {#each items as item, i (item.title + (item.subtitle ?? "") + i)}
+      <tr>
+        <td class="n num">{i + 1}</td>
+        <td>
+          <span class="main">
+            {#if !bare}<span class="art"><Cover small lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} /></span>{/if}
+            <span class="text">
+              {#if item.href}<a class="title" href={item.href}>{item.title}</a>{:else}<span class="title">{item.title}</span>{/if}
+              {#if item.subtitle}
+                {#if item.subtitleHref}<a class="sub" href={item.subtitleHref}>{item.subtitle}</a>
+                {:else}<span class="sub">{item.subtitle}</span>{/if}
+              {/if}
+            </span>
+          </span>
+        </td>
+        {#if extra}
+          <td class="extra">
+            {#if item.extraHref}<a class="sub" href={item.extraHref}>{item.extra}</a>{:else}<span class="sub">{item.extra ?? ""}</span>{/if}
+          </td>
+        {/if}
+        <td class="value num">{item.detail ?? ""}</td>
+      </tr>
+    {/each}
+  </tbody>
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--text-m);
+  }
+  th {
+    height: 32px;
+    padding: 0 10px;
+    border-bottom: 1px solid #1c1c1c;
+    color: var(--faint);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  td {
+    height: 48px;
+    padding: 0 10px;
+    vertical-align: middle;
+  }
+  tbody tr:hover td {
+    background: #121212;
+  }
+  tbody tr:hover td:first-child {
+    border-radius: var(--radius-m) 0 0 var(--radius-m);
+  }
+  tbody tr:hover td:last-child {
+    border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  }
+  .n {
+    width: 40px;
+    color: var(--faint);
+    text-align: right;
+  }
+  .value {
+    width: 110px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .extra {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .extra {
+      display: table-cell;
+      width: 32%;
+    }
+    .extra .sub {
+      color: #e0e0e0;
+      font-size: var(--text-m);
+    }
+  }
+  .main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .art {
+    width: 32px;
+    flex: none;
+  }
+  .text {
+    display: grid;
+    min-width: 0;
+  }
+  .title,
+  .sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .title {
+    font-size: var(--text-m);
+    font-weight: 600;
+  }
+  .sub {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-s);
+  }
+  a.title:hover,
+  a.sub:hover {
+    text-decoration: underline;
+  }
+</style>

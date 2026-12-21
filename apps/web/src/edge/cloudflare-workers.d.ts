@@ -1,3 +1,3 @@
 declare module "cloudflare:workers" {
-  export const env: unknown;
+  export const env: Record<string, unknown>;
 }

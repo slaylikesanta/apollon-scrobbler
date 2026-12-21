@@ -1,0 +1,300 @@
+/* ui-sdk's own layer first, so every rule below wins over it. */
+@import "@ui-sdk/core/layer.css";
+/* Inter Tight, served from this Worker (no third-party font request). */
+@import "@fontsource-variable/inter-tight";
+
+/*
+ * Apollon: flat black, bold tight sans-serif, square covers and round artist photos doing the visual work.
+ * One accent (cyan), used sparingly: active tab, bars, progress. No gradients, no glow.
+ * Colours and spacing are custom properties; components style themselves in their own <style> blocks.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #0b0b0c;
+  --raised: #1a1a1c;
+  --hover: #242427;
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 16%);
+  /* Three text levels: white, grey, dim grey. */
+  --ink: #fff;
+  --muted: #a0a0a0;
+  --faint: #6b6b6b;
+  --accent: #33ffee;
+  --accent-ink: #000;
+  --accent-soft: rgb(51 255 238 / 12%);
+  --up: #33ffee;
+  --down: #ff6b6b;
+
+  --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type scale: labels 10/11, body 12/13/14, section 20, page 28, hero 48+. */
+  --text-label: 11px;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 14px;
+  --text-section: 20px;
+  --text-page: 28px;
+  --radius-s: 2px;
+  --radius-m: 6px;
+  --radius-l: 8px;
+  --chip: #1f1f1f;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --page-x: 16px;
+  --sidebar: 232px;
+  --tabbar: 60px;
+  --content-max: 1480px;
+}
+
+/* Tiny uppercase letter-spaced labels: overlines, metadata badges. */
+.overline {
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: var(--radius-s);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-x: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --page-x: 40px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-l);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ui-sdk parts used across the app. */
+[data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #000;
+  font-weight: 600;
+  font-size: var(--text-m);
+  white-space: nowrap;
+}
+[data-slot="button"][data-variant="quiet"] {
+  background: var(--chip);
+  color: var(--ink);
+}
+[data-slot="button"][data-variant="quiet"]:hover {
+  background: var(--hover);
+}
+[data-slot="button"][data-variant="danger"] {
+  background: transparent;
+  color: var(--down);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+[data-slot="button"][data-pending],
+[data-slot="button"][data-disabled] {
+  opacity: 0.55;
+}
+
+[data-slot="input"] {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--raised);
+  outline: none;
+}
+[data-slot="input"]:focus {
+  border-color: var(--ink);
+}
+[data-slot="input"]::placeholder {
+  color: var(--faint);
+}
+
+[data-slot="field"] {
+  display: grid;
+  gap: 6px;
+}
+[data-slot="field-label"] {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+[data-slot="field-description"] {
+  font-size: 13px;
+  color: var(--faint);
+}
+[data-slot="field-error"] {
+  font-size: 13px;
+  color: var(--down);
+}
+
+[data-slot="menu-content"] {
+  min-width: 220px;
+  padding: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: #232326;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
+  color: var(--ink);
+}
+[data-slot="menu-item"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px var(--space-3);
+  border-radius: var(--radius-s);
+  font-size: 14px;
+  cursor: default;
+  outline: none;
+}
+[data-slot="menu-item"][data-highlighted] {
+  background: var(--hover);
+}
+[data-slot="menu-item"][data-name="danger"] {
+  color: var(--down);
+}
+
+[data-slot="switch"] {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hover);
+  transition: background 150ms;
+}
+[data-slot="switch"][data-checked] {
+  background: var(--accent);
+}
+[data-slot="switch-thumb"] {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 150ms;
+}
+[data-slot="switch-thumb"][data-checked] {
+  translate: 18px 0;
+}
+
+[data-slot="toast-region"] {
+  position: fixed;
+  z-index: 50;
+  bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  gap: var(--space-2);
+  width: min(92vw, 380px);
+}
+@media (min-width: 1024px) {
+  [data-slot="toast-region"] {
+    bottom: 24px;
+  }
+}
+[data-slot="toast"] {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--ink);
+  color: #000;
+  font-weight: 500;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 40%);
+}
+[data-slot="toast"][data-type="error"] {
+  background: var(--down);
+}

@@ -1,12 +1,20 @@
-import { type AlbumPage, api, type ArtistPage } from "../../api/index.ts";
-import { orEmpty } from "../library/index.ts";
+import type { AlbumPage, Api, ArtistPage, TrackPage } from "../../api/index.ts";
+import { orEmpty } from "../../api/or-empty.ts";
 import { DEFAULT_PERIOD, type ExplorerSearch } from "./model.ts";
 
-/** Everything one explorer view shows, in parallel: the artists of the period, then the selected artist and album. */
-export async function loadExplorer(userName: string, search: ExplorerSearch) {
+/**
+ * Everything one explorer view shows, in parallel: the artists of the period, then the chosen artist, album
+ * and track. An artist, album or track with no listen in the period is empty, not an error.
+ */
+export async function loadExplorer(
+  api: Api,
+  userName: string,
+  search: ExplorerSearch,
+  utcOffset: number,
+) {
   const range = search.periode ?? DEFAULT_PERIOD;
-  const { artiste, album } = search;
-  const [artists, artist, albumPage] = await Promise.all([
+  const { artiste, album, titre } = search;
+  const [artists, artist, albumPage, track] = await Promise.all([
     api.stats.top(userName, "artists", { range, limit: 50 }),
     artiste
       ? orEmpty<ArtistPage | null>(
@@ -20,8 +28,17 @@ export async function loadExplorer(userName: string, search: ExplorerSearch) {
           () => null,
         )
       : null,
+    artiste && titre
+      ? orEmpty<TrackPage | null>(
+          api.library.track(userName, artiste, titre, {
+            range: "all_time",
+            utcOffset,
+          }),
+          () => null,
+        )
+      : null,
   ]);
-  return { range, artists, artist, album: albumPage };
+  return { range, search, artists, artist, album: albumPage, track };
 }
 
 export type ExplorerData = Awaited<ReturnType<typeof loadExplorer>>;
