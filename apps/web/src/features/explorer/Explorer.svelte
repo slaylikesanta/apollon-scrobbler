@@ -65,8 +65,10 @@
 {#if depth === 0}
   <div class="page pad">
     <header class="plain">
-      <span class="overline">{rangeLabel(periode)}</span>
-      <h1>{m.explore_title()}</h1>
+      <div>
+        <span class="overline">{rangeLabel(periode)}</span>
+        <h1>{m.explore_title()}</h1>
+      </div>
       {@render picker()}
     </header>
     {#if artists.length > 0}
@@ -100,13 +102,12 @@
             {formatPlays(a.listenCount)} · {rangeLabel(periode)} · {m.tracks_count({ count: formatCount(a.trackCount) })}
             {#if a.firstListenedAt}· {m.explore_since({ date: formatDate(a.firstListenedAt) })}{/if}
           </p>
-          {@render picker()}
         </div>
       </header>
 
       <div class="pad stack">
         {#if a.topTracks.length > 0}
-          <Section title={m.top_tracks()}>
+          <Section title={m.top_tracks()} aside={picker}>
             <TrackTable
               title={m.col_title()}
               extra={m.col_album()}
@@ -122,8 +123,11 @@
             />
           </Section>
         {/if}
-        {#each albumGroups(a.albums) as group (group.kind)}
-          <Section title={group.kind === "albums" ? m.artist_albums() : m.artist_singles()}>
+        {#each albumGroups(a.albums) as group, i (group.kind)}
+          <Section
+            title={group.kind === "albums" ? m.artist_albums() : m.artist_singles()}
+            aside={i === 0 && a.topTracks.length === 0 ? picker : undefined}
+          >
             <CoverGrid
               items={group.items.map((al) => ({
                 title: al.album,
@@ -148,7 +152,7 @@
     {@const al = data.album}
     <div class="page pad tinted">
       <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} /></span>
-      {@render backLink(artist)}
+      <div class="topline">{@render backLink(artist)}{@render picker()}</div>
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
@@ -158,7 +162,6 @@
             <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
           </a>
           <p class="meta num">{formatPlays(al.listenCount)} · {rangeLabel(periode)}</p>
-          {@render picker()}
         </div>
       </header>
       <TrackTable
@@ -240,9 +243,22 @@
     padding-top: 0;
   }
   .plain {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .plain > div {
     display: grid;
     justify-items: start;
     gap: var(--space-2);
+    min-width: 0;
+  }
+  .topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
   }
   h1 {
     font-size: var(--text-display);
