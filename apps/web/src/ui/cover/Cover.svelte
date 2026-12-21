@@ -24,29 +24,32 @@
     ...artworkSources(mbid, lookup, small ? 250 : 500, youtube),
     ...(fallback ? artworkSources(null, fallback, small ? 250 : 500) : []),
   ]);
+  // A string, so a reload that yields the same sources (clicking the current page again) changes nothing.
+  const key = $derived(sources.join("|"));
   let index = $state(0);
   let retried = $state(false);
-  let loaded = $state(false);
+  /** The source that finished loading: the image shows only while it is still the one asked for. */
+  let loadedSrc = $state<string | null>(null);
 
   $effect(() => {
-    void sources.join("|");
+    void key;
     index = 0;
     retried = false;
-    loaded = false;
   });
 
   const src = $derived(sources[index]);
+  const loaded = $derived(src !== undefined && loadedSrc === src);
   let img: HTMLImageElement | undefined = $state();
 
   // An image that loaded (or failed) before hydration fired its event before anyone listened.
   $effect(() => {
+    void src;
     if (!img?.complete) return;
-    if (img.naturalWidth > 0) loaded = true;
+    if (img.naturalWidth > 0) loadedSrc = img.getAttribute("src");
     else failed();
   });
 
   function failed() {
-    loaded = false;
     if (index < sources.length - 1) index += 1;
     else if (!retried) {
       retried = true;
@@ -77,7 +80,7 @@
       loading="lazy"
       decoding="async"
       class={{ loaded }}
-      onload={() => (loaded = true)}
+      onload={(event) => (loadedSrc = event.currentTarget.getAttribute("src"))}
       onerror={failed}
     />
   {/if}
