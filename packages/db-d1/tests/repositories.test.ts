@@ -383,6 +383,31 @@ describe("joint credits", () => {
     expect(found.albums.map((a) => a.artistName)).not.toContain(JOINT);
   });
 
+  test("a track heard under its artist and under a joint credit is one track (Gárgolas)", async () => {
+    await repos.listens.insertMany(
+      userId,
+      [
+        listen(10, { artistName: "Yng Lvcas", trackName: "Gárgolas", releaseName: "Gárgolas" }),
+        listen(11, { artistName: "Yng Lvcas", trackName: "Gárgolas", releaseName: "Gárgolas" }),
+        listen(12, {
+          artistName: "Yng Lvcas & FUFU",
+          trackName: "Gárgolas",
+          releaseName: "Gárgolas",
+        }),
+      ],
+      T0,
+    );
+    const top = (entity: "recordings" | "releases") =>
+      repos.stats.top({ userId, entity, window: all, limit: 10, offset: 0 });
+    const tracks = (await top("recordings")).rows.filter((r) => r.trackName === "Gárgolas");
+    expect(tracks.map((r) => [r.artistName, r.listenCount])).toEqual([["Yng Lvcas & FUFU", 3]]);
+    const albums = (await top("releases")).rows.filter((r) => r.releaseName === "Gárgolas");
+    expect(albums.map((r) => [r.artistName, r.listenCount])).toEqual([["Yng Lvcas", 3]]);
+    const found = await repos.search.search(userId, "Gárgolas", 10);
+    expect(found.tracks).toHaveLength(1);
+    expect(found.albums.map((a) => [a.artistName, a.listenCount])).toEqual([["Yng Lvcas", 3]]);
+  });
+
   test("tracks keep the credit as written", async () => {
     const { rows } = await repos.stats.top({
       userId,

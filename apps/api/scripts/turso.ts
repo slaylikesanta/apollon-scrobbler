@@ -156,7 +156,7 @@ async function backfillCredits(rebuild: boolean) {
     [
       ...(rebuild ? ["DELETE FROM artist_credits"] : []),
       {
-        sql: "INSERT OR IGNORE INTO artist_credits (credit, artist) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)",
+        sql: "INSERT OR IGNORE INTO artist_credits (credit, artist, pos) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?)",
         args: [JSON.stringify(pairs)],
       },
       "UPDATE users SET data_version = data_version + 1",
