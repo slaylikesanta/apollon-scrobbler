@@ -86,13 +86,15 @@ export function canonicalArtist(
 
 /**
  * Spelling-insensitive key of an artist name: "Despo' Rutti", "Despo Rutti", "despo rutti" and "DESPO’RUTTI"
- * share one. Case, width (NFKC), apostrophes and quotes, backticks, periods, hyphens and dashes, underscores
- * and spaces are ignored; everything else counts ("AC/DC", "Florence + The Machine", accents, other scripts).
+ * share one, and so do "Beyoncé" and "Beyonce". Case, width (NFKC), accents on Latin letters, apostrophes and
+ * quotes, backticks, periods, hyphens and dashes, underscores and spaces are ignored; everything else counts
+ * ("AC/DC", "Florence + The Machine", marks in other scripts: "が" is not "か").
  */
 const SPELLING = /[\s'’‘ʼ`´".\-‐‑‒–—_]+/gu;
+const LATIN_ACCENT = /(\p{Script=Latin})\p{M}+/gu;
 
 export function artistKey(name: string): string {
-  const folded = name.normalize("NFKC").toLowerCase();
+  const folded = name.normalize("NFD").replace(LATIN_ACCENT, "$1").normalize("NFKC").toLowerCase();
   return folded.replace(SPELLING, "") || folded.trim();
 }
 

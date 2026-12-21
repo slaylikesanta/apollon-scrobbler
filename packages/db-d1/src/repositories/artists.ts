@@ -52,6 +52,18 @@ export function d1Artists(db: D1Like): ArtistRepository {
         db.prepare("UPDATE users SET data_version = data_version + 1 WHERE id = ?1").bind(userId),
       ]);
     },
+    async albumHasTrack(userId, artist, album, track) {
+      // Seeks (user_id, artist_name, ...) for the artist and each of its joint credits.
+      const row = await db
+        .prepare(
+          `SELECT 1 FROM listens WHERE user_id = ?1
+             AND artist_name IN (SELECT ?2 UNION SELECT credit FROM artist_credits WHERE artist = ?2)
+             AND release_name = ?3 AND track_name = ?4 LIMIT 1`,
+        )
+        .bind(userId, artist, album, track)
+        .first();
+      return row !== null;
+    },
     async names(artists, albums, credits = []) {
       if (artists.length === 0 && albums.length === 0 && credits.length === 0)
         return { artists: new Map(), albums: new Map(), credits: new Map() };

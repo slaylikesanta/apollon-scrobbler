@@ -233,6 +233,8 @@ export interface ArtistRepository {
     albums: Map<string, string>;
     credits: Map<string, string>;
   }>;
+  /** Whether the user has a listen of `track` on `album` by `artist` (its own credit or a joint credit naming it). */
+  albumHasTrack(userId: UserId, artist: string, album: string, track: string): Promise<boolean>;
   /** (artist, album) pairs of the user's listens, other artists than `name`, whose album title starts with `name`. At most 20. */
   albumsStartingWith(userId: UserId, name: string): Promise<{ artist: string; album: string }[]>;
 }

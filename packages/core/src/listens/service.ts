@@ -185,7 +185,16 @@ export class ListenService {
       if (m.release_name) {
         const a = albumOf(m);
         let album = stored.albums.get(a.id) ?? m.release_name;
-        if (isEdition(m.release_name) && !isEdition(album) && !upgraded.has(a.id)) {
+        // An edition replaces the plain album. Another edition replaces the stored one only when it brings a
+        // track the stored one does not have (it is the fuller, usually newer, edition: "The Til Dawn Edition"
+        // after "3am Edition"); once moved, every track is under it, so two editions never take turns.
+        const upgrade =
+          isEdition(m.release_name) &&
+          m.release_name !== album &&
+          !upgraded.has(a.id) &&
+          (!isEdition(album) ||
+            !(await this.artists.albumHasTrack(user.id, spelled(a.artist), album, m.track_name)));
+        if (upgrade) {
           await this.artists.renameAlbum(user.id, a.key, spelled(a.artist), album, m.release_name);
           stored.albums.set(a.id, m.release_name);
           upgraded.add(a.id);

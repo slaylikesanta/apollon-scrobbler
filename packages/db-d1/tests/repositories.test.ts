@@ -596,6 +596,26 @@ describe("artist names", () => {
     expect(db.roundTrips).toBe(1);
   });
 
+  test("albumHasTrack looks at the artist's credit and its joint credits", async () => {
+    await repos.listens.insertMany(
+      userId,
+      [
+        listen(700, {
+          artistName: "Taylor Swift & Ice Spice",
+          trackName: "Karma",
+          releaseName: "Midnights",
+        }),
+      ],
+      T0,
+    );
+    expect(await repos.artists.albumHasTrack(userId, "Taylor Swift", "Midnights", "Karma")).toBe(
+      true,
+    );
+    expect(
+      await repos.artists.albumHasTrack(userId, "Taylor Swift", "Midnights", "Lavender Haze"),
+    ).toBe(false);
+  });
+
   test("renameAlbum moves the artist's listens, its joint credits' and the key to the fuller edition", async () => {
     await repos.listens.insertMany(
       userId,
