@@ -551,7 +551,8 @@ export class InsightsService {
     });
     const window = yearWindow(year);
     const before = yearWindow(year - 1);
-    return this.cached(user, "wrapped", [year, offset], async () => {
+    // "by-time": tops ranked by listening time (older entries ranked by listens).
+    return this.cached(user, "wrapped", [year, offset, "by-time"], async () => {
       const query = { userId: user.id, window, utcOffsetSeconds: offset };
       const ranking = (entity: "artists" | "recordings" | "releases") =>
         this.insights.ranking({ ...query, entity, limit: 10 });

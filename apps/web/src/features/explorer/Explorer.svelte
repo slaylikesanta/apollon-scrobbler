@@ -9,7 +9,7 @@
   import { Cover } from "../../ui/cover/index.ts";
   import {
     Bars,
-    Carousel,
+    CoverGrid,
     Empty,
     Figures,
     Icon,
@@ -21,7 +21,7 @@
   } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import type { ExplorerData } from "./load.ts";
-  import { periodOptions } from "./model.ts";
+  import { albumGroups, periodOptions } from "./model.ts";
 
   let { data }: { data: ExplorerData } = $props();
 
@@ -122,10 +122,10 @@
             />
           </Section>
         {/if}
-        {#if a.albums.length > 0}
-          <Section title={m.top_albums()} arrows>
-            <Carousel
-              items={a.albums.map((al) => ({
+        {#each albumGroups(a.albums) as group (group.kind)}
+          <Section title={group.kind === "albums" ? m.artist_albums() : m.artist_singles()}>
+            <CoverGrid
+              items={group.items.map((al) => ({
                 title: al.album,
                 detail: formatPlays(al.listenCount),
                 href: explorerPath({ periode, artiste: a.artist, album: al.album }),
@@ -134,7 +134,7 @@
               }))}
             />
           </Section>
-        {/if}
+        {/each}
       </div>
     </div>
   {:else}

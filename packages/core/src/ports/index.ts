@@ -97,7 +97,10 @@ export interface InsightsRepository {
   duration(query: InsightQuery): Promise<{ totalMs: number; listensWithDuration: number }>;
   /** The time of the user's very first listen, or null without listens. */
   firstListenedAt(userId: UserId): Promise<number | null>;
-  /** The most played entities of the window, with the listening time clients reported for them. */
+  /**
+   * The most listened entities of the window by reported listening time (then by listens, which alone
+   * decide when no client reported durations), with both figures.
+   */
   ranking(query: InsightQuery & { entity: InsightEntity; limit: number }): Promise<RankedEntity[]>;
   /** Entities whose very first listen (over all time) falls in the window; counts are listens in the window. */
   discoveries(

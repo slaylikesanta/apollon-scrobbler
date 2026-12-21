@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { isPeriod, parseExplorerSearch } from "./model.ts";
+import { albumGroups, isPeriod, parseExplorerSearch } from "./model.ts";
 
 describe("explorer state", () => {
   test("reads only known periods, and an album or track only under an artist", () => {
@@ -22,4 +22,17 @@ describe("explorer state", () => {
     expect(isPeriod("this_week")).toBe(true);
     expect(isPeriod("quarter")).toBe(false);
   });
+});
+
+test("an artist's releases: albums first, then singles and EPs; empty groups dropped", () => {
+  const groups = albumGroups([
+    { album: "A", trackCount: 12 },
+    { album: "S", trackCount: 1 },
+    { album: "B", trackCount: 4 },
+  ]);
+  expect(groups.map((g) => [g.kind, g.items.map((i) => i.album)])).toEqual([
+    ["albums", ["A", "B"]],
+    ["singles", ["S"]],
+  ]);
+  expect(albumGroups([{ album: "S", trackCount: 2 }]).map((g) => g.kind)).toEqual(["singles"]);
 });

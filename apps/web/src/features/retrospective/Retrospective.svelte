@@ -15,13 +15,13 @@
   import {
     Bars,
     Empty,
-    FactList,
     Figures,
     type Item,
     PeriodPicker,
     Carousel,
     Section,
     TrackRows,
+    Tiles,
     TrackTable,
   } from "../../ui/kit/index.ts";
   import { explorerPath, retrospectivePath } from "../paths/index.ts";
@@ -31,6 +31,7 @@
     minutesOrPlays,
     monthChart,
     records,
+    story,
     yearChoices,
     yearFigures,
   } from "./model.ts";
@@ -120,13 +121,7 @@
       {#if w.listenCount > 0}
         <h1 class="num">{m.nav_retro()} {w.year}</h1>
         {#if top}
-          <p class="meta">{m.retro_headline({ artist: top.artist, count: formatCount(top.listenCount) })}</p>
-        {/if}
-        {#if current}
-          <div class="actions">
-            <a class="pill light" href={explorerPath({ periode: "this_year" })}>{m.retro_explore()}</a>
-            {#if top}<a class="pill dark" href={explorerPath({ periode, artiste: top.artist })}>{top.artist}</a>{/if}
-          </div>
+          <p class="meta">{m.retro_headline({ artist: top.artist, amount: minutesOrPlays(top.listeningTimeMs, top.listenCount) })}</p>
         {/if}
       {:else}
         <h1>{m.retro_empty({ year: w.year })}</h1>
@@ -142,8 +137,11 @@
   />
 
   {#if w.listenCount > 0}
-    <Section title={m.retro_figures()}>
-      <Figures lead={figures.lead} figures={figures.figures} />
+    <Section title={m.retro_in_brief()}>
+      <div class="brief">
+        <p class="story num">{story(w)}</p>
+        <Figures figures={figures} />
+      </div>
     </Section>
 
     {#if artists.length > 0}
@@ -202,7 +200,7 @@
 
     {#if recordRows.length > 0}
       <Section title={m.retro_records()}>
-        <FactList rows={recordRows} />
+        <Tiles tiles={recordRows} />
       </Section>
     {/if}
   {:else}
@@ -273,30 +271,17 @@
     font-size: var(--text-m);
     line-height: 1.5;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+  .brief {
+    display: grid;
+    gap: var(--space-5);
   }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 18px;
-    border-radius: 999px;
-    font-size: var(--text-m);
+  .story {
+    max-width: 44ch;
+    color: var(--ink);
+    font-size: var(--text-figure);
     font-weight: 600;
-  }
-  .light {
-    background: var(--ink);
-    color: #000;
-  }
-  .dark {
-    background: var(--chip);
-  }
-  .pill:hover {
-    opacity: 0.85;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
   }
   .rhythm {
     display: grid;

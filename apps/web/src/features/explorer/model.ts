@@ -39,3 +39,26 @@ export function parseExplorerSearch(search: Record<string, unknown>): ExplorerSe
     titre: artiste ? text(search.titre) : undefined,
   };
 }
+
+/** Tracks listened from a release from which it counts as an album. */
+const ALBUM_TRACKS = 4;
+
+/** An artist's releases, as the artist page lists them. */
+interface Release {
+  album: string;
+  trackCount: number;
+}
+
+/**
+ * The artist's releases in two grids: albums (four tracks or more listened from them), then singles
+ * and EPs (fewer). The listens carry no release type, so the tracks listened decide. Empty groups go.
+ */
+export function albumGroups<T extends Release>(
+  albums: T[],
+): { kind: "albums" | "singles"; items: T[] }[] {
+  const groups = [
+    { kind: "albums" as const, items: albums.filter((a) => a.trackCount >= ALBUM_TRACKS) },
+    { kind: "singles" as const, items: albums.filter((a) => a.trackCount < ALBUM_TRACKS) },
+  ];
+  return groups.filter((g) => g.items.length > 0);
+}

@@ -1,11 +1,11 @@
 <!--
-  The home: the period, one band of three figures (listening time, leading artist, streak), what is playing,
-  then top artists (round photos) and albums (square covers) in rows that scroll, the top tracks beside
-  the last listens, and the way to the year in review.
+  The home: what plays now (or played last), the period in brief (three figures), top artists (round
+  photos) and albums (square covers) in rows that scroll, top tracks, the last listens, and a card
+  leading to the year in review.
 -->
 <script lang="ts">
   import type { TopItem } from "../../api/index.ts";
-  import { formatCount, formatPlays } from "../../lib/format/index.ts";
+  import { formatAgo, formatCount, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import { Carousel, Empty, type Figure, Figures, type Item, PeriodPicker, Section, TrackTable } from "../../ui/kit/index.ts";
@@ -55,39 +55,49 @@
   );
   const loved = $derived(lovedSet(data.loved));
   const empty = $derived(data.summary.listenCount === 0);
-  const nowPlaying = $derived(data.nowPlaying);
+  // What plays now, else the last listen: the first thing the page says.
+  const latest = $derived(
+    data.nowPlaying
+      ? { track: data.nowPlaying, live: true, at: null }
+      : data.listens[0]
+        ? { track: data.listens[0], live: false, at: data.listens[0].listenedAt }
+        : null,
+  );
   const band: Figure[] = $derived(summaryBand(data, periode));
 </script>
 
 <div class="page">
   <header class="hero">
     <h1>{m.home_overline()}</h1>
+    {#if latest}
+      <a class="latest" href={explorerPath({ periode: "all_time", artiste: latest.track.artist, titre: latest.track.track })}>
+        <span class="latest-art">
+          <Cover small mbid={latest.track.mbids?.release} lookup={{ kind: "album", artist: latest.track.artist, album: latest.track.album, track: latest.track.track }} />
+        </span>
+        <span class="latest-text">
+          <span class={["overline", { live: latest.live }]}>
+            {latest.live ? m.now_playing() : m.home_last_played({ when: formatAgo(latest.at ?? 0) })}
+          </span>
+          <strong>{latest.track.track}</strong>
+          <span class="latest-artist">{latest.track.artist}</span>
+        </span>
+      </a>
+    {/if}
+  </header>
+
+  <Section title={m.home_summary()}>
     <PeriodPicker
       label={m.period_label()}
       value={periode}
       options={periodOptions()}
       href={(v) => homePath(v as typeof periode)}
     />
-  </header>
-
-  {#if empty}
-    <Empty>{m.period_empty()}</Empty>
-  {:else}
-    <Figures figures={band} />
-  {/if}
-
-  {#if nowPlaying}
-    <a class="playing" href={explorerPath({ periode: "all_time", artiste: nowPlaying.artist, titre: nowPlaying.track })}>
-      <span class="playing-art">
-        <Cover small mbid={nowPlaying.mbids?.release} lookup={{ kind: "album", artist: nowPlaying.artist, album: nowPlaying.album, track: nowPlaying.track }} />
-      </span>
-      <span class="playing-text">
-        <span class="overline live">{m.now_playing()}</span>
-        <strong>{nowPlaying.track}</strong>
-        <span>{nowPlaying.artist}</span>
-      </span>
-    </a>
-  {/if}
+    {#if empty}
+      <Empty>{m.period_empty()}</Empty>
+    {:else}
+      <Figures figures={band} />
+    {/if}
+  </Section>
 
   {#if artists.length > 0}
     <Section title={m.top_artists()} href={explorerPath({ periode })} arrows>
@@ -115,9 +125,14 @@
     {/if}
   </Section>
 
-  <Section title={m.home_retro({ year })} overline={m.nav_retro()} href={retrospectivePath()} more={m.home_retro_open()}>
-    <p class="retro-lead">{m.home_retro_lead()}</p>
-  </Section>
+  <a class="retro" href={retrospectivePath()}>
+    <span class="retro-text">
+      <span class="overline">{m.nav_retro()}</span>
+      <strong>{m.home_retro({ year })}</strong>
+      <span class="retro-lead">{m.home_retro_lead()}</span>
+    </span>
+    <span class="retro-go">{m.home_retro_open({ year })}</span>
+  </a>
 </div>
 
 <style>
@@ -143,31 +158,81 @@
     line-height: 1.15;
     letter-spacing: -0.02em;
   }
-  .playing {
+  .latest {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    justify-self: start;
+    max-width: 100%;
+    padding: 8px 16px 8px 8px;
+    border-radius: var(--radius-l);
+    background: var(--chip);
+    transition: background-color 120ms;
   }
-  .playing-art {
+  .latest:hover {
+    background: #2a2a2a;
+  }
+  .latest-art {
     width: 48px;
     flex: none;
   }
-  .playing-text {
+  .latest-text {
     display: grid;
+    gap: 1px;
     min-width: 0;
-    font-size: var(--text-m);
   }
-  .playing-text strong {
-    font-size: var(--text-lead);
+  .latest-text strong {
+    overflow: hidden;
+    font-size: var(--text-l);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .playing-text span:last-child {
+  .latest-artist {
     color: var(--muted);
+    font-size: var(--text-m);
   }
   .live {
     color: var(--accent);
   }
+  /* The way to the year in review: one card, the whole of it a link, with its button on the right. */
+  .retro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-l);
+    background: var(--chip);
+    transition: background-color 120ms;
+  }
+  .retro:hover {
+    background: #262626;
+  }
+  .retro-text {
+    display: grid;
+    gap: 4px;
+  }
+  .retro-text strong {
+    font-size: var(--text-section);
+    font-weight: 700;
+  }
   .retro-lead {
     color: var(--muted);
+    font-size: var(--text-l);
+  }
+  .retro-go {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #000;
     font-size: var(--text-m);
+    font-weight: 600;
+  }
+  .retro:hover .retro-go {
+    background: #e2e2e2;
   }
 </style>

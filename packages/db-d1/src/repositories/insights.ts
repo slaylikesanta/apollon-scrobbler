@@ -212,9 +212,11 @@ export function d1Insights(db: D1Like): InsightsRepository {
     async ranking({ userId, window, entity, limit }) {
       const e = ENTITY[entity];
       const rows = await all<Row & { ms: number | null }>(
+        // Ranked by listening time, as the year in review shows it: a few long tracks can outweigh
+        // many short ones. Listens decide between equal times (and alone when no duration is known).
         `SELECT ${e.cols}, count(*) AS listen_count, sum(${DURATION_MS}) AS ms
          FROM ${e.from} WHERE ${WINDOW}${e.filter} GROUP BY ${e.group}
-         ORDER BY listen_count DESC, ${e.group} LIMIT ?4`,
+         ORDER BY coalesce(ms, 0) DESC, listen_count DESC, ${e.group} LIMIT ?4`,
         userId,
         window.fromTs,
         window.toTs,

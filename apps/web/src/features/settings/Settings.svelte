@@ -252,11 +252,11 @@
   <section id="lecteurs" hidden={active !== "lecteurs"}>
     <h2>{m.settings_players()}</h2>
     <Row label={m.settings_server()} help={m.token_paste_help()} stacked>
-      <Copy value={serverAddress(origin)} />
+      <Copy value={serverAddress(origin)} label={m.settings_server()} />
     </Row>
     {#if newKey}
       <Row label={m.settings_new_key()} help={m.settings_key_once()} stacked>
-        <Copy value={newKey} />
+        <Copy value={newKey} label={m.settings_new_key()} />
       </Row>
     {/if}
     <Row label={m.settings_tokens()} stacked>
@@ -524,7 +524,6 @@
     display: flex;
     gap: var(--space-2);
     width: 100%;
-    max-width: 480px;
   }
   .keys {
     padding: 0;

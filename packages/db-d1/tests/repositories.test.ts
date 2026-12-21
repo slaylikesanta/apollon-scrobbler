@@ -478,15 +478,16 @@ describe("year in review queries", () => {
     });
   });
 
-  test("ranking adds the reported listening time", async () => {
+  test("ranking orders by listening time, then listens, and reports both", async () => {
     const rows = await repos.insights.ranking({
       ...q(T0 + 10, T0 + 20),
       entity: "artists",
       limit: 10,
     });
-    expect(rows[0]).toMatchObject({ artistName: "Moby", listenCount: 2, listeningTimeMs: 1000 });
-    expect(rows.find((r) => r.artistName === "Air")?.listeningTimeMs).toBe(2000);
-    expect(rows.find((r) => r.artistName === "Peso Pluma")?.listeningTimeMs).toBe(0);
+    // Air: one long listen (2 s) before Moby: two short ones (1 s in all).
+    expect(rows[0]).toMatchObject({ artistName: "Air", listeningTimeMs: 2000 });
+    expect(rows[1]).toMatchObject({ artistName: "Moby", listenCount: 2, listeningTimeMs: 1000 });
+    expect(rows.at(-1)?.listeningTimeMs).toBe(0);
   });
 
   test("first listen of all time, in one seek", async () => {

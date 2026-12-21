@@ -332,11 +332,14 @@ describe("pages and evolution (17-26)", () => {
       busiestDay: { date: "2026-03-01", listenCount: 12 },
       busiestMonth: { month: "2026-03", listenCount: 12 },
     });
+    // Tops are ranked by listening time: Daft Punk's 4 long listens before Massive Attack's 12.
     expect(w.topArtists[0]).toEqual({
-      artist: "Massive Attack",
-      listenCount: 12,
-      listeningTimeMs: expect.any(Number),
+      artist: "Daft Punk",
+      listenCount: 4,
+      listeningTimeMs: 960000,
     });
+    expect(w.topArtists[1]).toMatchObject({ artist: "Massive Attack", listenCount: 12 });
+    expect(w.topArtists[1].listeningTimeMs).toBeLessThan(960000);
     expect(w.newArtists).toBe(4);
     expect(w.firstYear).toBe(2025);
     expect(w.months).toHaveLength(12);

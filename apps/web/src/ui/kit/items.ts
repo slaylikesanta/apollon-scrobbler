@@ -36,3 +36,12 @@ export interface Figure {
   lookup?: Lookup;
   href?: string;
 }
+
+/** One fact in a grid of tiles: a label, a value, a grey detail, and a picture or a link if any. */
+export interface Tile {
+  label: string;
+  value: string;
+  detail?: string;
+  lookup?: Lookup;
+  href?: string;
+}

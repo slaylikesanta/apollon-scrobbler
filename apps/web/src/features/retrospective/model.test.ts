@@ -7,10 +7,13 @@ import {
   monthChart,
   parseYear,
   records,
+  story,
   weekdayNames,
   yearChoices,
   yearFigures,
 } from "./model.ts";
+
+const nbsp = (s: string | undefined) => s?.replace(/[\u202f\u00a0]/g, " ");
 
 const months = Array.from({ length: 12 }, (_, i) => ({
   month: `2026-${String(i + 1).padStart(2, "0")}`,
@@ -31,6 +34,20 @@ const wrapped = {
   firstListenedAt: 1767312000,
   newArtists: 2,
   newTracks: 5,
+  from: 1767225600,
+  to: 1798761599,
+  topArtists: [{ artist: "JUL", listenCount: 30, listeningTimeMs: 3_600_000 }],
+  topTracks: [
+    {
+      artist: "JUL",
+      track: "Cantona",
+      album: "Oubliez-moi",
+      listenCount: 9,
+      listeningTimeMs: 1_800_000,
+    },
+  ],
+  topAlbums: [],
+  topDiscoveries: [],
   hours: Array.from({ length: 24 }, (_, h) => (h === 22 ? 8 : h % 3)),
   weekdays: [1, 2, 3, 4, 5, 9, 2],
   months,
@@ -52,19 +69,29 @@ describe("retrospective", () => {
     expect(yearChoices(2027, 2026)).toEqual([2026]);
   });
 
-  test("one lead figure (minutes), then four, with changes against the year before", () => {
-    const { lead, figures } = yearFigures(wrapped);
-    expect(lead.value.replace(/[\u202f\u00a0]/g, " ")).toBe("120 minutes");
-    expect(lead.change).toBeUndefined();
-    expect(figures).toHaveLength(4);
-    expect(figures[0]?.change).toMatchObject({ up: true, text: "+100\u00a0%" });
-    expect(figures[1]?.change).toMatchObject({ up: false });
+  test("the year in one sentence, then its figures with the change written out", () => {
+    expect(nbsp(story(wrapped))).toBe(
+      "En 2026, tu as écouté 120 minutes de musique, soit 1 jour, sur 9 titres de 4 artistes.",
+    );
+    const figures = yearFigures(wrapped);
+    expect(figures.map((f) => f.label)).toEqual([
+      "Minutes",
+      "Écoutes",
+      "Artistes",
+      "Titres",
+      "Jours d'écoute",
+    ]);
+    expect(figures[0]?.change).toBeUndefined();
+    expect(figures[1]?.change).toMatchObject({ up: true, against: "par rapport à 2025" });
+    expect(figures[2]?.change).toMatchObject({ up: false });
   });
 
-  test("listens lead when no player reported durations", () => {
-    const { lead, figures } = yearFigures({ ...wrapped, listeningTimeMs: 0 });
-    expect(lead.label).toBe("Écoutes");
-    expect(figures.map((f) => f.label)).not.toContain("Écoutes");
+  test("listens instead of minutes when no player reported durations", () => {
+    const plain = { ...wrapped, listeningTimeMs: 0 };
+    expect(nbsp(story(plain))).toBe(
+      "En 2026, tu as enregistré 46 écoutes, sur 9 titres de 4 artistes.",
+    );
+    expect(yearFigures(plain).map((f) => f.label)).not.toContain("Minutes");
   });
 
   test("each chart highlights its peak and says it in one sentence", () => {
@@ -90,13 +117,28 @@ describe("retrospective", () => {
     expect(hourChart(empty).takeaway).toBeNull();
   });
 
-  test("records, most telling first", () => {
-    expect(records(wrapped).map((r) => r.label)).toEqual([
+  test("records, most telling first, with the picture of what they name", () => {
+    const tiles = records(wrapped);
+    expect(tiles.map((r) => r.label)).toEqual([
+      "Artiste de l'année",
+      "Titre de l'année",
       "Plus longue série",
       "Jour le plus chargé",
+      "Jours d'écoute",
       "Première écoute de l'année",
-      "Découvertes",
     ]);
+    expect(tiles[0]).toMatchObject({ value: "JUL", lookup: { kind: "artist", artist: "JUL" } });
+    expect(nbsp(tiles[0]?.detail)).toBe("60 minutes · 50 % de ton année");
+    expect(tiles[1]?.lookup).toMatchObject({ kind: "album", track: "Cantona" });
+  });
+
+  test("the most faithful artist led at least two months", () => {
+    const led = months.map((x, i) => ({
+      ...x,
+      topArtist: i < 3 ? { artist: "SCH", listenCount: 1 } : null,
+    }));
+    const tile = records({ ...wrapped, months: led }).find((r) => r.label === "Le plus fidèle");
+    expect(tile).toMatchObject({ value: "SCH", detail: "En tête 3 mois sur 12" });
   });
 });
 
