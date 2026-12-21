@@ -2,6 +2,7 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import adapter from "@sveltejs/adapter-cloudflare";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, type PluginOption } from "vite-plus";
+import { csrf } from "./src/edge/csrf.ts";
 
 // Tests run plain TypeScript modules (models, formatting, edge): no Worker runtime, no SvelteKit.
 const testing = process.env.VITEST === "true";
@@ -49,7 +50,7 @@ export default defineConfig({
     : [
         paraglide,
         // SvelteKit's config lives here (Kit 3). The Cloudflare adapter builds the Worker from wrangler.jsonc.
-        plugin(sveltekit({ adapter: adapter(), files: { assets: "public" } })),
+        plugin(sveltekit({ adapter: adapter(), csrf, files: { assets: "public" } })),
       ],
   test: {
     environment: "happy-dom",
