@@ -119,6 +119,7 @@
   "manual_when": "Quand",
   "manual_when_hint": "Vide : maintenant.",
   "meta_description": "Ton carnet d'écoute, tenu tout seul.",
+  "nav_about": "Scrobbler perso auto-hébergé : Cloudflare Workers et base SQLite (libSQL) sur un VPS. Compatible avec l'API ListenBrainz.",
   "nav_back": "Retour",
   "nav_explore": "Explorer",
   "nav_favourites": "Favoris",

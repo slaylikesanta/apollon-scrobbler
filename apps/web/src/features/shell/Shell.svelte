@@ -86,6 +86,7 @@
         </ul>
       {/each}
     </nav>
+    <p class="about">{m.nav_about()}</p>
     <div class="account">
       {#if viewer}
         <Menu onAction={account}>
@@ -158,6 +159,16 @@
   }
   aside {
     display: none;
+  }
+  /* What this site runs on: a quiet note, above the account in the sidebar. */
+  .about {
+    padding: 10px var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: var(--text-s);
+    text-wrap: pretty;
   }
   .topbar {
     position: sticky;
@@ -347,8 +358,10 @@
       margin-right: 0;
     }
     /* The account sits at the bottom of the sidebar; the top bar keeps only the search. */
-    .account {
+    aside .about {
       margin-top: auto;
+    }
+    .account {
       padding-top: var(--space-3);
       border-top: 1px solid #161616;
     }
