@@ -114,7 +114,7 @@
     cursor: pointer;
   }
   .reveal:hover {
-    background: rgb(255 255 255 / 8%);
+    background: var(--veil);
     color: var(--ink);
   }
 </style>

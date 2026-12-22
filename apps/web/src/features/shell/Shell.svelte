@@ -1,6 +1,6 @@
 <!--
-  The frame of every screen. On a computer: a narrow black sidebar (logo, sections) and a top bar
-  (back and forward, search, account) over the page. On a phone: a small top bar and icon tabs at the bottom.
+  The frame of every screen. On a computer: a narrow sidebar (logo, sections) and a top bar
+  (back and forward, search, theme) over the page. On a phone: a small top bar, with everything else in its burger menu.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -10,52 +10,38 @@
   import { authClient } from "../../auth/index.ts";
   import type { Me } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Icon, type IconName } from "../../ui/kit/index.ts";
+  import { Icon } from "../../ui/kit/index.ts";
   import {
     explorerPath,
     favouritesPath,
     historyPath,
     homePath,
     retrospectivePath,
-    searchPath,
     settingsPath,
   } from "../paths/index.ts";
+  import { ThemeButton } from "../theme/index.ts";
+  import MobileMenu from "./MobileMenu.svelte";
   import SearchField from "./SearchField.svelte";
-  import { type Section, sectionOf, yearShown } from "./sections.ts";
+  import { ARTICLE_URL, type NavLink, sectionOf } from "./sections.ts";
 
   interface Props {
     viewer: Me | null;
-    /** Years with listens, newest first. */
-    years: number[];
-    thisYear: number;
     children: Snippet;
   }
-  let { viewer, years, thisYear, children }: Props = $props();
+  let { viewer, children }: Props = $props();
 
   const current = $derived(sectionOf(page.url.pathname));
-  const year = $derived(yearShown(page.url, thisYear));
 
-  interface Link {
-    section: Section;
-    href: string;
-    label: string;
-    icon: IconName;
-  }
-  const main: Link[] = $derived([
+  const main: NavLink[] = $derived([
     { section: "home", href: homePath(), label: m.nav_home(), icon: "home" },
     { section: "explorer", href: explorerPath(), label: m.nav_explore(), icon: "explore" },
     { section: "retrospective", href: retrospectivePath(), label: m.nav_retro(), icon: "year" },
   ]);
-  const library: Link[] = $derived([
+  const library: NavLink[] = $derived([
     { section: "history", href: historyPath(), label: m.nav_history(), icon: "history" },
     { section: "favourites", href: favouritesPath(), label: m.nav_favourites(), icon: "heart" },
   ]);
-  const tabs: Link[] = $derived([
-    ...main.map((l) => (l.section === "retrospective" ? { ...l, label: m.nav_retro_short() } : l)),
-    ...library,
-  ]);
-
-  // On a phone the top bar offers back once the visitor has moved inside the app, except on a tab's own page:
+  // On a phone the top bar offers back once the visitor has moved inside the app, except on a section's own page:
   // count the entries pushed since the app opened (a back or forward moves by its delta).
   let depth = $state(0);
   afterNavigate((nav) => {
@@ -64,8 +50,11 @@
     else if (nav.type === "link" || nav.type === "goto") depth += 1;
   });
   const canGoBack = $derived(depth > 0);
-  const onTabRoot = $derived(page.url.search === "" && tabs.some((t) => t.href === page.url.pathname));
-  const showBack = $derived(canGoBack && !onTabRoot);
+  const onSectionRoot = $derived(
+    page.url.search === "" &&
+      [...main.map((l) => l.href), ...library.map((l) => l.href)].includes(page.url.pathname),
+  );
+  const showBack = $derived(canGoBack && !onSectionRoot);
   async function account(value: string) {
     if (value === "settings") await goto(settingsPath());
     if (value === "signout") {
@@ -93,22 +82,11 @@
           {/each}
         </ul>
       {/each}
-      {#if years.length > 0}
-        <span class="group-label">{m.nav_years()}</span>
-        <ul class="years">
-          {#each years as y (y)}
-            <li>
-              <a
-                class="num"
-                href={retrospectivePath(y === thisYear ? undefined : y)}
-                aria-current={year === y ? "page" : undefined}>{y}</a
-              >
-            </li>
-          {/each}
-        </ul>
-      {/if}
     </nav>
-    <p class="about">{m.nav_about()}</p>
+    <p class="about">
+      {m.nav_about()}
+      <a href={ARTICLE_URL} target="_blank" rel="noreferrer">{m.nav_article()}</a>
+    </p>
     <div class="account">
       {#if viewer}
         <Menu onAction={account}>
@@ -141,32 +119,23 @@
     {:else}
       <a class="phone-only mark" href={homePath()} aria-label="Apollon"><img src="/favicon.svg" alt="" width="26" height="26" /></a>
     {/if}
-    <span class="top-actions">
-      <span class="search"><SearchField /></span>
-      <a class="phone-only icon-button" href={searchPath()} aria-label={m.nav_search()}><Icon name="search" size={22} /></a>
-      {#if viewer}
-        <a href={settingsPath()} aria-label={m.nav_settings()} class="phone-only icon-button">
-          <span class="avatar">{viewer.userName.charAt(0).toUpperCase()}</span>
-        </a>
-      {:else}
-        <a class="phone-only icon-button" href={signIn} aria-label={m.signin_submit()}>
-          <span class="avatar"><Icon name="user" size={18} /></span>
-        </a>
-      {/if}
+    <span class="search"><SearchField /></span>
+    <span class="theme"><ThemeButton /></span>
+    <span class="phone-only burger">
+      <MobileMenu
+        {main}
+        {library}
+        {current}
+        {viewer}
+        {signIn}
+        onsignout={() => account("signout")}
+      />
     </span>
   </header>
 
   <main>
     {@render children()}
   </main>
-
-  <nav class="tabbar" aria-label={m.nav_label()}>
-    {#each tabs as tab (tab.section)}
-      <a href={tab.href} aria-current={current === tab.section ? "page" : undefined} aria-label={tab.label}>
-        <Icon name={tab.icon} size={24} />
-      </a>
-    {/each}
-  </nav>
 </div>
 
 <style>
@@ -182,15 +151,23 @@
   aside {
     display: none;
   }
-  /* What this site runs on: a quiet note, above the account in the sidebar. */
+  /* What this site is: a quiet line, above the account in the sidebar. */
   .about {
-    padding: 10px var(--space-3);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-l);
-    background: var(--surface);
-    color: var(--muted);
+    padding: 0 10px;
+    color: var(--faint);
     font-size: var(--text-s);
     text-wrap: pretty;
+  }
+  .about a {
+    display: block;
+    width: fit-content;
+    margin-top: 4px;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .about a:hover {
+    color: var(--ink);
   }
   .topbar {
     position: sticky;
@@ -201,19 +178,16 @@
     gap: var(--space-3);
     height: 52px;
     padding: 0 var(--page-x);
-    background: rgb(0 0 0 / 92%);
+    background: var(--bg-veil);
   }
   .history-nav,
-  .search {
+  .search,
+  .theme {
     display: none;
   }
-  .top-actions {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    margin-right: -10px;
+  .search,
+  .burger {
     margin-left: auto;
-    color: var(--ink);
   }
   .icon-button {
     display: grid;
@@ -232,9 +206,6 @@
     display: grid;
     place-items: center;
     height: 44px;
-  }
-  .top-actions a:hover {
-    color: var(--ink);
   }
   .avatar {
     display: grid;
@@ -255,37 +226,15 @@
     padding: 0 14px;
     border-radius: 999px;
     background: var(--ink);
-    color: #000 !important;
+    color: var(--on-ink) !important;
     font-size: var(--text-m);
     font-weight: 600;
   }
   main {
     width: 100%;
     max-width: var(--content-max);
-    padding-bottom: calc(var(--tabbar) + var(--space-6) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
   }
-  .tabbar {
-    position: fixed;
-    z-index: 10;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    height: calc(var(--tabbar) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--line);
-    background: rgb(10 10 11 / 96%);
-  }
-  .tabbar a {
-    display: grid;
-    place-items: center;
-    color: var(--faint);
-  }
-  .tabbar a[aria-current="page"] {
-    color: var(--accent);
-  }
-
   @media (min-width: 1024px) {
     .frame {
       display: grid;
@@ -301,7 +250,7 @@
       gap: var(--space-5);
       height: 100dvh;
       padding: 18px 12px;
-      border-right: 1px solid #161616;
+      border-right: 1px solid var(--line-edge);
     }
     /* On a short window the links scroll between the logo and the account. */
     aside nav {
@@ -320,10 +269,6 @@
       margin: 0;
       padding: 0;
       list-style: none;
-    }
-    /* Two columns: a decade fits a laptop's height. */
-    nav .years {
-      grid-template-columns: 1fr 1fr;
     }
     .group-label {
       display: block;
@@ -355,10 +300,9 @@
     .topbar {
       height: 60px;
       padding: 0 var(--page-x) 0 calc(var(--page-x) - 6px);
-      background: #000;
+      background: var(--bg);
     }
-    .phone-only,
-    .tabbar {
+    .phone-only {
       display: none;
     }
     .history-nav {
@@ -387,16 +331,17 @@
       display: block;
       width: 280px;
     }
-    .top-actions {
-      margin-right: 0;
-    }
-    /* The account sits at the bottom of the sidebar; the top bar keeps only the search. */
+    /* The account sits at the bottom of the sidebar; the top bar keeps the search and the theme. */
     aside .about {
       margin-top: auto;
     }
+    .theme {
+      display: block;
+      margin-right: -8px;
+    }
     .account {
       padding-top: var(--space-3);
-      border-top: 1px solid #161616;
+      border-top: 1px solid var(--line-edge);
     }
     .signin.wide {
       width: 100%;
@@ -404,7 +349,7 @@
       transition: background-color 120ms;
     }
     .signin.wide:hover {
-      background: #e2e2e2;
+      background: var(--ink-hover);
     }
     .account :global(.who) {
       display: flex;

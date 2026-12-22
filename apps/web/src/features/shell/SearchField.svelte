@@ -81,7 +81,7 @@
     cursor: pointer;
   }
   form :global([data-slot="input-clear"]:hover) {
-    background: rgb(255 255 255 / 10%);
+    background: var(--veil);
     color: var(--ink);
   }
 </style>

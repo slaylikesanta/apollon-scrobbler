@@ -1,5 +1,5 @@
 <!--
-  Explore one period. First the ranking of artists; then an artist as a full page (photo, name, figures,
+  Explore one period. First its ranking of artists, albums or tracks (tabs); then an artist as a full page (photo, name, figures,
   top tracks table, albums), an album (cover, tracks table) or a track (month by month, all time).
 -->
 <script lang="ts">
@@ -12,28 +12,29 @@
     CoverGrid,
     Empty,
     Figures,
-    type Item,
     PeriodSelect,
     Section,
-    TrackRows,
+    Tabs,
     TrackTable,
   } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
+  import Ranking from "./Ranking.svelte";
   import type { ExplorerData } from "./load.ts";
   import { albumGroups, periodOptions } from "./model.ts";
 
-  let { data }: { data: ExplorerData } = $props();
+  let { data, owner }: { data: ExplorerData; owner: string } = $props();
 
   const periode = $derived(data.range);
   const { artiste, album, titre } = $derived(data.search);
 
-  const artists: Item[] = $derived(
-    data.artists.items.map((a) => ({
-      title: a.artist,
-      detail: formatPlays(a.listenCount),
-      href: explorerPath({ periode, artiste: a.artist }),
-      lookup: { kind: "artist", artist: a.artist },
-    })),
+  const views = $derived(
+    (
+      [
+        ["artistes", m.stat_artists()],
+        ["albums", m.stat_albums()],
+        ["titres", m.stat_tracks()],
+      ] as const
+    ).map(([vue, label]) => ({ label, href: explorerPath({ periode, vue }), current: vue === data.view })),
   );
   const depth = $derived(titre || album ? 2 : artiste ? 1 : 0);
 </script>
@@ -43,7 +44,7 @@
     label={m.period_label()}
     value={periode}
     options={periodOptions()}
-    href={(v) => explorerPath({ periode: v as typeof periode, artiste, album, titre })}
+    href={(v) => explorerPath({ periode: v as typeof periode, vue: data.view, artiste, album, titre })}
   />
 {/snippet}
 
@@ -61,17 +62,13 @@
 {#if depth === 0}
   <div class="page pad">
     <header class="plain">
-      <div>
-        <span class="overline">{rangeLabel(periode)}</span>
-        <h1>{m.explore_title()}</h1>
-      </div>
+      <h1>{m.explore_title()}</h1>
       {@render picker()}
     </header>
-    {#if artists.length > 0}
-      <TrackRows items={artists} ranked round />
-    {:else}
-      <Empty>{m.period_empty()}</Empty>
-    {/if}
+    <div class="tabs"><Tabs label={m.explore_views()} tabs={views} /></div>
+    {#key `${data.view} ${periode}`}
+      <Ranking {owner} view={data.view} {periode} first={data.top} />
+    {/key}
   </div>
 {:else if titre && artiste}
   {@render trackStep(artiste, titre)}
@@ -84,10 +81,9 @@
 {#snippet artistStep(name: string)}
   {#if data.artist}
     {@const a = data.artist}
-    <div class="page tinted">
-      <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "artist", artist: a.artist }} /></span>
+    <div class="page">
       <div class="pad artist-head">
-        <div class="topline">{@render picker()}</div>
+        {#if a.topTracks.length === 0}<div class="topline">{@render picker()}</div>{/if}
         <header class="sleeve-hero">
           <span class="sleeve"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
           <div class="hero-text">
@@ -103,7 +99,7 @@
 
       <div class="pad stack">
         {#if a.topTracks.length > 0}
-          <Section title={m.top_tracks()}>
+          <Section title={m.top_tracks()} aside={picker}>
             <TrackTable
               title={m.col_title()}
               extra={m.col_album()}
@@ -144,9 +140,7 @@
 {#snippet albumStep(artist: string, name: string)}
   {#if data.album}
     {@const al = data.album}
-    <div class="page pad tinted">
-      <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} /></span>
-      <div class="topline">{@render picker()}</div>
+    <div class="page pad">
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
@@ -158,18 +152,20 @@
           <p class="meta num">{formatPlays(al.listenCount)} · {rangeLabel(periode)}</p>
         </div>
       </header>
-      <TrackTable
-        bare
-        title={m.col_title()}
-        extra={m.col_last()}
-        value={m.col_listens()}
-        items={al.tracks.map((t) => ({
-          title: t.trackName,
-          extra: formatDate(t.lastListenedAt),
-          detail: formatCount(t.listenCount),
-          href: explorerPath({ periode, artiste: artist, titre: t.trackName }),
-        }))}
-      />
+      <Section title={m.top_tracks()} aside={picker}>
+        <TrackTable
+          bare
+          title={m.col_title()}
+          extra={m.col_last()}
+          value={m.col_listens()}
+          items={al.tracks.map((t) => ({
+            title: t.trackName,
+            extra: formatDate(t.lastListenedAt),
+            detail: formatCount(t.listenCount),
+            href: explorerPath({ periode, artiste: artist, titre: t.trackName }),
+          }))}
+        />
+      </Section>
     </div>
   {:else}
     {@render nothing(name)}
@@ -180,8 +176,7 @@
   {#if data.track && data.track.listenCount > 0}
     {@const t = data.track}
     {@const peak = t.byMonth.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), t.byMonth[0])}
-    <div class="page pad tinted">
-      <span class="tint" aria-hidden="true"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} /></span>
+    <div class="page pad">
       <header class="sleeve-hero">
         <span class="sleeve"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
@@ -235,15 +230,18 @@
   }
   .plain {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
   }
-  .plain > div {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
+  .plain h1 {
+    font-size: var(--text-page);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .tabs {
     min-width: 0;
+    margin-top: calc(-1 * var(--space-3));
   }
   .topline {
     display: flex;
@@ -279,29 +277,6 @@
     justify-items: start;
     gap: var(--space-2);
     min-width: 0;
-  }
-  /* The header takes the colour of the cover: the cover itself, blurred, fading to black. */
-  .tinted {
-    position: relative;
-    isolation: isolate;
-  }
-  .tint {
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 420px;
-    overflow: hidden;
-    opacity: 0.55;
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  }
-  .tint :global(.cover) {
-    position: absolute;
-    inset: -40%;
-    width: 180%;
-    aspect-ratio: auto;
-    filter: blur(70px) saturate(1.3);
   }
   .artist-head {
     padding-bottom: var(--space-3);

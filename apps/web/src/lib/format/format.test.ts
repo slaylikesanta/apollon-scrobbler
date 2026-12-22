@@ -8,6 +8,7 @@ import {
   formatDays,
   formatDuration,
   formatHours,
+  formatListenedAt,
   formatShare,
 } from "./index.ts";
 
@@ -55,4 +56,12 @@ describe("formatAgo", () => {
     expect(formatAgo(now - 30 * 3600, now)).toBe("hier");
     expect(formatAgo(now - 4 * 86400, now)).toBe("il y a 4 j");
   });
+});
+
+test("a listen's time: minutes, then the clock, with the day for yesterday's", () => {
+  const now = new Date(2026, 11, 22, 12).getTime() / 1000;
+  expect(formatListenedAt(now - 5 * 60, now)).toBe("il y a 5 min");
+  expect(formatListenedAt(now - 3 * 3600, now)).toBe("09:00");
+  expect(formatListenedAt(now - 14 * 3600, now)).toBe("hier 22:00");
+  expect(formatListenedAt(now - 4 * 86400, now)).toBe("il y a 4 j");
 });

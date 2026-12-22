@@ -146,7 +146,7 @@
       color: var(--muted);
     }
     .arrows button:hover:not(:disabled) {
-      background: #2a2a2a;
+      background: var(--chip-hover);
       color: var(--ink);
     }
     .arrows button:disabled {

@@ -13,6 +13,7 @@ export const PATHS = {
   chevron: "M9 18l6-6-6-6",
   "chevron-down": "M6 9l6 6 6-6",
   check: "M5 12.5l4.5 4.5L19 7",
+  menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6 6 18",
   play: "M7 4v16l13-8z",
   eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
@@ -23,6 +24,8 @@ export const PATHS = {
   plus: "M12 5v14M5 12h14",
   transfer: "M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4",
   server: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
 } as const;
 

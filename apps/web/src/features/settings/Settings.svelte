@@ -1,6 +1,6 @@
 <!--
   The owner's settings on one page, in sections with their own anchor (#profil, #lecteurs, #ecoute, #import,
-  #instance): profile and language, ListenBrainz players (server address and tokens), a listen by hand,
+  #instance): profile, theme and language, ListenBrainz players (server address and tokens), a listen by hand,
   Last.fm import and JSON export, sign-up on the instance, sign out.
 -->
 <script lang="ts">
@@ -14,6 +14,8 @@
   import { authClient } from "../../auth/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
   import { Icon, type IconName, PeriodSelect } from "../../ui/kit/index.ts";
+  import { isTheme, THEMES } from "../../lib/theme.ts";
+  import { themeName, useTheme } from "../theme/index.ts";
   import { settingsPath } from "../paths/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { getLocale, locales, setLocale } from "../../paraglide/runtime.js";
@@ -181,6 +183,8 @@
     await goto("/", { refreshAll: true });
   }
 
+  const theme = useTheme();
+
   const languageName = (locale: string) => (locale === "fr" ? m.language_fr() : m.language_en());
 </script>
 
@@ -223,6 +227,16 @@
       >
         <SwitchThumb />
       </Switch>
+    </Row>
+    <Row label={m.theme()} help={m.theme_help()}>
+      <PeriodSelect
+        label={m.theme()}
+        value={theme.current}
+        options={THEMES.map((t) => ({ value: t, label: themeName(t) }))}
+        onchange={(v) => {
+          if (isTheme(v)) theme.choose(v);
+        }}
+      />
     </Row>
     <Row label={m.language()}>
       <PeriodSelect
@@ -526,7 +540,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-height: 56px;
-    border-bottom: 1px solid #1c1c1c;
+    border-bottom: 1px solid var(--line-row);
   }
   .key-text {
     display: grid;
@@ -581,15 +595,15 @@
     cursor: pointer;
   }
   .file:hover {
-    background: #2a2a2a;
+    background: var(--chip-hover);
   }
   .file:has(input:focus-visible) {
-    outline: 1px solid rgb(255 255 255 / 70%);
+    outline: 1px solid var(--focus-ring);
     outline-offset: 2px;
   }
   .file:has(input:disabled) {
-    background: #3a3a3a;
-    color: #8a8a8a;
+    background: var(--disabled);
+    color: var(--disabled-ink);
   }
   .file input {
     position: absolute;

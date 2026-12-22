@@ -19,6 +19,9 @@ describe("explorer state", () => {
         titre: "Talisman",
       }),
     ).toEqual({ periode: "all_time", artiste: "Air", album: "Moon Safari", titre: "Talisman" });
+    expect(parseExplorerSearch({ vue: "albums" }).vue).toBe("albums");
+    expect(parseExplorerSearch({ vue: "toString" }).vue).toBeUndefined();
+    expect(parseExplorerSearch({ vue: "albums", artiste: "Air" }).vue).toBeUndefined();
     expect(isPeriod("this_week")).toBe(true);
     expect(isPeriod("quarter")).toBe(false);
   });

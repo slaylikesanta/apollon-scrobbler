@@ -8,6 +8,7 @@
 <svelte:head><title>{m.favourites_title()} · Apollon</title></svelte:head>
 
 <Favourites
+  owner={data.owner}
   obsession={data.favourites.obsession}
   past={data.past}
   loved={data.favourites.loved}

@@ -1,21 +1,51 @@
-<!-- The obsession of the moment in large, the ones before it, then every loved track. -->
+<!-- The obsession of the moment in large, the ones before it, then every loved track (the next ones load as the end comes near). -->
 <script lang="ts">
-  import type { Favourite, ObsessionPeriod } from "../../api/index.ts";
+  import { api, type Favourite, type ObsessionPeriod } from "../../api/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Empty, Icon, type Item, Section, TrackRows } from "../../ui/kit/index.ts";
+  import { Empty, Icon, type Item, More, Section, TrackRows } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { clearObsession, removeObsessionPeriod, unloveTrack } from "./actions.ts";
 
   interface Props {
+    owner: string;
     obsession: Favourite | null;
     past: ObsessionPeriod[];
     loved: Favourite[];
     lovedTotal: number;
     canEdit: boolean;
   }
-  let { obsession, past, loved, lovedTotal, canEdit }: Props = $props();
+  let { owner, obsession, past, loved: first, lovedTotal, canEdit }: Props = $props();
+
+  let more = $state.raw<Favourite[]>([]);
+  let loading = $state(false);
+  let failed = $state(false);
+  let ended = $state(false);
+  const loved = $derived([...first, ...more]);
+  const done = $derived(ended || loved.length >= lovedTotal);
+
+  // A new first page (a track loved or unloved) starts the list again.
+  $effect(() => {
+    void first;
+    more = [];
+    ended = false;
+  });
+
+  async function loadMore() {
+    if (loading || done) return;
+    loading = true;
+    failed = false;
+    try {
+      const page = await api.favourites.loved(owner, { limit: 100, offset: loved.length });
+      more = [...more, ...page.items];
+      ended = page.items.length === 0;
+    } catch {
+      failed = true;
+    } finally {
+      loading = false;
+    }
+  }
 
   const item = (f: Favourite, detail?: string): Item => ({
     title: f.track,
@@ -98,6 +128,7 @@
           {/if}
         {/snippet}
       </TrackRows>
+      {#if !done}<More {loading} {failed} onmore={loadMore} />{/if}
     {:else}
       <Empty>{canEdit ? m.loved_none_owner() : m.loved_none()}</Empty>
     {/if}

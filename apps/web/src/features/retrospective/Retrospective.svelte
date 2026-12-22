@@ -1,5 +1,5 @@
 <!--
-  The year in review, from one request: the year and its selector, the year in figures, top
+  The year in review, from one request: the year and the others to go to, the year in figures, top
   artists, albums and tracks, the rhythm (months, hours or weekdays in one chart), discoveries, records.
 -->
 <script lang="ts">
@@ -16,10 +16,12 @@
     PeriodSelect,
     Carousel,
     Section,
+    Tabs,
     TrackRows,
     TrackTable,
   } from "../../ui/kit/index.ts";
   import { explorerPath, retrospectivePath, yearListPath, type YearListSlug } from "../paths/index.ts";
+  import { isTimed } from "./lists.ts";
   import {
     dayChart,
     hourChart,
@@ -28,8 +30,8 @@
     favourites,
     records,
     yearHero,
-    yearChoices,
     yearFigures,
+    yearTabs,
   } from "./model.ts";
 
   let { w, years, thisYear }: { w: Wrapped; years: number[]; thisYear: number } = $props();
@@ -115,14 +117,13 @@
     <h1 class="num">
       {w.listenCount > 0 ? `${m.nav_retro()} ${w.year}` : m.retro_empty({ year: w.year })}
     </h1>
-    <PeriodSelect
-      label={m.retro_years()}
-      value={String(w.year)}
-      options={yearChoices(years, w.year)}
-      href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
-    />
+    <div class="years">
+      <Tabs
+        label={m.retro_years()}
+        tabs={yearTabs(years, w.year, (y) => retrospectivePath(y === thisYear ? undefined : y))}
+      />
+    </div>
   </header>
-
 
   {#if w.listenCount > 0}
     <Section title={m.retro_in_brief()}>
@@ -150,7 +151,7 @@
 
     {#if tracks.length > 0}
       <Section title={m.top_tracks()} {...all("titres", w.topCounts.recordings, tracks.length)}>
-        <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={m.col_time_listened()} />
+        <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={isTimed(w.topTracks) ? m.col_time_listened() : m.col_listens()} />
       </Section>
     {/if}
 
@@ -220,16 +221,18 @@
     }
   }
   .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+  .years {
+    min-width: 0;
   }
   h1 {
-    font-size: var(--text-display);
+    font-size: var(--text-page);
     font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
   .brief {
     display: grid;

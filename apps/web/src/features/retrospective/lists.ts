@@ -28,7 +28,8 @@ export function listTitle(list: YearListSlug): string {
 type Rows = YearList["items"];
 
 /** Whether the list is ranked by listening time: a top of a year whose listens carried durations. */
-export const isTimed = (rows: Rows) => rows.some((r) => (r.listeningTimeMs ?? 0) > 0);
+export const isTimed = (rows: { listeningTimeMs?: number | null }[]) =>
+  rows.some((r) => (r.listeningTimeMs ?? 0) > 0);
 
 /** The line under the title: how many, which year, in what order. */
 export function listLead(page: Pick<YearList, "total" | "year" | "items">): string {

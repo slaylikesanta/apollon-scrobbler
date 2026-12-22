@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { Cover } from "../cover/index.ts";
-  import type { Item } from "./items.ts";
+  import { type Item, rankWidth } from "./items.ts";
 
   interface Props {
     items: Item[];
@@ -20,7 +20,7 @@
   let { items, title, extra, value, bare = false, round = false }: Props = $props();
 </script>
 
-<table class={{ bare, wide: Boolean(extra) }}>
+<table class={{ bare, wide: Boolean(extra) }} style:--rank="{rankWidth(items.length)}px">
   <thead>
     <tr>
       <th class="n">#</th>
@@ -66,7 +66,7 @@
   th {
     height: 32px;
     padding: 0 10px;
-    border-bottom: 1px solid #1c1c1c;
+    border-bottom: 1px solid var(--line-row);
     color: var(--faint);
     font-size: var(--text-label);
     font-weight: 600;
@@ -80,7 +80,7 @@
     vertical-align: middle;
   }
   tbody tr:hover td {
-    background: #121212;
+    background: var(--row-hover);
   }
   tbody tr:hover td:first-child {
     border-radius: var(--radius-m) 0 0 var(--radius-m);
@@ -89,7 +89,8 @@
     border-radius: 0 var(--radius-m) var(--radius-m) 0;
   }
   .n {
-    width: 40px;
+    /* The number, and the cell's padding. */
+    width: calc(var(--rank) + 20px);
     color: var(--faint);
     text-align: right;
   }
@@ -108,7 +109,7 @@
       width: 32%;
     }
     .extra .sub {
-      color: #e0e0e0;
+      color: var(--ink-soft);
       font-size: var(--text-m);
     }
   }

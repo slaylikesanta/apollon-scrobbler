@@ -12,10 +12,22 @@ export interface Item {
   extraHref?: string;
   /** The figure on the right or under the title ("312 écoutes"). */
   detail?: string;
+  /** Its part of the list's first figure, as a width ("48%"): a thin bar in rows, on wide screens. */
+  bar?: string;
   href?: string;
   lookup?: Lookup;
   mbid?: string | null;
   youtube?: string | null;
+}
+
+/** Room in pixels for the ranks of a list this long: two digits at least, wider past 99 and 999. */
+export const rankWidth = (length: number) => Math.max(20, String(length).length * 8 + 2);
+
+/** A link to one view of a screen, among others. */
+export interface Tab {
+  label: string;
+  href: string;
+  current: boolean;
 }
 
 export interface Bar {

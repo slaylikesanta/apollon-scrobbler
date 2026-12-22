@@ -5,6 +5,7 @@
   import { m } from "../../paraglide/messages.js";
   import { Carousel, Empty, Section, TrackTable } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
+  import { byListens } from "./model.ts";
   import SearchField from "../shell/SearchField.svelte";
 
   let { q, results }: { q: string; results: SearchResults | null } = $props();
@@ -42,7 +43,7 @@
     {#if results.albums.length > 0}
       <Section title={m.stat_albums()}>
         <Carousel
-          items={results.albums.map((a) => ({
+          items={byListens(results.albums, q, (a) => a.album).map((a) => ({
             title: a.album,
             subtitle: a.artist,
             subtitleHref: explorerPath({ periode: "all_time", artiste: a.artist }),
@@ -60,7 +61,7 @@
           title={m.col_title()}
           extra={m.col_album()}
           value={m.col_listens()}
-          items={results.tracks.map((t) => ({
+          items={byListens(results.tracks, q, (t) => t.track).map((t) => ({
             title: t.track,
             subtitle: t.artist,
             subtitleHref: explorerPath({ periode: "all_time", artiste: t.artist }),
