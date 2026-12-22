@@ -1,4 +1,4 @@
-import { parseYear } from "../retrospective/model.ts";
+import type { IconName } from "../../ui/kit/index.ts";
 
 /** Which section of the app an address belongs to, for the navigation's current item. */
 export type Section =
@@ -9,6 +9,14 @@ export type Section =
   | "favourites"
   | "search"
   | "settings";
+
+/** A link of the navigation, in the sidebar and in the phone's menu. */
+export interface NavLink {
+  section: Section;
+  href: string;
+  label: string;
+  icon: IconName;
+}
 
 const BY_PREFIX: [string, Section][] = [
   ["/explorer", "explorer"],
@@ -26,12 +34,5 @@ export function sectionOf(pathname: string): Section | null {
   return null;
 }
 
-/** The year a retrospective address shows (`?annee=2018`, `/retrospective/2018/artistes`), this year without one. */
-export function yearShown(
-  url: { pathname: string; searchParams: Pick<URLSearchParams, "get"> },
-  thisYear: number,
-) {
-  if (sectionOf(url.pathname) !== "retrospective") return null;
-  const inPath = /^\/retrospective\/(\d{4})(?:\/|$)/.exec(url.pathname)?.[1];
-  return parseYear(inPath ?? url.searchParams.get("annee"), thisYear);
-}
+/** How and why Apollon was made, on the owner's portfolio. */
+export const ARTICLE_URL = "https://dereje.cc/labs/apollon";

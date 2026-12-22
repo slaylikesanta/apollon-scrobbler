@@ -73,11 +73,11 @@
   .bar {
     width: 100%;
     border-radius: 2px 2px 0 0;
-    background: #2e2e2e;
+    background: var(--bar);
     transition: background-color 120ms;
   }
   .col.on .bar {
-    background: #6b6b6b;
+    background: var(--bar-on);
   }
   .bar.highlight,
   .col.on .bar.highlight {

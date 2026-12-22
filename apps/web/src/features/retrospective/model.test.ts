@@ -10,7 +10,7 @@ import {
   records,
   yearHero,
   weekdayNames,
-  yearChoices,
+  yearTabs,
   yearFigures,
 } from "./model.ts";
 
@@ -70,7 +70,7 @@ const wrapped = {
 describe("retrospective", () => {
   test("years with listens, newest first, and the one shown", () => {
     const values = (years: number[], shown: number) =>
-      yearChoices(years, shown).map((y) => Number(y.value));
+      yearTabs(years, shown, String).map((y) => Number(y.label));
     expect(values([2026, 2024, 2023], 2024)).toEqual([2026, 2024, 2023]);
     expect(values([2026, 2024], 2025)).toEqual([2026, 2025, 2024]);
     expect(values([], 2026)).toEqual([2026]);

@@ -103,5 +103,10 @@
       padding-left: 0;
       border-left: 0;
     }
+    /* A narrow column: the note takes a second line rather than losing its end. */
+    .grey {
+      white-space: normal;
+      text-wrap: balance;
+    }
   }
 </style>

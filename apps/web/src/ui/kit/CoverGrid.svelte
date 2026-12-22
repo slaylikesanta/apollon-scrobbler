@@ -10,7 +10,7 @@
   {#each items as item, i (item.title + (item.subtitle ?? "") + i)}
     <li>
       <a href={item.href}>
-        <Cover lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} radius="var(--radius-m)" />
+        <Cover lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} radius="var(--radius-s)" />
         <strong>{#if ranked}<span class="num">{i + 1}.&nbsp;</span>{/if}{item.title}</strong>
       </a>
       {#if item.subtitle}

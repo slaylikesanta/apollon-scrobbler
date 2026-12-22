@@ -10,4 +10,4 @@
   <title>{[s.titre ?? s.album, s.artiste, m.explore_title()].filter(Boolean).join(" · ")} · Apollon</title>
 </svelte:head>
 
-<Explorer data={data.explorer} />
+<Explorer data={data.explorer} owner={data.owner} />

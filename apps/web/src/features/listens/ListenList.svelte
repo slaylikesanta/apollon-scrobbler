@@ -120,11 +120,11 @@
     align-items: center;
     gap: 12px;
     min-height: 48px;
-    padding: 0 10px;
+    padding: 0 var(--space-2);
     border-radius: var(--radius-m);
   }
   li:hover {
-    background: #121212;
+    background: var(--row-hover);
   }
   .album {
     display: none;
@@ -136,7 +136,7 @@
     .album {
       display: block;
       overflow: hidden;
-      color: #e0e0e0;
+      color: var(--ink-soft);
       font-size: var(--text-m);
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -219,7 +219,7 @@
   .end :global(.more:hover),
   .end :global(.more[data-open]),
   .end :global(.more[aria-expanded="true"]) {
-    background: #2a2a2a;
+    background: var(--chip-hover);
     color: var(--ink);
   }
 </style>

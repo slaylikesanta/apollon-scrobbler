@@ -60,6 +60,6 @@
   }
   .light {
     background: var(--ink);
-    color: #000;
+    color: var(--on-ink);
   }
 </style>

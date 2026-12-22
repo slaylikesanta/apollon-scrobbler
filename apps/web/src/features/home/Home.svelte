@@ -4,12 +4,12 @@
   leading to the year in review.
 -->
 <script lang="ts">
-  import type { TopItem } from "../../api/index.ts";
-  import { formatAgo, formatCount, formatPlays } from "../../lib/format/index.ts";
+  import { formatAgo } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import { Button } from "@ui-sdk/svelte/button";
-  import { Carousel, Empty, type Figure, Figures, Icon, type Item, PeriodSelect, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { Carousel, Empty, type Figure, Figures, Icon, PeriodSelect, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { topItems } from "../explorer/items.ts";
   import { periodOptions } from "../explorer/model.ts";
   import { isLoved, lovedSet } from "../favourites/index.ts";
   import { ListenList, love, unlove } from "../listens/index.ts";
@@ -22,38 +22,9 @@
   const periode = $derived(data.period);
   const year = new Date().getUTCFullYear();
 
-  const artists: Item[] = $derived(
-    data.artists.map((a) => ({
-      title: a.artist,
-      detail: formatPlays(a.listenCount),
-      href: explorerPath({ periode, artiste: a.artist }),
-      lookup: { kind: "artist", artist: a.artist },
-    })),
-  );
-  const albums: Item[] = $derived(
-    data.albums.map((a: TopItem) => ({
-      title: a.album ?? "",
-      subtitle: a.artist,
-      subtitleHref: explorerPath({ periode, artiste: a.artist }),
-      detail: formatPlays(a.listenCount),
-      href: explorerPath({ periode, artiste: a.artist, album: a.album ?? undefined }),
-      mbid: a.mbids?.release,
-      lookup: { kind: "album", artist: a.artist, album: a.album },
-    })),
-  );
-  const tracks: Item[] = $derived(
-    data.tracks.map((t) => ({
-      title: t.track ?? "",
-      subtitle: t.artist,
-      subtitleHref: explorerPath({ periode, artiste: t.artist }),
-      extra: t.album ?? "",
-      extraHref: t.album ? explorerPath({ periode, artiste: t.artist, album: t.album }) : undefined,
-      detail: formatCount(t.listenCount),
-      href: explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track ?? undefined }),
-      mbid: t.mbids?.release,
-      lookup: { kind: "album", artist: t.artist, album: t.album, track: t.track },
-    })),
-  );
+  const artists = $derived(topItems("artistes", data.artists, periode));
+  const albums = $derived(topItems("albums", data.albums, periode));
+  const tracks = $derived(topItems("titres", data.tracks, periode));
   const loved = $derived(lovedSet(data.loved));
   const empty = $derived(data.summary.listenCount === 0);
   // What plays now, else the last listen: the first thing the page says.
@@ -73,9 +44,8 @@
 <div class="page">
   {#if latest && t && sleeve}
     <header class="now">
-      <div class="tint" aria-hidden="true"><Cover mbid={t.mbids?.release} lookup={sleeve} /></div>
       <a class="sleeve" href={explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track })} tabindex="-1" aria-hidden="true">
-        <Cover mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} radius="var(--radius-m)" />
+        <Cover mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} radius="var(--radius-s)" />
       </a>
       <div class="now-text">
         <span class={["overline", { live: latest.live }]}>
@@ -120,13 +90,13 @@
   {/if}
 
   {#if albums.length > 0}
-    <Section title={m.top_albums()} href={explorerPath({ periode })} arrows>
+    <Section title={m.top_albums()} href={explorerPath({ periode, vue: "albums" })} arrows>
       <Carousel items={albums} />
     </Section>
   {/if}
 
   {#if tracks.length > 0}
-    <Section title={m.top_tracks()} href={explorerPath({ periode })}>
+    <Section title={m.top_tracks()} href={explorerPath({ periode, vue: "titres" })}>
       <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={m.col_listens()} />
     </Section>
   {/if}
@@ -156,35 +126,15 @@
     gap: 40px;
     padding: var(--space-5) var(--page-x) 0;
   }
-  /* What plays now (or played last): a band across the page, tinted by its sleeve. */
+  /* What plays now (or played last): its sleeve and title, straight on the black page. */
   .now {
-    position: relative;
-    isolation: isolate;
     display: flex;
     align-items: flex-end;
     gap: var(--space-5);
-    margin: calc(-1 * var(--space-5)) calc(-1 * var(--page-x)) 0;
-    padding: var(--space-6) var(--page-x) 0;
-  }
-  .tint {
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 -40px;
-    overflow: hidden;
-    opacity: 0.5;
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  }
-  .tint :global(.cover) {
-    position: absolute;
-    inset: -40%;
-    width: 180%;
-    aspect-ratio: auto;
-    filter: blur(70px) saturate(1.3);
   }
   .sleeve {
-    width: clamp(112px, 14vw, 180px);
+    width: clamp(112px, 18vw, 220px);
     flex: none;
-    box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
   }
   .now-text {
     display: grid;
@@ -198,10 +148,10 @@
   }
   h1 {
     overflow: hidden;
-    font-size: var(--text-page);
+    font-size: var(--text-display);
     font-weight: 700;
     line-height: 1.15;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -279,7 +229,6 @@
   @media (max-width: 599px) {
     .now {
       gap: var(--space-4);
-      padding-top: var(--space-5);
     }
     h1 {
       font-size: var(--text-section);
@@ -303,7 +252,7 @@
     transition: background-color 120ms;
   }
   .retro:hover {
-    background: #262626;
+    background: var(--field-hover);
   }
   .retro-text {
     display: grid;
@@ -324,11 +273,11 @@
     padding: 0 18px;
     border-radius: 999px;
     background: var(--ink);
-    color: #000;
+    color: var(--on-ink);
     font-size: var(--text-m);
     font-weight: 600;
   }
   .retro:hover .retro-go {
-    background: #e2e2e2;
+    background: var(--ink-hover);
   }
 </style>

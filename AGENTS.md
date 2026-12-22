@@ -47,24 +47,27 @@ packages/
   Auth refuses sign-in with 403 "Invalid origin"), then `locals` (api, utcOffset, owner) and Paraglide's language. Libraries that
   Vite cannot discover through Paraglide's virtual modules are listed in `prebundle` (vite.config.ts): add new ones there.
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
-- `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
-- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Section, Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
+- `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone, theme.
+- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
   Highlights, Facts, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
   are ui-sdk Svelte components, unstyled and styled by their `data-slot` attributes in `src/app.css`.
 - Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the
   rest in each component's scoped `<style>`. The font (Inter Tight) is self-hosted through `@fontsource-variable`. The look is a
-  dark streaming-app one: black background, flat surfaces, square covers and round artist photos, one cyan accent used sparingly.
+  streaming-app one: black (or white) background, flat surfaces, square covers and round artist photos, one cyan accent used sparingly.
+- Light and dark: every colour is a token written `light-dark(light, dark)` in `src/app.css`; components never hard-code one.
+  The choice (system, light, dark; `features/theme`: a sun or moon button in the top bar, the phone menu and the sign-in pages, all three in the settings) is the `theme` cookie: `hooks.server.ts` writes it on `<html data-theme>` with
+  the `theme-color` metas (`lib/theme.ts`), so the first paint is right and there is no flash. Never set it from a script on load.
 - Covers: every image goes through `/covers` (`src/edge/covers.ts`): resolved once (Cover Art Archive by MBID, else Deezer by name with
   strict name checks, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket
   `apollon-artwork`) and served with immutable headers; misses are stored as markers. Bump `RESOLVER` to retry stored misses,
   the storage prefix to re-resolve found images, and `LOOKUP_VERSION` (ui/cover/artwork.ts) when browsers must drop cached answers.
   Warm-up: `vpx scripts/warm-covers.ts <origin> <user>`. With no artwork the cover is a neutral tile with a note.
-- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell),
+- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: the sidebar on computers, a burger menu holding the same links on phones),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.
 - The retrospective shows the start of each list; `/retrospective/<year>/<list>` (`YEAR_LIST_SLUGS` in `features/paths`) shows it in
-  full, page by page, from `/v1/users/{u}/stats/wrapped/{list}` (computed and cached in blocks of 500 rows). The sidebar's years
-  come from `/stats/years`.
+  full, page by page, from `/v1/users/{u}/stats/wrapped/{list}` (computed and cached in blocks of 500 rows). The years (tabs
+  at the top of the review and of the full lists) come from `/stats/years`.
 - Messages are Paraglide's (`messages/fr.json`, `en.json`, French first); keep both files with the same keys.
 - Dates are formatted in UTC after shifting by the viewer's offset (`lib/timezone.ts`, cookie `utc_offset` for SSR) so server and browser render the same text.
 - `vp run check` in apps/web runs svelte-check (component types); `vp check` at the root lints and type-checks the TypeScript.

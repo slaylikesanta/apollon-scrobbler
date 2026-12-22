@@ -13,15 +13,15 @@ import {
 } from "../../lib/format/index.ts";
 import { dateFormat } from "../../lib/locale.ts";
 import { m } from "../../paraglide/messages.js";
-import type { Bar, Fact, Figure, Highlight } from "../../ui/kit/items.ts";
+import type { Bar, Fact, Figure, Highlight, Tab } from "../../ui/kit/items.ts";
 import type { Period } from "../explorer/model.ts";
 import { explorerPath } from "../paths/index.ts";
 
 /** The years to choose from, newest first: those with listens, and the one shown even without any. */
-export function yearChoices(years: number[], shown: number): { value: string; label: string }[] {
+export function yearTabs(years: number[], shown: number, href: (year: number) => string): Tab[] {
   return [...new Set([...years, shown])]
     .sort((a, b) => b - a)
-    .map((y) => ({ value: String(y), label: String(y) }));
+    .map((y) => ({ label: String(y), href: href(y), current: y === shown }));
 }
 
 /** A change against the year before, or nothing when that year had none to compare. */

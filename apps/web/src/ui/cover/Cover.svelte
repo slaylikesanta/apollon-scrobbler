@@ -1,7 +1,7 @@
 <!--
   A square sleeve (round for artists). Tries each artwork source in turn; the last one, a /covers lookup,
-  is retried once after a pause (a first visit asks for many new covers at once). With no artwork at all,
-  a neutral tile with a note.
+  is retried once after a pause (a first visit asks for many new covers at once). A plain tile while it
+  loads; a note on it only once no source has any artwork.
 -->
 <script lang="ts">
   import { artworkSources, type Lookup } from "./artwork.ts";
@@ -28,6 +28,8 @@
   const key = $derived(sources.join("|"));
   let index = $state(0);
   let retried = $state(false);
+  /** Every source was tried, the last one twice: there is no artwork. */
+  let exhausted = $state(false);
   /** The source that finished loading: the image shows only while it is still the one asked for. */
   let loadedSrc = $state<string | null>(null);
 
@@ -35,6 +37,7 @@
     void key;
     index = 0;
     retried = false;
+    exhausted = false;
   });
 
   const src = $derived(sources[index]);
@@ -56,7 +59,10 @@
       const again = index;
       index = sources.length;
       setTimeout(() => (index = again), 4000);
-    } else index = sources.length;
+    } else {
+      index = sources.length;
+      exhausted = true;
+    }
   }
 </script>
 
@@ -65,7 +71,7 @@
   aria-hidden="true"
   style:border-radius={round ? "50%" : (radius ?? "var(--radius-s)")}
 >
-  {#if !loaded}
+  {#if exhausted || sources.length === 0}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
       <path d="M9 18V5l12-2v13" />
       <circle cx="6" cy="18" r="3" />

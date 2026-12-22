@@ -4,33 +4,70 @@
 @import "@fontsource-variable/inter-tight";
 
 /*
- * Apollon: flat black, bold tight sans-serif, square covers and round artist photos doing the visual work.
- * One accent (cyan), used sparingly: active tab, bars, progress. No gradients, no glow.
+ * Apollon: flat black (or flat white), bold tight sans-serif, square covers and round artist photos doing the
+ * visual work. One accent (cyan), used sparingly: active tab, bars, progress. No gradients, no glow.
  * Colours and spacing are custom properties; components style themselves in their own <style> blocks.
+ *
+ * Every colour is a token written light-dark(light, dark): the one place to change either theme. The scheme is the
+ * device's, unless <html data-theme> (written by the server from the cookie, see lib/theme.ts) forces one.
  */
 :root {
-  color-scheme: dark;
-  --bg: #000;
-  --surface: #0b0b0c;
-  --raised: #1a1a1c;
-  --hover: #242427;
-  --line: rgb(255 255 255 / 8%);
-  --line-strong: rgb(255 255 255 / 16%);
-  /* Three text levels: white, grey, dim grey. */
-  --ink: #fff;
-  --muted: #a0a0a0;
-  --faint: #6b6b6b;
-  --accent: #33ffee;
-  --accent-ink: #000;
-  --accent-soft: rgb(51 255 238 / 12%);
-  --up: #33ffee;
-  --down: #ff6b6b;
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #000);
+  --surface: light-dark(#f7f7f8, #0b0b0c);
+  --raised: light-dark(#ececee, #1a1a1c);
+  --hover: light-dark(#e2e2e5, #242427);
+  --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 8%));
+  --line-strong: light-dark(rgb(0 0 0 / 18%), rgb(255 255 255 / 16%));
+  /* Hairlines between rows, and along the sidebar. */
+  --line-row: light-dark(#ececee, #1c1c1c);
+  --line-edge: light-dark(#ebebed, #161616);
+  /* Three text levels: ink, grey, dim grey. --ink-soft: a second column that still reads as text. */
+  --ink: light-dark(#0a0a0a, #fff);
+  --ink-soft: light-dark(#2e2e31, #e0e0e0);
+  --muted: light-dark(#5a5a5f, #a0a0a0);
+  --faint: light-dark(#69696e, #6b6b6b);
+  --placeholder: light-dark(#69696e, #7a7a7a);
+  /* Filled with ink: primary buttons, chosen chips. Their text, and their hover and pressed fills. */
+  --on-ink: light-dark(#fff, #000);
+  --ink-hover: light-dark(#2c2c2f, #e2e2e2);
+  --ink-active: light-dark(#444448, #c8c8c8);
+  /* The light theme's cyan is darker: the bright one cannot be read on white. */
+  --accent: light-dark(#007d76, #33ffee);
+  --accent-ink: light-dark(#fff, #000);
+  --accent-soft: light-dark(rgb(0 125 118 / 10%), rgb(51 255 238 / 12%));
+  --up: light-dark(#007d76, #33ffee);
+  --down: light-dark(#c92a2a, #ff6b6b);
   /* Form errors: a magenta red, as a thin line and small helper text. */
-  --danger: #ff3d71;
+  --danger: light-dark(#cf1049, #ff3d71);
+  --danger-soft: light-dark(rgb(207 16 73 / 8%), rgb(255 61 113 / 12%));
   /* Filled controls: rest, hover, focus. */
-  --field: #1f1f1f;
-  --field-hover: #262626;
-  --field-focus: #303030;
+  --field: light-dark(#f0f0f2, #1f1f1f);
+  --field-hover: light-dark(#e8e8eb, #262626);
+  --field-focus: light-dark(#e2e2e6, #303030);
+  --chip: light-dark(#efeff1, #1f1f1f);
+  --chip-hover: light-dark(#e4e4e7, #2a2a2a);
+  --chip-active: light-dark(#d9d9dd, #333);
+  --row-hover: light-dark(#f4f4f5, #121212);
+  --veil: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
+  --disabled: light-dark(#dedee1, #3a3a3a);
+  --disabled-ink: light-dark(#85858a, #8a8a8a);
+  /* Charts: a bar, and the one under the pointer. --bar-thin: the thin bars of ranked rows. */
+  --bar: light-dark(#d9d9dd, #2e2e2e);
+  --bar-on: light-dark(#9a9aa0, #6b6b6b);
+  --bar-thin: light-dark(#c6c6cb, #3a3a3a);
+  /* Switches and check boxes, off. */
+  --track: light-dark(#c6c6cb, #3a3a3a);
+  --track-hover: light-dark(#b4b4ba, #474747);
+  --box: light-dark(#85858a, #6b6b6b);
+  /* Above the page: menus and toasts. */
+  --menu: light-dark(#fff, #242424);
+  --menu-lit: light-dark(#efeff1, #333);
+  --toast: light-dark(#fff, #2a2a2a);
+  --shadow-menu: 0 12px 32px light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 55%));
+  --shadow-toast: 0 8px 24px light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 50%));
+  --bg-veil: light-dark(rgb(255 255 255 / 92%), rgb(0 0 0 / 92%));
+  --focus-ring: light-dark(rgb(0 0 0 / 70%), rgb(255 255 255 / 70%));
 
   --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
   /*
@@ -52,7 +89,6 @@
   --radius-s: 2px;
   --radius-m: 6px;
   --radius-l: 8px;
-  --chip: #1f1f1f;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -62,8 +98,14 @@
   --space-7: 48px;
   --page-x: 16px;
   --sidebar: 232px;
-  --tabbar: 60px;
   --content-max: 1480px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* Tiny uppercase letter-spaced labels: overlines, metadata badges. */
@@ -177,16 +219,16 @@ img {
   white-space: nowrap;
 }
 
-/* Keyboard focus: a thin light ring, only when navigating by keyboard. */
+/* Keyboard focus: a thin ring, only when navigating by keyboard. */
 :focus-visible {
-  outline: 1px solid rgb(255 255 255 / 70%);
+  outline: 1px solid var(--focus-ring);
   outline-offset: 2px;
 }
 :focus:not(:focus-visible) {
   outline: none;
 }
 
-/* ui-sdk parts used across the app. Buttons are pills: white primary, dark quiet. */
+/* ui-sdk parts used across the app. Buttons are pills: ink primary, grey quiet. */
 [data-slot="button"] {
   display: inline-flex;
   align-items: center;
@@ -197,7 +239,7 @@ img {
   border: 0;
   border-radius: 999px;
   background: var(--ink);
-  color: #000;
+  color: var(--on-ink);
   font-weight: 600;
   font-size: var(--text-m);
   white-space: nowrap;
@@ -207,10 +249,10 @@ img {
     transform 80ms;
 }
 [data-slot="button"]:hover {
-  background: #e2e2e2;
+  background: var(--ink-hover);
 }
 [data-slot="button"]:active {
-  background: #c8c8c8;
+  background: var(--ink-active);
   transform: scale(0.98);
 }
 [data-slot="button"][data-variant="quiet"] {
@@ -218,22 +260,22 @@ img {
   color: var(--ink);
 }
 [data-slot="button"][data-variant="quiet"]:hover {
-  background: #2a2a2a;
+  background: var(--chip-hover);
 }
 [data-slot="button"][data-variant="quiet"]:active {
-  background: #333;
+  background: var(--chip-active);
 }
 [data-slot="button"][data-variant="danger"] {
   background: transparent;
   color: var(--danger);
 }
 [data-slot="button"][data-variant="danger"]:hover {
-  background: rgb(255 61 113 / 12%);
+  background: var(--danger-soft);
 }
 [data-slot="button"][data-disabled],
 [data-slot="button"]:disabled {
-  background: #3a3a3a;
-  color: #8a8a8a;
+  background: var(--disabled);
+  color: var(--disabled-ink);
   cursor: default;
   transform: none;
 }
@@ -284,7 +326,7 @@ select:focus-visible {
 }
 [data-slot="input"]::placeholder,
 textarea::placeholder {
-  color: #7a7a7a;
+  color: var(--placeholder);
 }
 [data-slot="field"][data-invalid] [data-slot="input"],
 [data-slot="input"][aria-invalid="true"] {
@@ -295,7 +337,7 @@ textarea::placeholder {
   opacity: 0.45;
   cursor: not-allowed;
 }
-/* Browser and password-manager autofill keep the dark fill and white text. */
+/* Browser and password-manager autofill keep the field's fill and text. */
 [data-slot="input"]:-webkit-autofill,
 [data-slot="input"]:-webkit-autofill:hover,
 [data-slot="input"]:-webkit-autofill:focus,
@@ -305,9 +347,9 @@ textarea::placeholder {
   box-shadow: inset 0 0 0 1000px var(--field-focus);
   transition: background-color 100000s 0s;
 }
-/* Date and time pickers: a light icon on the dark field. */
+/* Date and time pickers: the browser draws the icon for the scheme; only soften it. */
 [data-slot="input"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.7);
+  opacity: 0.7;
   cursor: pointer;
 }
 
@@ -332,14 +374,14 @@ textarea::placeholder {
   font-size: var(--text-s);
 }
 
-/* Check boxes: a small square, white with a black tick when on. */
+/* Check boxes: a small square, filled with ink when on. */
 input[type="checkbox"] {
   display: inline-grid;
   place-content: center;
   width: 16px;
   height: 16px;
   margin: 0;
-  border: 1.5px solid #6b6b6b;
+  border: 1.5px solid var(--box);
   border-radius: 3px;
   background: transparent;
   appearance: none;
@@ -354,12 +396,12 @@ input[type="checkbox"]:checked::after {
   width: 8px;
   height: 4px;
   margin-top: -2px;
-  border: solid #000;
+  border: solid var(--on-ink);
   border-width: 0 0 2px 2px;
   rotate: -45deg;
 }
 
-/* Segmented controls are separate chips: the chosen one white, the others dark grey. */
+/* Segmented controls are separate chips: the chosen one filled with ink, the others grey. */
 [data-slot="segmented-control"] {
   display: inline-flex;
   gap: 8px;
@@ -382,20 +424,20 @@ input[type="checkbox"]:checked::after {
   transition: background-color 120ms;
 }
 [data-slot="segmented-control-item"]:not([data-checked]):hover {
-  background: #2a2a2a;
+  background: var(--chip-hover);
 }
 [data-slot="segmented-control-item"][data-checked] {
   background: var(--ink);
-  color: #000;
+  color: var(--on-ink);
 }
 
 /*
- * Menus: the trigger stays lit while its menu is open; the panel is a solid dark surface;
+ * Menus: the trigger stays lit while its menu is open; the panel is a solid surface;
  * the item under the pointer or the keyboard is lit; a chosen item carries a tick on the right.
  */
 [data-slot="menu-trigger"][aria-expanded="true"],
 [data-slot="menu-trigger"][data-open] {
-  background: #2a2a2a;
+  background: var(--chip-hover);
   color: var(--ink);
 }
 [data-slot="menu-content"],
@@ -404,8 +446,8 @@ input[type="checkbox"]:checked::after {
   padding: 6px;
   border: 0;
   border-radius: var(--radius-l);
-  background: #242424;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 55%);
+  background: var(--menu);
+  box-shadow: var(--shadow-menu);
   color: var(--ink);
   outline: none;
 }
@@ -427,7 +469,7 @@ input[type="checkbox"]:checked::after {
 }
 [data-slot="menu-item"][data-highlighted],
 [data-slot="select-item"][data-highlighted] {
-  background: #333;
+  background: var(--menu-lit);
 }
 [data-slot="select-item"] {
   min-height: 36px;
@@ -456,10 +498,10 @@ input[type="checkbox"]:checked::after {
 [data-slot="menu-separator"] {
   height: 1px;
   margin: 6px 4px;
-  background: rgb(255 255 255 / 8%);
+  background: var(--line);
 }
 
-/* Switches: dark grey track when off, white when on, the thumb sliding across. */
+/* Switches: grey track when off, ink when on, the thumb sliding across. */
 [data-slot="switch"] {
   position: relative;
   flex: none;
@@ -468,12 +510,12 @@ input[type="checkbox"]:checked::after {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #3a3a3a;
+  background: var(--track);
   cursor: pointer;
   transition: background-color 150ms;
 }
 [data-slot="switch"]:hover {
-  background: #474747;
+  background: var(--track-hover);
 }
 [data-slot="switch"][data-checked] {
   background: var(--ink);
@@ -492,7 +534,7 @@ input[type="checkbox"]:checked::after {
 }
 [data-slot="switch-thumb"][data-checked] {
   translate: 16px 0;
-  background: #000;
+  background: var(--on-ink);
 }
 [data-slot="switch"][data-disabled] {
   opacity: 0.45;
@@ -502,7 +544,7 @@ input[type="checkbox"]:checked::after {
 [data-slot="toast-region"] {
   position: fixed;
   z-index: 50;
-  bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom));
+  bottom: calc(16px + env(safe-area-inset-bottom));
   left: 50%;
   translate: -50% 0;
   display: grid;
@@ -517,14 +559,14 @@ input[type="checkbox"]:checked::after {
 [data-slot="toast"] {
   padding: 12px 16px;
   border-radius: var(--radius-m);
-  background: #2a2a2a;
+  background: var(--toast);
   color: var(--ink);
   font-size: var(--text-m);
   font-weight: 500;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+  box-shadow: var(--shadow-toast);
 }
 [data-slot="toast"][data-type="error"] {
   box-shadow:
     inset 3px 0 0 var(--danger),
-    0 8px 24px rgb(0 0 0 / 50%);
+    var(--shadow-toast);
 }

@@ -4,6 +4,6 @@
   let { data, children } = $props();
 </script>
 
-<Shell viewer={data.viewer} years={data.years} thisYear={data.thisYear}>
+<Shell viewer={data.viewer}>
   {@render children()}
 </Shell>

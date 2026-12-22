@@ -1,9 +1,11 @@
-<!-- Every listen, newest first, under a heading per day; older ones load at the bottom. -->
+<!-- Every listen, newest first, under a heading per day; older ones load as the end comes near. -->
 <script lang="ts">
+  import { tick } from "svelte";
+  import { snapshot } from "$app/navigation";
   import { api, type Listen } from "../../api/index.ts";
   import { formatCount, formatDayStringWithYear } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty } from "../../ui/kit/index.ts";
+  import { Empty, More } from "../../ui/kit/index.ts";
   import { ListenList, olderCursor, PAGE_SIZE } from "../listens/index.ts";
   import { byDay } from "./model.ts";
 
@@ -16,9 +18,10 @@
   }
   let { owner, first, total, loved, canEdit }: Props = $props();
 
-  let more = $state<Listen[]>([]);
+  let more = $state.raw<Listen[]>([]);
   let cursor = $state<number | null>(null);
   let loading = $state(false);
+  let failed = $state(false);
 
   // A new first page (after a delete, or another start date) starts the list again.
   $effect(() => {
@@ -29,16 +32,30 @@
   const days = $derived(byDay([...first.listens, ...more]));
 
   async function loadOlder() {
-    if (cursor === null) return;
+    if (loading || cursor === null) return;
     loading = true;
+    failed = false;
     try {
       const page = await api.listens.list(owner, { before: cursor, limit: PAGE_SIZE });
       more = [...more, ...page.listens];
       cursor = olderCursor(page);
+    } catch {
+      failed = true;
     } finally {
       loading = false;
     }
   }
+
+  // Coming back from an artist's page finds the listens already loaded, and the place in them.
+  snapshot({
+    id: "history",
+    capture: () => ({ more, cursor, top: scrollY }),
+    restore: (visit) => {
+      more = visit.more;
+      cursor = visit.cursor;
+      void tick().then(() => scrollTo(0, visit.top));
+    },
+  });
 </script>
 
 <div class="page">
@@ -62,11 +79,7 @@
     </section>
   {/each}
 
-  {#if cursor !== null}
-    <button class="older" onclick={loadOlder} disabled={loading}>
-      {loading ? m.loading() : m.history_more()}
-    </button>
-  {/if}
+  {#if cursor !== null}<More {loading} {failed} onmore={loadOlder} />{/if}
 </div>
 
 <style>
@@ -102,9 +115,10 @@
       gap: 12px;
       height: 32px;
       align-items: center;
-      margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-4));
-      padding: 0 10px 0 54px;
-      border-bottom: 1px solid #1c1c1c;
+      margin-bottom: calc(-1 * var(--space-4));
+      /* Past the covers: 32px and the gap. */
+      padding-left: 44px;
+      border-bottom: 1px solid var(--line-row);
       color: var(--faint);
       font-size: var(--text-label);
       font-weight: 600;
@@ -134,16 +148,5 @@
     h2 {
       top: 60px;
     }
-  }
-  .older {
-    justify-self: center;
-    padding: 10px 20px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--raised);
-    font-weight: 600;
-  }
-  .older:hover {
-    background: var(--hover);
   }
 </style>

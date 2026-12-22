@@ -66,12 +66,13 @@ export function formatAgo(seconds: number, now = Date.now() / 1000): string {
   return formatDate(seconds);
 }
 
-/** Listens of today show the clock time ("18:42"), older ones how long ago. */
+/** Listens of today show the clock time ("18:42"), yesterday's the day too ("hier 18:42"), older ones how long ago. */
 export function formatListenedAt(seconds: number, now = Date.now() / 1000): string {
   const diff = now - seconds;
   if (diff < 3600) return formatAgo(seconds, now);
-  if (localDate(seconds).toISOString().slice(0, 10) === localDate(now).toISOString().slice(0, 10))
-    return formatTime(seconds);
+  const day = (at: number) => localDate(at).toISOString().slice(0, 10);
+  if (day(seconds) === day(now)) return formatTime(seconds);
+  if (day(seconds) === day(now - DAY)) return `${m.ago_yesterday()} ${formatTime(seconds)}`;
   return formatAgo(seconds, now);
 }
 

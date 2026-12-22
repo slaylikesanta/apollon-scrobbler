@@ -1,8 +1,11 @@
-<!-- A dense ranked list (tracks, artists): rank, small cover, title over subtitle, figure on the right. -->
+<!--
+  A dense ranked list (tracks, artists): rank, small cover, title over subtitle, figure on the right, and
+  between them on wide screens a thin bar when the items carry one.
+-->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { Cover } from "../cover/index.ts";
-  import type { Item } from "./items.ts";
+  import { type Item, rankWidth } from "./items.ts";
 
   interface Props {
     items: Item[];
@@ -16,7 +19,7 @@
   let { items, ranked = false, round = false, trailing, current }: Props = $props();
 </script>
 
-<ol class={{ ranked }}>
+<ol class={{ ranked, barred: items.some((i) => i.bar) }} style:--rank="{rankWidth(items.length)}px">
   {#each items as item, i (item.title + (item.subtitle ?? "") + i)}
     <li aria-current={i === current ? "true" : undefined}>
       {#if ranked}<span class="rank num">{i + 1}</span>{/if}
@@ -31,6 +34,7 @@
           {:else}<span class="sub">{item.subtitle}</span>{/if}
         {/if}
       </span>
+      {#if item.bar}<span class="bar" aria-hidden="true"><i style:width={item.bar}></i></span>{/if}
       {#if item.detail}<span class="detail num">{item.detail}</span>{/if}
       {#if trailing}{@render trailing(i)}{/if}
     </li>
@@ -54,7 +58,31 @@
     border-radius: var(--radius-s);
   }
   .ranked li {
-    grid-template-columns: 22px 40px minmax(0, 1fr) auto auto;
+    grid-template-columns: var(--rank) 40px minmax(0, 1fr) auto auto;
+  }
+  .bar {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .barred.ranked li {
+      grid-template-columns: var(--rank) 40px minmax(0, 1fr) minmax(0, 1.6fr) 96px;
+    }
+    .barred .detail {
+      text-align: right;
+    }
+    .bar {
+      display: block;
+    }
+    .bar i {
+      display: block;
+      min-width: 2px;
+      height: 4px;
+      border-radius: var(--radius-s);
+      background: var(--bar-thin);
+    }
+    li:hover .bar i {
+      background: var(--faint);
+    }
   }
   li:hover {
     background: var(--raised);

@@ -23,6 +23,14 @@ describe("paths", () => {
     );
   });
 
+  test("a ranking other than the artists' is named, until an artist is chosen", () => {
+    expect(explorerPath({ vue: "artistes" })).toBe("/explorer");
+    expect(explorerPath({ periode: "this_year", vue: "titres" })).toBe(
+      "/explorer?periode=this_year&vue=titres",
+    );
+    expect(explorerPath({ vue: "albums", artiste: "Air" })).toBe("/explorer?artiste=Air");
+  });
+
   test("year and query", () => {
     expect(retrospectivePath(2025)).toBe("/retrospective?annee=2025");
     expect(retrospectivePath()).toBe("/retrospective");

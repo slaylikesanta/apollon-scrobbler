@@ -3,8 +3,8 @@
  * The screens build links only from here, so a route's name or its query parameters change in one place.
  */
 import { splitArtistCredit } from "@scrobbler/core";
-import type { Period } from "../explorer/model.ts";
-import { DEFAULT_PERIOD } from "../explorer/model.ts";
+import type { Period, View } from "../explorer/model.ts";
+import { DEFAULT_PERIOD, DEFAULT_VIEW } from "../explorer/model.ts";
 
 const enc = encodeURIComponent;
 
@@ -21,6 +21,8 @@ export const homePath = (period?: Period) =>
 
 export interface ExplorerTarget {
   periode?: Period;
+  /** What is ranked, before an artist is chosen. */
+  vue?: View;
   artiste?: string;
   album?: string;
   titre?: string;
@@ -36,6 +38,7 @@ export const pageArtist = (credit: string) => splitArtistCredit(credit)[0] ?? cr
 export const explorerPath = (t: ExplorerTarget = {}) =>
   withQuery("/explorer", {
     periode: t.periode === DEFAULT_PERIOD ? undefined : t.periode,
+    vue: t.artiste || t.vue === DEFAULT_VIEW ? undefined : t.vue,
     artiste: t.artiste === undefined ? undefined : pageArtist(t.artiste),
     album: t.artiste ? t.album : undefined,
     titre: t.artiste ? t.titre : undefined,

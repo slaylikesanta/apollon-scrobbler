@@ -7,10 +7,10 @@
   import { snapshot } from "$app/navigation";
   import { api, type YearList } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty, PeriodSelect, TrackTable } from "../../ui/kit/index.ts";
+  import { Empty, More, Tabs, TrackTable } from "../../ui/kit/index.ts";
   import { YEAR_LIST_SLUGS, yearListPath, type YearListSlug } from "../paths/index.ts";
   import { isTimed, LIST_PAGE, listItems, listLead, listTitle } from "./lists.ts";
-  import { yearChoices } from "./model.ts";
+  import { yearTabs } from "./model.ts";
 
   interface Props {
     owner: string;
@@ -65,20 +65,6 @@
       void tick().then(() => scrollTo(0, visit.top));
     },
   });
-
-  let end: HTMLElement | undefined = $state();
-  // Observed again after each page: an end still in view then loads the next one. After an error, the button decides.
-  $effect(() => {
-    if (!end || loading || failed) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) void loadMore();
-      },
-      { rootMargin: "800px" },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  });
 </script>
 
 <div class="page">
@@ -87,12 +73,7 @@
       <h1>{listTitle(list)}</h1>
       <p class="num">{listLead(first)}</p>
     </div>
-    <PeriodSelect
-      label={m.retro_years()}
-      value={String(first.year)}
-      options={yearChoices(years, first.year)}
-      href={(y) => yearListPath(Number(y), list)}
-    />
+    <Tabs label={m.retro_years()} tabs={yearTabs(years, first.year, (y) => yearListPath(y, list))} />
   </header>
 
   {#if items.length === 0}
@@ -107,11 +88,7 @@
     />
   {/if}
 
-  {#if !done}
-    <button class="more" bind:this={end} onclick={loadMore} disabled={loading}>
-      {loading ? m.loading() : failed ? m.retry() : m.see_more()}
-    </button>
-  {/if}
+  {#if !done}<More {loading} {failed} onmore={loadMore} />{/if}
 </div>
 
 <style>
@@ -121,10 +98,9 @@
     padding: var(--space-4) var(--page-x) 0;
   }
   header {
-    display: flex;
-    align-items: start;
-    justify-content: space-between;
-    gap: var(--space-3);
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
   }
   header div {
     display: grid;
@@ -139,16 +115,5 @@
   }
   header p {
     color: var(--muted);
-  }
-  .more {
-    justify-self: center;
-    padding: 10px 20px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--raised);
-    font-weight: 600;
-  }
-  .more:hover {
-    background: var(--hover);
   }
 </style>
