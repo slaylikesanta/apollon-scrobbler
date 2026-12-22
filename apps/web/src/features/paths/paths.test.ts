@@ -2,10 +2,12 @@ import { describe, expect, test } from "vite-plus/test";
 import {
   explorerPath,
   homePath,
+  isYearListSlug,
   legacyPath,
   pageArtist,
   retrospectivePath,
   searchPath,
+  yearListPath,
 } from "./paths.ts";
 
 describe("paths", () => {
@@ -24,6 +26,9 @@ describe("paths", () => {
   test("year and query", () => {
     expect(retrospectivePath(2025)).toBe("/retrospective?annee=2025");
     expect(retrospectivePath()).toBe("/retrospective");
+    expect(yearListPath(2018, "nouveaux-artistes")).toBe("/retrospective/2018/nouveaux-artistes");
+    expect(isYearListSlug("titres")).toBe(true);
+    expect(isYearListSlug("toString")).toBe(false);
     expect(searchPath("jul")).toBe("/recherche?q=jul");
   });
 

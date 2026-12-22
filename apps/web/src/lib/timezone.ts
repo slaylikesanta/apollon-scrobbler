@@ -12,6 +12,10 @@ export function offsetFromCookie(cookie: string | null): number {
   return Number.isFinite(value) && Math.abs(value) <= 14 * 60 ? value : 0;
 }
 
+/** The calendar year it is for a viewer at this offset (minutes). */
+export const localYear = (offset: number, now = Date.now()) =>
+  new Date(now + offset * 60_000).getUTCFullYear();
+
 let current: () => number = browserOffset;
 
 /** The viewer's offset: the browser's own, or on the server the request's cookie (set by the server hook). */

@@ -7,4 +7,4 @@
 
 <svelte:head><title>{m.nav_retro()} {data.wrapped.year} · Apollon</title></svelte:head>
 
-<Retrospective w={data.wrapped} thisYear={data.thisYear} />
+<Retrospective w={data.wrapped} years={data.years} thisYear={data.thisYear} />

@@ -21,11 +21,19 @@
     settingsPath,
   } from "../paths/index.ts";
   import SearchField from "./SearchField.svelte";
-  import { type Section, sectionOf } from "./sections.ts";
+  import { type Section, sectionOf, yearShown } from "./sections.ts";
 
-  let { viewer, children }: { viewer: Me | null; children: Snippet } = $props();
+  interface Props {
+    viewer: Me | null;
+    /** Years with listens, newest first. */
+    years: number[];
+    thisYear: number;
+    children: Snippet;
+  }
+  let { viewer, years, thisYear, children }: Props = $props();
 
   const current = $derived(sectionOf(page.url.pathname));
+  const year = $derived(yearShown(page.url, thisYear));
 
   interface Link {
     section: Section;
@@ -85,6 +93,20 @@
           {/each}
         </ul>
       {/each}
+      {#if years.length > 0}
+        <span class="group-label">{m.nav_years()}</span>
+        <ul class="years">
+          {#each years as y (y)}
+            <li>
+              <a
+                class="num"
+                href={retrospectivePath(y === thisYear ? undefined : y)}
+                aria-current={year === y ? "page" : undefined}>{y}</a
+              >
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </nav>
     <p class="about">{m.nav_about()}</p>
     <div class="account">
@@ -281,6 +303,13 @@
       padding: 18px 12px;
       border-right: 1px solid #161616;
     }
+    /* On a short window the links scroll between the logo and the account. */
+    aside nav {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
     aside .brand {
       padding: 0 10px;
       font-size: var(--text-lead);
@@ -291,6 +320,10 @@
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    /* Two columns: a decade fits a laptop's height. */
+    nav .years {
+      grid-template-columns: 1fr 1fr;
     }
     .group-label {
       display: block;

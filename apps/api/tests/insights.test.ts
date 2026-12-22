@@ -364,6 +364,81 @@ describe("pages and evolution (17-26)", () => {
     expect(w.previousYear).toMatchObject({ year: 2025, listenCount: expect.any(Number) });
   });
 
+  test("the review's lists in full: pages, totals, the review's own order", async () => {
+    const w = await get("/stats/wrapped?year=2026");
+    const artists = await get("/stats/wrapped/artists?year=2026");
+    expect(artists).toMatchObject({ year: 2026, list: "artists", total: 4, limit: 50, offset: 0 });
+    expect(w.topCounts.artists).toBe(artists.total);
+    expect(artists.items.map((i: { artistName: string }) => i.artistName)).toEqual(
+      w.topArtists.map((a: { artist: string }) => a.artist),
+    );
+
+    const page = await get("/stats/wrapped/artists?year=2026&limit=2&offset=1");
+    expect(page).toMatchObject({ total: 4, limit: 2, offset: 1 });
+    expect(page.items).toEqual(artists.items.slice(1, 3));
+    // Past the end: no rows, but still the total.
+    expect(await get("/stats/wrapped/artists?year=2026&offset=4")).toMatchObject({
+      total: 4,
+      items: [],
+    });
+    expect(await get("/stats/wrapped/artists?year=2026&offset=5000")).toMatchObject({
+      total: 4,
+      items: [],
+    });
+
+    const tracks = await get("/stats/wrapped/recordings?year=2026");
+    expect(tracks.total).toBe(w.topCounts.recordings);
+    const albums = await get("/stats/wrapped/releases?year=2026");
+    expect(albums.total).toBe(w.topCounts.releases);
+
+    const found = await get("/stats/wrapped/new-artists?year=2026");
+    expect(found.total).toBe(w.newArtists);
+    expect(found.items[0]).toMatchObject({
+      artistName: "Massive Attack",
+      listenCount: 12,
+      firstListenedAt: at("2026-03-01T12:00:00Z"),
+    });
+    const foundTracks = await get("/stats/wrapped/new-recordings?year=2026&limit=1&offset=1");
+    expect(foundTracks.total).toBe(w.newTracks);
+    expect(foundTracks.items).toHaveLength(1);
+
+    const status = async (path: string) => (await api.json(`/v1/users/alice${path}`)).status;
+    expect(await status("/stats/wrapped/genres")).toBe(404);
+    expect(await status("/stats/wrapped/artists?limit=101")).toBe(400);
+    expect(await status("/stats/wrapped/artists?offset=-1")).toBe(400);
+    expect(await status("/stats/wrapped/artists?year=1999")).toBe(400);
+  });
+
+  test("a list longer than one cached block pages across its edge", async () => {
+    const big = testApi({}, NOW);
+    const key = await big.signUp("carol");
+    const res = await big.json("/v1/listens", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        listens: Array.from({ length: 620 }, (_, i) => ({
+          listenedAt: at("2026-05-01T00:00:00Z") + i * 60,
+          artist: `Artist ${i}`,
+          track: "Song",
+        })),
+      }),
+    });
+    expect(res.body.inserted).toBe(620);
+    const names: string[] = [];
+    for (let offset = 0; offset < 620; offset += 90) {
+      const { body } = await big.json(
+        `/v1/users/carol/stats/wrapped/new-artists?year=2026&limit=90&offset=${offset}`,
+      );
+      expect(body.total).toBe(620);
+      names.push(...body.items.map((i: { artistName: string }) => i.artistName));
+    }
+    expect(names).toEqual(Array.from({ length: 620 }, (_, i) => `Artist ${i}`));
+  });
+
+  test("the years with listens, newest first", async () => {
+    expect((await get("/stats/years")).years).toEqual([2026, 2025]);
+  });
+
   test("25 milestones", async () => {
     const m = await get("/stats/milestones");
     expect(m.items.map((i: { n: number; trackName: string }) => [i.n, i.trackName])).toEqual([
@@ -401,6 +476,8 @@ describe("pages and evolution (17-26)", () => {
       body: '{"private":true}',
     });
     expect((await api.json("/v1/users/alice/stats/wrapped")).status).toBe(404);
+    expect((await api.json("/v1/users/alice/stats/wrapped/artists")).status).toBe(404);
+    expect((await api.json("/v1/users/alice/stats/years")).status).toBe(404);
     expect(
       (
         await api.json("/v1/users/alice/stats/wrapped", {
@@ -433,6 +510,9 @@ describe("the spec documents every field", () => {
 
   test.each([
     ["/users/{userName}/stats/wrapped", "/stats/wrapped?year=2026"],
+    ["/users/{userName}/stats/wrapped/{list}", "/stats/wrapped/artists?year=2026"],
+    ["/users/{userName}/stats/wrapped/{list}", "/stats/wrapped/new-recordings?year=2026"],
+    ["/users/{userName}/stats/years", "/stats/years"],
     ["/users/{userName}/stats/summary", "/stats/summary"],
     ["/users/{userName}/stats/streaks", "/stats/streaks"],
     ["/users/{userName}/stats/sessions", "/stats/sessions"],

@@ -17,10 +17,11 @@ import type { Bar, Fact, Figure, Highlight } from "../../ui/kit/items.ts";
 import type { Period } from "../explorer/model.ts";
 import { explorerPath } from "../paths/index.ts";
 
-/** Every year with a review, newest first. */
-export function yearChoices(firstYear: number, thisYear: number): number[] {
-  const first = Math.min(firstYear, thisYear);
-  return Array.from({ length: thisYear - first + 1 }, (_, i) => thisYear - i);
+/** The years to choose from, newest first: those with listens, and the one shown even without any. */
+export function yearChoices(years: number[], shown: number): { value: string; label: string }[] {
+  return [...new Set([...years, shown])]
+    .sort((a, b) => b - a)
+    .map((y) => ({ value: String(y), label: String(y) }));
 }
 
 /** A change against the year before, or nothing when that year had none to compare. */
@@ -378,8 +379,8 @@ export function minutesOrPlays(ms: number, listens: number): string {
 /** The year's sentence: "3 834 minutes" or "1 204 écoutes", whichever the year knows. */
 export const yearAmount = (w: Wrapped) => minutesOrPlays(w.listeningTimeMs, w.listenCount);
 
-/** The year to show from `?annee=`: a whole number between the first year with listens and this one. */
+/** The year to show from `?annee=`: a whole number between 2002 (the first year the API has) and this one. */
 export function parseYear(value: string | null, thisYear: number): number {
   const n = Number(value);
-  return Number.isInteger(n) && n >= 1970 && n <= thisYear ? n : thisYear;
+  return Number.isInteger(n) && n >= 2002 && n <= thisYear ? n : thisYear;
 }

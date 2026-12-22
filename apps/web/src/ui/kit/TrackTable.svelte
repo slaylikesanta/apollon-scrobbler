@@ -14,8 +14,10 @@
     value: string;
     /** No covers (an album's own tracks). */
     bare?: boolean;
+    /** Round pictures (artists). */
+    round?: boolean;
   }
-  let { items, title, extra, value, bare = false }: Props = $props();
+  let { items, title, extra, value, bare = false, round = false }: Props = $props();
 </script>
 
 <table class={{ bare, wide: Boolean(extra) }}>
@@ -33,7 +35,7 @@
         <td class="n num">{i + 1}</td>
         <td>
           <span class="main">
-            {#if !bare}<span class="art"><Cover small lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} /></span>{/if}
+            {#if !bare}<span class="art"><Cover small {round} lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} /></span>{/if}
             <span class="text">
               {#if item.href}<a class="title" href={item.href}>{item.title}</a>{:else}<span class="title">{item.title}</span>{/if}
               {#if item.subtitle}

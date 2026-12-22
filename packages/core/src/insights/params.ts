@@ -1,5 +1,5 @@
 /** Query-string parsing shared by the insights endpoints. Every parser throws a 400 on bad input. */
-import type { InsightEntity } from "@scrobbler/types";
+import type { InsightEntity, YearList } from "@scrobbler/types";
 import { ApiError } from "../errors/index.ts";
 
 export type Raw = string | undefined;
@@ -21,6 +21,10 @@ export function limit(raw: Raw, fallback = 25): number {
   return int("limit", raw, fallback, 1, 100);
 }
 
+export function offset(raw: Raw): number {
+  return int("offset", raw, 0, 0, 10_000_000);
+}
+
 export function oneOf<T extends string>(
   name: string,
   raw: Raw,
@@ -38,6 +42,8 @@ export const ENTITIES: readonly InsightEntity[] = ["artists", "recordings", "rel
 export function entity(raw: Raw, fallback: InsightEntity = "artists"): InsightEntity {
   return oneOf("entity", raw, ENTITIES, fallback);
 }
+
+export const YEAR_LISTS: readonly YearList[] = [...ENTITIES, "new-artists", "new-recordings"];
 
 export const DAY = 86_400;
 

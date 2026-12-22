@@ -452,6 +452,15 @@ const insightPaths = {
         listenCount: { type: "integer" },
         listeningTimeMs: { type: "integer" },
       }),
+      topCounts: {
+        type: "object",
+        description: "How many artists, tracks and albums each full list holds.",
+        properties: {
+          artists: { type: "integer" },
+          recordings: { type: "integer" },
+          releases: { type: "integer" },
+        },
+      },
       newArtists: { type: "integer" },
       newTracks: { type: "integer" },
       topDiscoveries: counted({ firstListenedAt: { type: "integer" } }),
@@ -482,6 +491,44 @@ const insightPaths = {
         "The year before, for comparison; null without listens that year.",
       ),
     },
+  ),
+  "/users/{userName}/stats/wrapped/{list}": insight(
+    "One full list of a year in review",
+    "Every artist, track or album of the year, or everything discovered that year, page by page.",
+    [
+      {
+        name: "list",
+        in: "path",
+        required: true,
+        schema: { enum: ["artists", "recordings", "releases", "new-artists", "new-recordings"] },
+        description:
+          "`artists`, `recordings`, `releases`: the year's tops. `new-artists`, `new-recordings`: heard for the first time that year.",
+      },
+      q("year", { type: "integer", minimum: 2002 }, "Defaults to the current year."),
+      utcOffsetParam,
+      limitParam(50),
+      q("offset", { type: "integer", minimum: 0, default: 0 }),
+    ],
+    {
+      year: { type: "integer" },
+      list: { type: "string" },
+      utcOffset: { type: "integer" },
+      from: { type: "integer" },
+      to: { type: "integer" },
+      total: { type: "integer", description: "Rows in the whole list." },
+      limit: { type: "integer" },
+      offset: { type: "integer" },
+      items: counted({
+        listeningTimeMs: { type: "integer", description: "Tops only." },
+        firstListenedAt: { type: "integer", description: "Discoveries only." },
+      }),
+    },
+  ),
+  "/users/{userName}/stats/years": insight(
+    "The years with listens",
+    "Newest first: each one has a year in review.",
+    [utcOffsetParam],
+    { utcOffset: { type: "integer" }, years: { type: "array", items: { type: "integer" } } },
   ),
   "/users/{userName}/stats/milestones": insight(
     "The 1st, 10th, 100th, 1000th... listen",

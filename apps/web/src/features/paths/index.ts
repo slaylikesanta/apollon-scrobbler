@@ -4,9 +4,13 @@ export {
   favouritesPath,
   historyPath,
   homePath,
+  isYearListSlug,
   legacyPath,
   pageArtist,
   retrospectivePath,
   searchPath,
   settingsPath,
+  YEAR_LIST_SLUGS,
+  yearListPath,
+  type YearListSlug,
 } from "./paths.ts";

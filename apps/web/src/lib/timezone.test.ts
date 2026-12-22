@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
-import { browserOffset, OFFSET_COOKIE, OFFSET_SCRIPT } from "./timezone.ts";
+import { browserOffset, localYear, OFFSET_COOKIE, OFFSET_SCRIPT } from "./timezone.ts";
 
 function run() {
   const reload = vi.fn();
@@ -32,4 +32,10 @@ describe("OFFSET_SCRIPT", () => {
     document.cookie = `${OFFSET_COOKIE}=${browserOffset() + 60}; path=/`;
     expect(run()).not.toHaveBeenCalled();
   });
+});
+
+test("the year turns at the viewer's midnight, not at UTC's", () => {
+  const newYearsEve = Date.UTC(2026, 11, 31, 23, 30);
+  expect(localYear(0, newYearsEve)).toBe(2026);
+  expect(localYear(60, newYearsEve)).toBe(2027);
 });

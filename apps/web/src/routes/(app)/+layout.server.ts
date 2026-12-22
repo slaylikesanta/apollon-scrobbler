@@ -1,5 +1,6 @@
 import { redirect } from "@sveltejs/kit";
-import { isNotFound } from "../../api/index.ts";
+import { isNotFound, orEmpty } from "../../api/index.ts";
+import { localYear } from "../../lib/timezone.ts";
 import type { LayoutServerLoad } from "./$types";
 
 /**
@@ -10,8 +11,13 @@ export const load: LayoutServerLoad = async ({ locals, parent, url }) => {
   const owner = locals.owner;
   if (!owner) redirect(303, "/inscription");
   try {
-    const profile = await locals.api.me.profile(owner);
-    return { owner, profile };
+    const [profile, { years }] = await Promise.all([
+      locals.api.me.profile(owner),
+      orEmpty(locals.api.stats.years(owner, { utcOffset: locals.utcOffset }), () => ({
+        years: [],
+      })),
+    ]);
+    return { owner, profile, years, thisYear: localYear(locals.utcOffset) };
   } catch (e) {
     if (!isNotFound(e)) throw e;
     const { viewer } = await parent();

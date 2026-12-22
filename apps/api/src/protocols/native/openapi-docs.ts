@@ -309,7 +309,19 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getYearInReview",
     tag: "Insights",
     description:
-      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak with its dates, busiest day and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday, top 10 artists / tracks / albums ranked by listening time (listens without a duration count as the entity's average listen, else the year's), how many artists and tracks were discovered (with the top discoveries), sessions, the year before for comparison, and `firstYear` (the year of the first listen) to list the years available.",
+      "A year in review for `year` (the current year by default), in local time with `utcOffset`: totals, listening time, active days, longest streak with its dates, busiest day and month, favourite hour, listens per month (with each month's top artist), per hour and per weekday, top 10 artists / tracks / albums ranked by listening time (listens without a duration count as the entity's average listen, else the year's), how many artists and tracks were discovered (with the top discoveries), sessions, the year before for comparison, and `firstYear` (the year of the first listen) to list the years available. `topCounts`, `newArtists` and `newTracks` are the sizes of the full lists, served by `/stats/wrapped/{list}`.",
+  },
+  "GET /users/{userName}/stats/wrapped/{list}": {
+    operationId: "getYearInReviewList",
+    tag: "Insights",
+    description:
+      "One list of a year in review in full, `limit` rows at a time from `offset`, in the same order as the review: `artists`, `recordings` and `releases` by listening time (with `listeningTimeMs`), `new-artists` and `new-recordings` (first listen ever in that year) by listens (with `firstListenedAt`). `listenCount` counts the year's listens; `total` is the number of rows in the whole list.",
+  },
+  "GET /users/{userName}/stats/years": {
+    operationId: "getYears",
+    tag: "Insights",
+    description:
+      "The calendar years (local time with `utcOffset`) in which the user listened to something, newest first: the years that have a review. Years without a listen are left out.",
   },
   "GET /users/{userName}/stats/milestones": {
     operationId: "getMilestones",
