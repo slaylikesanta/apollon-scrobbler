@@ -119,7 +119,7 @@
   "manual_when": "When",
   "manual_when_hint": "Empty: now.",
   "meta_description": "Your listening log, kept by itself.",
-  "nav_about": "Self-hosted personal scrobbler: Cloudflare Workers and a SQLite (libSQL) database on a VPS. Compatible with the ListenBrainz API.",
+  "nav_about": "Homemade scrobbler, self-hosted on Cloudflare Workers with a SQLite (libSQL) database on a VPS. Compatible with the ListenBrainz API.",
   "nav_back": "Back",
   "nav_explore": "Explore",
   "nav_favourites": "Favourites",
