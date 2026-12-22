@@ -136,8 +136,6 @@
 
   <main>
     {@render children()}
-    <!-- The sidebar is hidden on a phone: the same note closes the page instead. -->
-    <p class="about phone-only">{m.nav_about()}</p>
   </main>
 
   <nav class="tabbar" aria-label={m.nav_label()}>
@@ -171,9 +169,6 @@
     color: var(--muted);
     font-size: var(--text-s);
     text-wrap: pretty;
-  }
-  main > .about {
-    margin: var(--space-6) var(--page-x) 0;
   }
   .topbar {
     position: sticky;
