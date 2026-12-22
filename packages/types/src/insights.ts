@@ -21,6 +21,9 @@ export interface BucketCount {
   listenCount: number;
 }
 
+/** The full lists behind a year in review: its tops, and what was heard for the first time that year. */
+export type YearList = InsightEntity | "new-artists" | "new-recordings";
+
 export type InsightEntity = "artists" | "recordings" | "releases";
 
 /** Identifies an artist, a track (artist + track) or an album (artist + album). */

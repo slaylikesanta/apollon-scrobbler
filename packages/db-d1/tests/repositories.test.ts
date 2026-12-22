@@ -528,11 +528,12 @@ describe("year in review queries", () => {
   });
 
   test("ranking orders by listening time (estimated where missing), then listens", async () => {
-    const rows = await repos.insights.ranking({
+    const { items: rows, total } = await repos.insights.ranking({
       ...q(T0 + 10, T0 + 20),
       entity: "artists",
       limit: 10,
     });
+    expect(total).toBe(4);
     // Air: one long listen (2 s) before Moby: two short ones (1 s in all).
     expect(rows[0]).toMatchObject({ artistName: "Air", listeningTimeMs: 2000 });
     expect(rows[1]).toMatchObject({ artistName: "Moby", listenCount: 2, listeningTimeMs: 1000 });
@@ -550,6 +551,68 @@ describe("year in review queries", () => {
     expect((await repos.insights.duration(q(T0 + 12, T0 + 30))).totalMs).toBe(1500);
     // No duration at all: nothing to go on.
     expect((await repos.insights.duration(q(T0, T0 + 1))).totalMs).toBe(0);
+  });
+
+  test("rankings and discoveries page without gaps or overlaps, ties included", async () => {
+    await repos.listens.insertMany(
+      userId,
+      Array.from({ length: 7 }, (_, i) =>
+        // The same second for all: only the names can order them.
+        listen(15, { artistName: `Tie ${i}`, trackName: `Song ${i}` }),
+      ),
+      T0,
+    );
+    const window = q(T0 + 10, T0 + 20);
+    const pages = async (
+      read: (limit: number, offset: number) => Promise<{ total: number; items: object[] }>,
+    ) => {
+      const whole = await read(100, 0);
+      const paged = [];
+      for (let offset = 0; offset < whole.total; offset += 3) {
+        const page = await read(3, offset);
+        expect(page.total).toBe(whole.total);
+        paged.push(...page.items);
+      }
+      expect(whole.items).toHaveLength(whole.total);
+      expect(paged).toEqual(whole.items);
+      return whole.total;
+    };
+    const { insights } = repos;
+    expect(
+      await pages((limit, offset) =>
+        insights.ranking({ ...window, entity: "artists", limit, offset }),
+      ),
+    ).toBe(11);
+    for (const [entity, total] of [
+      ["artists", 9],
+      ["recordings", 9],
+    ] as const)
+      expect(
+        await pages((limit, offset) => insights.discoveries({ ...window, entity, limit, offset })),
+      ).toBe(total);
+  });
+
+  test("years with listens: local time, empty years skipped, one round trip", async () => {
+    const years = (utcOffsetSeconds: number) =>
+      repos.insights.listeningYears({ userId, utcOffsetSeconds });
+    const at = (iso: string) => Date.parse(iso) / 1000 - T0;
+    await repos.listens.insertMany(
+      userId,
+      [
+        listen(at("2017-06-01T00:00:00Z"), { trackName: "a" }),
+        listen(at("2018-01-01T00:00:00Z"), { trackName: "b" }),
+        listen(at("2020-02-29T12:00:00Z"), { trackName: "c" }),
+        listen(at("2020-12-31T23:30:00Z"), { trackName: "d" }),
+      ],
+      T0,
+    );
+    db.roundTrips = 0;
+    // T0 is in November 2023.
+    expect(await years(0)).toEqual([2017, 2018, 2020, 2023]);
+    expect(db.roundTrips).toBe(1);
+    expect(await years(3600)).toEqual([2017, 2018, 2020, 2021, 2023]);
+    expect(await years(-3600)).toEqual([2017, 2020, 2023]);
+    expect(await repos.insights.listeningYears({ userId: 999, utcOffsetSeconds: 0 })).toEqual([]);
   });
 
   test("first listen of all time, in one seek", async () => {

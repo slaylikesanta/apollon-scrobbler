@@ -59,7 +59,8 @@ test.skipIf(TEST_DB !== "d1")("no endpoint makes SQLite scan a whole table", asy
         .replace("{entity}", "artists")
         .replace("{artistName}", "Air")
         .replace("{albumName}", "A0")
-        .replace("{trackName}", "T0"),
+        .replace("{trackName}", "T0")
+        .replace("{list}", "artists"),
     );
   const lb = [
     "/user/alice/listens",
@@ -76,6 +77,9 @@ test.skipIf(TEST_DB !== "d1")("no endpoint makes SQLite scan a whole table", asy
     await api.request(`/1${path}`, { headers: { authorization: `Token ${token}` } });
   await api.request("/v1/me", { method: "PATCH", headers: auth, body: '{"private":true}' });
   await api.request("/v1/users/alice/stats/wrapped?year=2026", { headers: auth });
+
+  for (const list of ["recordings", "releases", "new-artists", "new-recordings"])
+    await api.request(`/v1/users/alice/stats/wrapped/${list}?year=2026`, { headers: auth });
 
   const seen = new Map<string, unknown[]>();
   for (const { sql, params } of (api.db as SqliteD1).log) if (!seen.has(sql)) seen.set(sql, params);

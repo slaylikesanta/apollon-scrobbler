@@ -42,6 +42,21 @@ export const explorerPath = (t: ExplorerTarget = {}) =>
   });
 
 export const retrospectivePath = (year?: number) => withQuery("/retrospective", { annee: year });
+
+/** The full lists of a year's retrospective, by their name in the address. */
+export const YEAR_LIST_SLUGS = {
+  artistes: "artists",
+  titres: "recordings",
+  albums: "releases",
+  "nouveaux-artistes": "new-artists",
+  "nouveaux-titres": "new-recordings",
+} as const;
+export type YearListSlug = keyof typeof YEAR_LIST_SLUGS;
+
+export const isYearListSlug = (s: string): s is YearListSlug => Object.hasOwn(YEAR_LIST_SLUGS, s);
+
+export const yearListPath = (year: number, list: YearListSlug) => `/retrospective/${year}/${list}`;
+
 export const historyPath = (before?: number) => withQuery("/historique", { avant: before });
 export const favouritesPath = () => "/favoris";
 export const searchPath = (q?: string) => withQuery("/recherche", { q });

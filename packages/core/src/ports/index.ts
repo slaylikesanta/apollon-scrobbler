@@ -89,6 +89,8 @@ export interface StatsRepository {
 
 /** Extended statistics. Each method is one D1 round trip at most; results are cached by core. */
 export interface InsightsRepository {
+  /** Local years with at least one listen, ascending. One index seek per year, whatever the history's size. */
+  listeningYears(query: { userId: UserId; utcOffsetSeconds: number }): Promise<number[]>;
   /** Listen counts per time bucket, buckets without listens omitted, sorted by key. */
   histogram(query: InsightQuery & { bucket: Bucket }): Promise<BucketCount[]>;
   /** Distinct local days (days since 1970) with at least one listen, ascending. */
@@ -99,12 +101,18 @@ export interface InsightsRepository {
   firstListenedAt(userId: UserId): Promise<number | null>;
   /**
    * The most listened entities of the window by reported listening time (then by listens, which alone
-   * decide when no client reported durations), with both figures.
+   * decide when no client reported durations), with both figures. `total` counts every entity of the window
+   * (0 when `offset` is past the last one).
    */
-  ranking(query: InsightQuery & { entity: InsightEntity; limit: number }): Promise<RankedEntity[]>;
-  /** Entities whose very first listen (over all time) falls in the window; counts are listens in the window. */
+  ranking(
+    query: InsightQuery & { entity: InsightEntity; limit: number; offset?: number },
+  ): Promise<{ total: number; items: RankedEntity[] }>;
+  /**
+   * Entities whose very first listen (over all time) falls in the window; counts are listens in the window.
+   * `total` counts them all (0 when `offset` is past the last one).
+   */
   discoveries(
-    query: InsightQuery & { entity: InsightEntity; limit: number },
+    query: InsightQuery & { entity: InsightEntity; limit: number; offset?: number },
   ): Promise<{ total: number; items: Discovery[] }>;
   /** Entities with at least `minListens` listens whose last listen is before `before`, most played first. */
   forgotten(query: {

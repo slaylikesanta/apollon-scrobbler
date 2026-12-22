@@ -29,9 +29,9 @@ export interface WrappedInput {
   /** Listens per weekday (key 0 = Monday) and hour. */
   clock: BucketCount[];
   monthTopArtists: ChartEntry[];
-  artists: RankedEntity[];
-  tracks: RankedEntity[];
-  albums: RankedEntity[];
+  artists: { total: number; items: RankedEntity[] };
+  tracks: { total: number; items: RankedEntity[] };
+  albums: { total: number; items: RankedEntity[] };
   newArtists: { total: number; items: Discovery[] };
   newTracks: { total: number; items: Discovery[] };
   sessions: SessionStats;
@@ -106,24 +106,29 @@ export function assembleWrapped(i: WrappedInput) {
     months,
     hours,
     weekdays,
-    topArtists: i.artists.map((a) => ({
+    topArtists: i.artists.items.map((a) => ({
       artist: a.artistName,
       listenCount: a.listenCount,
       listeningTimeMs: a.listeningTimeMs,
     })),
-    topTracks: i.tracks.map((t) => ({
+    topTracks: i.tracks.items.map((t) => ({
       artist: t.artistName,
       track: t.trackName ?? "",
       album: t.releaseName ?? null,
       listenCount: t.listenCount,
       listeningTimeMs: t.listeningTimeMs,
     })),
-    topAlbums: i.albums.map((a) => ({
+    topAlbums: i.albums.items.map((a) => ({
       artist: a.artistName,
       album: a.releaseName ?? "",
       listenCount: a.listenCount,
       listeningTimeMs: a.listeningTimeMs,
     })),
+    topCounts: {
+      artists: i.artists.total,
+      recordings: i.tracks.total,
+      releases: i.albums.total,
+    },
     newArtists: i.newArtists.total,
     newTracks: i.newTracks.total,
     topDiscoveries: i.newArtists.items,

@@ -68,9 +68,12 @@ const wrapped = {
 } as unknown as Wrapped;
 
 describe("retrospective", () => {
-  test("years from the first listen to now, newest first", () => {
-    expect(yearChoices(2023, 2026)).toEqual([2026, 2025, 2024, 2023]);
-    expect(yearChoices(2027, 2026)).toEqual([2026]);
+  test("years with listens, newest first, and the one shown", () => {
+    const values = (years: number[], shown: number) =>
+      yearChoices(years, shown).map((y) => Number(y.value));
+    expect(values([2026, 2024, 2023], 2024)).toEqual([2026, 2024, 2023]);
+    expect(values([2026, 2024], 2025)).toEqual([2026, 2025, 2024]);
+    expect(values([], 2026)).toEqual([2026]);
   });
 
   test("one big figure, its meaning in a grey line, then four columns that all have a grey line", () => {
@@ -169,6 +172,7 @@ describe("amounts and years", () => {
   test("the year comes from the address, else this year", () => {
     expect(parseYear("2024", 2026)).toBe(2024);
     expect(parseYear("2031", 2026)).toBe(2026);
+    expect(parseYear("1999", 2026)).toBe(2026);
     expect(parseYear("abc", 2026)).toBe(2026);
     expect(parseYear(null, 2026)).toBe(2026);
   });

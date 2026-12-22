@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import type { Wrapped } from "../../api/index.ts";
-    import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
+  import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import {
     Bars,
@@ -19,7 +19,7 @@
     TrackRows,
     TrackTable,
   } from "../../ui/kit/index.ts";
-  import { explorerPath, retrospectivePath } from "../paths/index.ts";
+  import { explorerPath, retrospectivePath, yearListPath, type YearListSlug } from "../paths/index.ts";
   import {
     dayChart,
     hourChart,
@@ -32,14 +32,17 @@
     yearFigures,
   } from "./model.ts";
 
-  let { w, thisYear }: { w: Wrapped; thisYear: number } = $props();
+  let { w, years, thisYear }: { w: Wrapped; years: number[]; thisYear: number } = $props();
 
   const current = $derived(w.year === thisYear);
   // The explorer's periods are relative: only this year can be opened there.
   const periode = $derived(current ? ("this_year" as const) : ("all_time" as const));
-  const years = $derived(
-    yearChoices(w.firstYear, thisYear).map((y) => ({ value: String(y), label: String(y) })),
-  );
+
+  /** The link to a full list, when the review shows only the start of it. */
+  const all = (list: YearListSlug, total: number, shown: number) =>
+    total > shown
+      ? { href: yearListPath(w.year, list), more: m.see_all_count({ count: formatCount(total) }) }
+      : {};
 
   const artists: Item[] = $derived(
     w.topArtists.slice(0, 5).map((a) => ({
@@ -115,7 +118,7 @@
     <PeriodSelect
       label={m.retro_years()}
       value={String(w.year)}
-      options={years}
+      options={yearChoices(years, w.year)}
       href={(y) => retrospectivePath(Number(y) === thisYear ? undefined : Number(y))}
     />
   </header>
@@ -134,19 +137,19 @@
     </Section>
 
     {#if artists.length > 0}
-      <Section title={m.top_artists()} arrows>
+      <Section title={m.top_artists()} arrows {...all("artistes", w.topCounts.artists, artists.length + moreArtists.length)}>
         <Carousel items={[...artists, ...moreArtists]} round ranked />
       </Section>
     {/if}
 
     {#if albums.length > 0}
-      <Section title={m.top_albums()} arrows>
+      <Section title={m.top_albums()} arrows {...all("albums", w.topCounts.releases, albums.length)}>
         <Carousel items={albums} ranked />
       </Section>
     {/if}
 
     {#if tracks.length > 0}
-      <Section title={m.top_tracks()}>
+      <Section title={m.top_tracks()} {...all("titres", w.topCounts.recordings, tracks.length)}>
         <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={m.col_time_listened()} />
       </Section>
     {/if}
@@ -177,12 +180,12 @@
     {#if discoveries.length > 0 || newTracks.length > 0}
       <div class="habits">
         {#if discoveries.length > 0}
-          <Section title={`${m.retro_new_artists()} · ${formatCount(w.newArtists)}`}>
+          <Section title={m.retro_new_artists()} {...all("nouveaux-artistes", w.newArtists, discoveries.length)}>
             <TrackRows items={discoveries} round />
           </Section>
         {/if}
         {#if newTracks.length > 0}
-          <Section title={`${m.retro_new_tracks()} · ${formatCount(w.newTracks)}`}>
+          <Section title={m.retro_new_tracks()} {...all("nouveaux-titres", w.newTracks, newTracks.length)}>
             <TrackRows items={newTracks} />
           </Section>
         {/if}

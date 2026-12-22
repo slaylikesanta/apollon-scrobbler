@@ -62,6 +62,9 @@ packages/
 - `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.
+- The retrospective shows the start of each list; `/retrospective/<year>/<list>` (`YEAR_LIST_SLUGS` in `features/paths`) shows it in
+  full, page by page, from `/v1/users/{u}/stats/wrapped/{list}` (computed and cached in blocks of 500 rows). The sidebar's years
+  come from `/stats/years`.
 - Messages are Paraglide's (`messages/fr.json`, `en.json`, French first); keep both files with the same keys.
 - Dates are formatted in UTC after shifting by the viewer's offset (`lib/timezone.ts`, cookie `utc_offset` for SSR) so server and browser render the same text.
 - `vp run check` in apps/web runs svelte-check (component types); `vp check` at the root lints and type-checks the TypeScript.

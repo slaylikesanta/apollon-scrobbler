@@ -26,6 +26,7 @@ const STATS: Record<string, Simple> = {
   "album-sessions": (s, u, q) => s.albumSessions(u, q),
   repeats: (s, u, q) => s.repeats(u, q),
   wrapped: (s, u, q) => s.wrapped(u, q),
+  years: (s, u, q) => s.years(u, q),
   milestones: (s, u) => s.milestones(u),
   "on-this-day": (s, u, q) => s.onThisDay(u, q),
 };
@@ -42,6 +43,10 @@ for (const [name, run] of Object.entries(STATS)) {
 }
 
 insightRoutes
+  .get("/users/:userName/stats/wrapped/:list", async (c) => {
+    const user = await readableUser(c, c.req.param("userName"));
+    return c.json(await c.var.services.insights.yearList(user, c.req.param("list"), c.req.query()));
+  })
   .get("/users/:userName/albums/:artistName/:albumName", async (c) => {
     const user = await readableUser(c, c.req.param("userName"));
     return c.json(

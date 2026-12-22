@@ -261,6 +261,8 @@ export interface Wrapped {
     listeningTimeMs: number;
   }[];
   topAlbums: { artist: string; album: string; listenCount: number; listeningTimeMs: number }[];
+  /** Sizes of the full lists behind the tops (`stats.yearList`). */
+  topCounts: { artists: number; recordings: number; releases: number };
   newArtists: number;
   newTracks: number;
   topDiscoveries: Discovery[];
@@ -277,6 +279,27 @@ export interface Wrapped {
     artistChange: number | null;
     timeChange: number | null;
   } | null;
+}
+
+/** The full lists behind a year in review. */
+export type YearListName = Entity | "new-artists" | "new-recordings";
+
+export interface YearList {
+  year: number;
+  list: YearListName;
+  from: number;
+  to: number;
+  /** Rows in the whole list. */
+  total: number;
+  limit: number;
+  offset: number;
+  /** Tops carry a listening time, discoveries the date of the first listen. */
+  items: (EntityRow & { listeningTimeMs?: number; firstListenedAt?: number })[];
+}
+
+export interface Years {
+  /** Years with at least one listen, newest first. */
+  years: number[];
 }
 
 export interface ArtistPage extends Ranged {

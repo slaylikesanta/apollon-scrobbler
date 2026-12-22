@@ -113,6 +113,13 @@ export function createEndpoints(http: Http) {
         http.get<T.OnThisDay>(`${user(name)}/stats/on-this-day`, q),
       wrapped: (name: string, q: { year?: number; utcOffset?: number }) =>
         http.get<T.Wrapped>(`${user(name)}/stats/wrapped`, q),
+      yearList: (
+        name: string,
+        list: T.YearListName,
+        q: { year?: number; utcOffset?: number; limit?: number; offset?: number },
+      ) => http.get<T.YearList>(`${user(name)}/stats/wrapped/${list}`, q),
+      years: (name: string, q: { utcOffset?: number }) =>
+        http.get<T.Years>(`${user(name)}/stats/years`, q),
     },
     library: {
       artist: (name: string, artist: string, q: { range?: T.Range; limit?: number } = {}) =>

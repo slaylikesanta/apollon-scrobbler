@@ -2,7 +2,14 @@
  * Extended statistics for one user. Every result is cached under a key that includes the user's listen
  * count, so new listens make fresh results without explicit invalidation (see StatsService).
  */
-import type { EntityKey, StatsRange, TimeWindow, User } from "@scrobbler/types";
+import type {
+  Discovery,
+  EntityKey,
+  RankedEntity,
+  StatsRange,
+  TimeWindow,
+  User,
+} from "@scrobbler/types";
 import { ApiError } from "../errors/index.ts";
 import type { Cache, Clock, InsightsRepository, StatsRepository } from "../ports/index.ts";
 import { DEFAULT_CACHE_MIN_LISTENS } from "../cache/policy.ts";
@@ -10,10 +17,14 @@ import { type Defer, versioned } from "../cache/versioned.ts";
 import { parseRange, rangeWindow } from "../stats/range.ts";
 import * as p from "./params.ts";
 import { assembleWrapped } from "./wrapped.ts";
-import { DAY, dayToDate, percentChange, type Raw, weekToDate } from "./params.ts";
+import { DAY, dayToDate, percentChange, type Raw, weekToDate, YEAR_LISTS } from "./params.ts";
 
 /** How long an unused entry is kept; freshness comes from the data version (cache/versioned.ts). */
 const CACHE_TTL = 7 * 24 * 60 * 60;
+/** The first year a review covers: no listen is older (LISTEN_LIMITS.minimumTs). */
+const FIRST_YEAR = 2002;
+/** How many rows of a year's list are computed and cached at once (see yearList). */
+const LIST_BLOCK = 500;
 const MILESTONES = [
   1, 10, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
   1_000_000,
@@ -39,6 +50,14 @@ interface Ranged {
 function previousWindow(w: TimeWindow): TimeWindow {
   const length = w.toTs - w.fromTs + 1;
   return { fromTs: w.fromTs - length, toTs: w.fromTs - 1 };
+}
+
+/** A calendar year in local time (`offset` in seconds east of UTC). */
+function yearWindow(year: number, offset: number): TimeWindow {
+  return {
+    fromTs: Date.UTC(year, 0, 1) / 1000 - offset,
+    toTs: Date.UTC(year + 1, 0, 1) / 1000 - 1 - offset,
+  };
 }
 
 function bucketLabel(bucket: "day" | "week" | "month" | "year", key: number | string): string {
@@ -88,6 +107,12 @@ export class InsightsService {
     const range = parseRange(raw);
     const window = rangeWindow(range, this.clock());
     return { range, window, from: window.fromTs, to: window.toTs };
+  }
+
+  /** The year of a review: the current one by default. */
+  private year(raw: Raw): number {
+    const thisYear = new Date(this.clock() * 1000).getUTCFullYear();
+    return p.int("year", raw, thisYear, FIRST_YEAR, thisYear);
   }
 
   private meta({ range, from, to }: Ranged) {
@@ -544,15 +569,10 @@ export class InsightsService {
   /** 24: a year in review (see wrapped.ts), with the year before for comparison. */
   async wrapped(user: User, q: Params) {
     const offset = p.utcOffset(q.utcOffset);
-    const thisYear = new Date(this.clock() * 1000).getUTCFullYear();
-    const year = p.int("year", q.year, thisYear, 2002, thisYear);
-    const yearWindow = (y: number) => ({
-      fromTs: Date.UTC(y, 0, 1) / 1000 - offset,
-      toTs: Date.UTC(y + 1, 0, 1) / 1000 - 1 - offset,
-    });
-    const window = yearWindow(year);
-    const before = yearWindow(year - 1);
-    return this.cached(user, "wrapped", [year, offset], async () => {
+    const year = this.year(q.year);
+    const window = yearWindow(year, offset);
+    const before = yearWindow(year - 1, offset);
+    return this.cached(user, "wrapped:v2", [year, offset], async () => {
       const query = { userId: user.id, window, utcOffsetSeconds: offset };
       const ranking = (entity: "artists" | "recordings" | "releases") =>
         this.insights.ranking({ ...query, entity, limit: 10 });
@@ -613,6 +633,75 @@ export class InsightsService {
         lastUpdated: this.clock(),
       };
     });
+  }
+
+  /** The local years with listens, newest first: the years that have a review. */
+  async years(user: User, q: Params) {
+    const offset = p.utcOffset(q.utcOffset);
+    return this.cached(user, "years", [offset], async () => {
+      const years = await this.insights.listeningYears({
+        userId: user.id,
+        utcOffsetSeconds: offset,
+      });
+      const thisYear = this.year(undefined);
+      return {
+        utcOffset: offset / 60,
+        years: years.filter((y) => y >= FIRST_YEAR && y <= thisYear).reverse(),
+        lastUpdated: this.clock(),
+      };
+    });
+  }
+
+  /**
+   * One full list of a year in review, page by page, in the review's order. The query costs the same for
+   * 50 rows as for 500 (it groups the whole year, or the whole history for new tracks), so blocks of
+   * `LIST_BLOCK` are computed and cached, and pages are cut from them.
+   */
+  async yearList(user: User, rawList: string, q: Params) {
+    const list = YEAR_LISTS.find((l) => l === rawList);
+    if (!list) throw ApiError.notFound(`Unknown list: ${rawList}. Use ${YEAR_LISTS.join(", ")}.`);
+    const utcOffset = p.utcOffset(q.utcOffset);
+    const year = this.year(q.year);
+    const limit = p.limit(q.limit, 50);
+    const offset = p.offset(q.offset);
+    const window = yearWindow(year, utcOffset);
+    const block = (n: number) =>
+      this.cached(user, "year-list", [year, utcOffset, list, n], async () => {
+        const query = {
+          userId: user.id,
+          window,
+          utcOffsetSeconds: utcOffset,
+          limit: LIST_BLOCK,
+          offset: n * LIST_BLOCK,
+        };
+        const result: { total: number; items: (RankedEntity | Discovery)[] } =
+          list === "new-artists"
+            ? await this.insights.discoveries({ ...query, entity: "artists" })
+            : list === "new-recordings"
+              ? await this.insights.discoveries({ ...query, entity: "recordings" })
+              : await this.insights.ranking({ ...query, entity: list });
+        return { ...result, lastUpdated: this.clock() };
+      });
+    // The first block knows the total, so an offset past the end reads (and caches) nothing more.
+    const first = await block(0);
+    const end = Math.min(offset + limit, first.total);
+    const items: (RankedEntity | Discovery)[] = [];
+    for (let n = Math.floor(offset / LIST_BLOCK); n * LIST_BLOCK < end; n++) {
+      const rows = n === 0 ? first.items : (await block(n)).items;
+      items.push(...rows.slice(Math.max(0, offset - n * LIST_BLOCK), end - n * LIST_BLOCK));
+    }
+    return {
+      year,
+      list,
+      utcOffset: utcOffset / 60,
+      from: window.fromTs,
+      to: window.toTs,
+      total: first.total,
+      limit,
+      offset,
+      items,
+      lastUpdated: first.lastUpdated,
+    };
   }
 
   /** 25: the 1st, 100th, 1000th... listen. */
