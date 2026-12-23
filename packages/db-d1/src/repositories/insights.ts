@@ -8,7 +8,14 @@
  */
 import type { InsightsRepository } from "@scrobbler/core";
 import type { Bucket, EntityKey, InsightEntity } from "@scrobbler/types";
-import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS, creditedTo } from "../artists.ts";
+import {
+  ALBUM_ARTIST,
+  ALBUM_LISTENS,
+  ARTIST,
+  ARTIST_LISTENS,
+  creditedTo,
+  VISIBLE,
+} from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 
 /** Local time of a listen, given the offset bound at `?${n}`. */
@@ -97,6 +104,8 @@ function keyFilter(key: EntityKey, params: unknown[]): string {
 }
 
 const WINDOW = "user_id = ?1 AND listened_at BETWEEN ?2 AND ?3";
+/** The window without hidden artists: for every result that names an artist, album or track. */
+const NAMED = `${WINDOW} AND ${VISIBLE}`;
 
 /** Duration of a listen in ms, as clients send it (ListenBrainz: duration_ms, or duration in seconds); NULL if absent. */
 const DURATION_MS =
@@ -208,7 +217,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
           ? `WITH cand AS (
                SELECT ${ARTIST} AS artist_name, NULL AS track_name, NULL AS release_name,
                       min(listened_at) AS first, count(*) AS listen_count
-               FROM ${ARTIST_LISTENS} WHERE ${WINDOW} GROUP BY ${ARTIST}
+               FROM ${ARTIST_LISTENS} WHERE ${NAMED} GROUP BY ${ARTIST}
              ),
              firsts AS MATERIALIZED (
                SELECT * FROM cand c WHERE NOT EXISTS (
@@ -221,7 +230,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
           : `WITH firsts AS MATERIALIZED (
                SELECT ${ENTITY[entity].cols}, min(listened_at) AS first,
                       sum(listened_at BETWEEN ?2 AND ?3) AS listen_count
-               FROM ${ENTITY[entity].from} WHERE user_id = ?1${ENTITY[entity].filter} GROUP BY ${ENTITY[entity].group}
+               FROM ${ENTITY[entity].from} WHERE user_id = ?1 AND ${VISIBLE}${ENTITY[entity].filter} GROUP BY ${ENTITY[entity].group}
                HAVING first BETWEEN ?2 AND ?3
              )
              SELECT *, (SELECT count(*) FROM firsts) AS total
@@ -266,7 +275,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
                   0
                 ) AS ms,
                 count(*) OVER () AS total
-         FROM (SELECT *, ${DURATION_MS} * 1.0 AS d FROM ${e.from} WHERE ${WINDOW}${e.filter})
+         FROM (SELECT *, ${DURATION_MS} * 1.0 AS d FROM ${e.from} WHERE ${NAMED}${e.filter})
          GROUP BY ${e.group}
          ORDER BY ms DESC, listen_count DESC, ${e.group} LIMIT ?4 OFFSET ?5`,
         userId,
@@ -289,7 +298,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
       const e = ENTITY[entity];
       const rows = await all<Row & { last: number }>(
         `SELECT ${e.cols}, count(*) AS listen_count, max(listened_at) AS last
-         FROM ${e.from} WHERE user_id = ?1${e.filter} GROUP BY ${e.group}
+         FROM ${e.from} WHERE user_id = ?1 AND ${VISIBLE}${e.filter} GROUP BY ${e.group}
          HAVING last < ?2 AND listen_count >= ?3 ORDER BY listen_count DESC LIMIT ?4`,
         userId,
         before,
@@ -303,6 +312,41 @@ export function d1Insights(db: D1Like): InsightsRepository {
       }));
     },
 
+    async lostArtists({ userId, before, minListens }) {
+      // One pass over the history's index, then two seeks per artist found for the titles.
+      const track = (time: string) =>
+        `(SELECT track_name FROM listens WHERE user_id = ?1 AND listened_at = lost.${time} AND ${VISIBLE}
+            AND artist_name IN (SELECT lost.artist_name UNION SELECT credit FROM artist_credits WHERE artist = lost.artist_name)
+          ORDER BY track_name LIMIT 1)`;
+      const rows = await all<{
+        artist_name: string;
+        listen_count: number;
+        first: number;
+        last: number;
+        first_track: string;
+        last_track: string;
+      }>(
+        `WITH lost AS MATERIALIZED (
+           SELECT ${ARTIST} AS artist_name, count(*) AS listen_count, min(listened_at) AS first, max(listened_at) AS last
+           FROM ${ARTIST_LISTENS} WHERE user_id = ?1 AND ${VISIBLE} GROUP BY ${ARTIST}
+           HAVING last < ?2 AND listen_count >= ?3
+         )
+         SELECT *, ${track("first")} AS first_track, ${track("last")} AS last_track
+         FROM lost ORDER BY listen_count DESC, artist_name`,
+        userId,
+        before,
+        minListens,
+      );
+      return rows.map((r) => ({
+        artistName: r.artist_name,
+        listenCount: r.listen_count,
+        firstListenedAt: r.first,
+        firstTrack: r.first_track,
+        lastListenedAt: r.last,
+        lastTrack: r.last_track,
+      }));
+    },
+
     async compare({ userId, entity, current, previous, limit, order }) {
       const e = ENTITY[entity];
       const by = {
@@ -313,7 +357,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
       const rows = await all<Row & { cur: number; prev: number; change: number }>(
         `SELECT ${e.cols}, sum(listened_at >= ?4) AS cur, sum(listened_at <= ?3) AS prev,
                 sum(listened_at >= ?4) - sum(listened_at <= ?3) AS change, 0 AS listen_count
-         FROM ${e.from} WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?5${e.filter}
+         FROM ${e.from} WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?5 AND ${VISIBLE}${e.filter}
          GROUP BY ${e.group} ORDER BY ${by}, ${e.group} LIMIT ?6`,
         userId,
         previous.fromTs,
@@ -329,7 +373,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
       const rows = await all<Row & { last: number; total: number }>(
         `WITH t AS (
            SELECT max(artist_name) AS artist_name, track_name, max(release_name) AS release_name, count(*) AS listen_count, max(listened_at) AS last
-           FROM ${ALBUM_LISTENS} WHERE ${WINDOW} GROUP BY ${ALBUM_ARTIST}, track_name
+           FROM ${ALBUM_LISTENS} WHERE ${NAMED} GROUP BY ${ALBUM_ARTIST}, track_name
          )
          SELECT *, (SELECT count(*) FROM t WHERE listen_count = 1) AS total
          FROM t WHERE listen_count = 1 ORDER BY last DESC LIMIT ?4`,
@@ -354,7 +398,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
         last: number | null;
       }>(
         // The credits this artist leads come first: a homonym they are only a guest of does not name the page.
-        `SELECT count(*) AS n, coalesce(max(CASE WHEN ${ALBUM_ARTIST} = ?4 THEN artist_name END), max(artist_name)) AS credit, min(listened_at) AS first, max(listened_at) AS last FROM ${ALBUM_LISTENS} WHERE ${WINDOW}${filter}`,
+        `SELECT count(*) AS n, coalesce(max(CASE WHEN ${ALBUM_ARTIST} = ?4 THEN artist_name END), max(artist_name)) AS credit, min(listened_at) AS first, max(listened_at) AS last FROM ${ALBUM_LISTENS} WHERE ${NAMED}${filter}`,
         ...params,
       );
       if (!row || row.n === 0) return null;
@@ -371,7 +415,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
       const filter = keyFilter(key, params);
       const rows = await all<{ track_name: string; n: number; first: number; last: number }>(
         `SELECT track_name, count(*) AS n, min(listened_at) AS first, max(listened_at) AS last
-         FROM listens WHERE ${WINDOW}${filter} GROUP BY track_name ORDER BY n DESC, track_name`,
+         FROM listens WHERE ${NAMED}${filter} GROUP BY track_name ORDER BY n DESC, track_name`,
         ...params,
       );
       return rows.map((r) => ({
@@ -384,7 +428,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
 
     async timeline({ userId, window, utcOffsetSeconds, key, bucket }) {
       const params: unknown[] = [userId, window.fromTs, window.toTs, utcOffsetSeconds];
-      const filter = key ? keyFilter(key, params) : "";
+      const filter = key ? ` AND ${VISIBLE}${keyFilter(key, params)}` : "";
       const rows = await all<{ key: number | string; listen_count: number }>(
         `SELECT ${bucketExpr(bucket, local(4))} AS key, count(*) AS listen_count
          FROM listens WHERE ${WINDOW}${filter} GROUP BY key ORDER BY key`,
@@ -400,7 +444,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
         `SELECT * FROM (
            SELECT ${period} AS period, ${e.cols}, count(*) AS listen_count,
                   row_number() OVER (PARTITION BY ${period} ORDER BY count(*) DESC, ${e.group}) AS rk
-           FROM ${e.from} WHERE ${WINDOW}${e.filter} GROUP BY period, ${e.group}
+           FROM ${e.from} WHERE ${NAMED}${e.filter} GROUP BY period, ${e.group}
          ) WHERE rk <= ?5 ORDER BY period, rk`,
         userId,
         window.fromTs,
@@ -424,7 +468,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
         top: number | null;
       }>(
         // Artists count joint credits once per artist; the listen total counts each listen once.
-        `WITH a AS (SELECT ${ARTIST} AS who, count(*) AS c FROM ${ARTIST_LISTENS} WHERE ${WINDOW} GROUP BY who)
+        `WITH a AS (SELECT ${ARTIST} AS who, count(*) AS c FROM ${ARTIST_LISTENS} WHERE ${NAMED} GROUP BY who)
          SELECT (SELECT count(*) FROM listens WHERE ${WINDOW}) AS listens, (SELECT count(*) FROM a) AS artists,
                 (SELECT sum(c) FROM (SELECT c FROM a ORDER BY c DESC LIMIT 10)) AS top10,
                 (SELECT max(c) FROM a) AS top`,
@@ -464,7 +508,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
          runs AS (
            SELECT artist_name, release_name, max(release_mbid) AS release_mbid, count(DISTINCT track_name) AS tracks,
                   count(*) AS n, min(listened_at) AS a, max(listened_at) AS b
-           FROM r WHERE release_name IS NOT NULL GROUP BY run HAVING tracks >= CAST(?5 AS INTEGER)
+           FROM r WHERE release_name IS NOT NULL AND ${VISIBLE} GROUP BY run HAVING tracks >= CAST(?5 AS INTEGER)
          )
          SELECT *, (SELECT count(*) FROM runs) AS total FROM runs ORDER BY tracks DESC, b DESC LIMIT ?6`,
         userId,
@@ -528,7 +572,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
            FROM listens WHERE ${WINDOW} WINDOW w AS (ORDER BY listened_at, id)
          ),
          r AS (SELECT *, sum(brk) OVER (ORDER BY listened_at, id ROWS UNBOUNDED PRECEDING) AS run FROM o),
-         runs AS (SELECT artist_name, track_name, count(*) AS n, min(listened_at) AS start FROM r GROUP BY run HAVING n >= 2),
+         runs AS (SELECT artist_name, track_name, count(*) AS n, min(listened_at) AS start FROM r WHERE ${VISIBLE} GROUP BY run HAVING n >= 2),
          best AS (SELECT *, row_number() OVER (PARTITION BY artist_name, track_name ORDER BY n DESC, start) AS rn FROM runs)
          SELECT artist_name, track_name, n, start FROM best WHERE rn = 1 ORDER BY n DESC, start DESC LIMIT ?4`,
         userId,
@@ -550,7 +594,8 @@ export function d1Insights(db: D1Like): InsightsRepository {
         ns.map((n) =>
           db
             .prepare(
-              "SELECT listened_at, artist_name, track_name, release_name FROM listens WHERE user_id = ?1 ORDER BY listened_at, id LIMIT 1 OFFSET ?2",
+              // The n-th listen stays the n-th; when it is a hidden artist's, the milestone is left out.
+              `SELECT * FROM (SELECT listened_at, artist_name, track_name, release_name FROM listens WHERE user_id = ?1 ORDER BY listened_at, id LIMIT 1 OFFSET ?2) WHERE ${VISIBLE}`,
             )
             .bind(userId, n - 1),
         ),
@@ -585,7 +630,7 @@ export function d1Insights(db: D1Like): InsightsRepository {
           db
             .prepare(
               `SELECT max(artist_name) AS artist_name, track_name, max(release_name) AS release_name, count(*) AS listen_count, sum(count(*)) OVER () AS total
-               FROM ${ALBUM_LISTENS} WHERE ${WINDOW} GROUP BY ${ALBUM_ARTIST}, track_name ORDER BY listen_count DESC, artist_name LIMIT ?4`,
+               FROM ${ALBUM_LISTENS} WHERE ${NAMED} GROUP BY ${ALBUM_ARTIST}, track_name ORDER BY listen_count DESC, artist_name LIMIT ?4`,
             )
             .bind(userId, w.fromTs, w.toTs, limit),
         ),

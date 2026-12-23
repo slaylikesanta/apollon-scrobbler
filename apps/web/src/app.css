@@ -556,6 +556,26 @@ input[type="checkbox"]:checked::after {
   font-weight: 500;
   box-shadow: var(--shadow-toast);
 }
+/* The toast's action ("Annuler"), at the end of its message. */
+[data-slot="toast"]:has([data-slot="toast-action"]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+[data-slot="toast-action"] {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-slot="toast-action"]:hover {
+  text-decoration: underline;
+}
 [data-slot="toast"][data-type="error"] {
   box-shadow:
     inset 3px 0 0 var(--danger),

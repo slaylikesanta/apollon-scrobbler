@@ -62,3 +62,9 @@ export {
 } from "./albums/names.ts";
 export { isPlainTitle, outranksTrack, pickTrack, titleGuests, trackKey } from "./tracks/names.ts";
 export { SearchService } from "./search/service.ts";
+export {
+  LOST_AFTER_YEARS,
+  LOST_MIN_LISTENS,
+  LostArtistsService,
+  type LostArtists,
+} from "./lost/service.ts";

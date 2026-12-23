@@ -892,6 +892,70 @@ const baseDocument = {
         },
       },
     },
+    "/me/lost-artists": {
+      get: {
+        summary: "Artists you lost sight of, one at a time",
+        security: secured,
+        responses: {
+          "200": ok("The next artist to decide about", {
+            type: "object",
+            properties: {
+              years: { type: "integer", description: "Years without a listen." },
+              minListens: { type: "integer", description: "Fewest listens over all time." },
+              remaining: {
+                type: "integer",
+                description: "Artists still waiting for an answer, `next` included.",
+              },
+              next: {
+                type: ["object", "null"],
+                description: "The most played of them, or null when none is left.",
+                properties: {
+                  artist: { type: "string" },
+                  listenCount: { type: "integer" },
+                  firstListenedAt: { type: "integer" },
+                  firstTrack: { type: "string" },
+                  lastListenedAt: { type: "integer" },
+                  lastTrack: { type: "string" },
+                },
+              },
+            },
+          }),
+          "401": errors["401"],
+        },
+      },
+    },
+    "/me/artist-choices": {
+      put: {
+        summary: "Keep an artist you lost sight of, or hide them everywhere",
+        security: secured,
+        requestBody: {
+          required: true,
+          content: json({
+            type: "object",
+            required: ["artist", "choice"],
+            properties: {
+              artist: { type: "string" },
+              choice: { type: "string", enum: ["keep", "hide"] },
+            },
+          }),
+        },
+        responses: { "204": ok("Saved"), "400": errors["400"], "401": errors["401"] },
+      },
+      delete: {
+        summary: "Undo a choice",
+        security: secured,
+        parameters: [
+          {
+            name: "artist",
+            in: "query",
+            required: true,
+            schema: { type: "string" },
+            description: "Exact artist name.",
+          },
+        ],
+        responses: { "204": ok("Undone"), "400": errors["400"], "401": errors["401"] },
+      },
+    },
     "/users/{userName}/loved": {
       get: {
         summary: "A user's loved tracks, newest first",
@@ -1175,8 +1239,16 @@ const baseDocument = {
             description: "Only listens strictly newer (Unix seconds).",
           },
           { name: "limit", in: "query", schema: { type: "integer", default: 25, maximum: 1000 } },
+          {
+            name: "includeHidden",
+            in: "query",
+            schema: { type: "boolean", default: false },
+            description:
+              "Also the listens of artists the user hid. Only for the user's own token or session (403 otherwise).",
+          },
         ],
         responses: {
+          "403": ok("Not the user", ref("Error")),
           "200": ok("Page", {
             type: "object",
             properties: {
@@ -1330,7 +1402,15 @@ const baseDocument = {
               listenCount: { type: "integer" },
               trackCount: { type: "integer" },
               firstListenedAt: { type: ["integer", "null"] },
+              firstTrack: {
+                type: ["string", "null"],
+                description: "Title of the track heard at `firstListenedAt`.",
+              },
               lastListenedAt: { type: ["integer", "null"] },
+              lastTrack: {
+                type: ["string", "null"],
+                description: "Title of the track heard at `lastListenedAt`.",
+              },
               lastUpdated: { type: "integer" },
               albumCount: { type: "integer" },
               albums: {

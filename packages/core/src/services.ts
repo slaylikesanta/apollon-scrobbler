@@ -9,6 +9,7 @@ import { ImportService } from "./imports/service.ts";
 import { InsightsService } from "./insights/service.ts";
 import { InstanceService } from "./instance/service.ts";
 import { ListenService } from "./listens/service.ts";
+import { LostArtistsService } from "./lost/service.ts";
 import {
   type Cache,
   type Clock,
@@ -49,6 +50,7 @@ export interface Services {
   favourites: FavouriteService;
   instance: InstanceService;
   search: SearchService;
+  lost: LostArtistsService;
 }
 
 export function createServices(
@@ -57,10 +59,25 @@ export function createServices(
   options: ServiceOptions = {},
 ): Services {
   const clock = options.clock ?? systemClock;
+  const insights = new InsightsService(
+    repos.insights,
+    repos.stats,
+    clock,
+    options.cache,
+    options.cacheMinListens,
+    options.localCache,
+    options.defer,
+  );
   return {
     auth: new AuthService(repos.users, tokens, options.authCache),
     users: new UserService(repos.users, clock),
-    listens: new ListenService(repos.listens, repos.playingNow, clock, repos.artists),
+    listens: new ListenService(
+      repos.listens,
+      repos.playingNow,
+      clock,
+      repos.artists,
+      repos.choices,
+    ),
     stats: new StatsService(
       repos.stats,
       clock,
@@ -70,17 +87,10 @@ export function createServices(
       options.defer,
     ),
     imports: new ImportService(repos.imports),
-    insights: new InsightsService(
-      repos.insights,
-      repos.stats,
-      clock,
-      options.cache,
-      options.cacheMinListens,
-      options.localCache,
-      options.defer,
-    ),
+    insights,
     favourites: new FavouriteService(repos.favourites, clock),
     instance: new InstanceService(repos.instance, options.signupForceClosed),
     search: new SearchService(repos.search),
+    lost: new LostArtistsService(insights, repos.choices, clock),
   };
 }

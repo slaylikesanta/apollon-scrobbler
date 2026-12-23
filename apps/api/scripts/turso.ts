@@ -196,6 +196,10 @@ async function mergeArtist(from: string, to: string) {
       },
       { sql: "UPDATE obsessions SET artist_name = ?2 WHERE artist_name = ?1", args: [from, to] },
       {
+        sql: "UPDATE OR REPLACE artist_choices SET artist = ?2 WHERE artist = ?1",
+        args: [from, to],
+      },
+      {
         sql: "INSERT OR IGNORE INTO artist_aliases (alias, artist) VALUES (?1, ?2)",
         args: [from, to],
       },
@@ -207,7 +211,7 @@ async function mergeArtist(from: string, to: string) {
     `listens moved: ${rs[0]?.rowsAffected}, loved: ${rs[1]?.rowsAffected}, obsessions: ${rs[2]?.rowsAffected}`,
   );
   console.log(
-    `left under "${from}" (duplicates of a listen already under "${to}"): ${rs[4]?.rows[0]?.n as number}`,
+    `left under "${from}" (duplicates of a listen already under "${to}"): ${rs[5]?.rows[0]?.n as number}`,
   );
 }
 
@@ -475,7 +479,7 @@ async function dedupeArtists(apply: boolean) {
   writeFileSync(file, JSON.stringify({ moves, rows: backup.flatMap((b) => b.rows) }, null, 1));
   console.log(`backup: ${file}`);
 
-  const PER_MOVE = 11;
+  const PER_MOVE = 12;
   const out = await db.batch(
     [
       ...moves.flatMap(({ from, to }) => [
@@ -511,6 +515,11 @@ async function dedupeArtists(apply: boolean) {
         {
           sql: "INSERT OR REPLACE INTO artist_spellings (key, artist) VALUES (?1, ?2)",
           args: [artistKey(from), to],
+        },
+        // What the owner decided about the artist follows the name.
+        {
+          sql: "UPDATE OR REPLACE artist_choices SET artist = ?2 WHERE artist = ?1",
+          args: [from, to],
         },
       ]),
       // Every remaining artist's key, the kept names first so they win their key.

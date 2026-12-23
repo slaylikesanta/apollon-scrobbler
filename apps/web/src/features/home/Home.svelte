@@ -1,6 +1,7 @@
 <!--
   The home: what plays now (or played last), the period in brief (three figures), top artists (round
-  photos) and albums (square covers) in rows that scroll, top tracks, the last listens, and a card
+  photos) and albums (square covers) in rows that scroll, top tracks, the last listens, an artist lost
+  sight of (the owner only), and a card
   leading to the year in review.
 -->
 <script lang="ts">
@@ -13,6 +14,7 @@
   import { periodOptions } from "../explorer/model.ts";
   import { isLoved, lovedSet } from "../favourites/index.ts";
   import { ListenList, love, unlove } from "../listens/index.ts";
+  import { LostArtists } from "../lost/index.ts";
   import { explorerPath, historyPath, homePath, retrospectivePath } from "../paths/index.ts";
   import type { HomeData } from "./load.ts";
   import { summaryBand } from "./model.ts";
@@ -108,6 +110,8 @@
       <Empty>{m.home_empty()}</Empty>
     {/if}
   </Section>
+
+  {#if owner && data.lost}<LostArtists lost={data.lost} />{/if}
 
   <a class="retro" href={retrospectivePath()}>
     <span class="retro-text">

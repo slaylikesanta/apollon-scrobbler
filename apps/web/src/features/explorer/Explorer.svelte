@@ -17,6 +17,7 @@
     Tabs,
     TrackTable,
   } from "../../ui/kit/index.ts";
+  import { FirstLast } from "../listens/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import Ranking from "./Ranking.svelte";
   import type { ExplorerData } from "./load.ts";
@@ -91,10 +92,10 @@
             <h1>{a.artist}</h1>
             <p class="meta num">
               {formatPlays(a.listenCount)} · {rangeLabel(periode)}
-              {#if a.firstListenedAt}· {m.explore_since({ date: formatDate(a.firstListenedAt) })}{/if}
             </p>
           </div>
         </header>
+        {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
       </div>
 
       <div class="pad stack">
@@ -132,6 +133,19 @@
           </Section>
         {/each}
       </div>
+    </div>
+  {:else if data.artistEver}
+    <!-- Not heard in the period: who it is and when they were heard, then the way to all time. -->
+    <div class="page">
+      <div class="pad artist-head">
+        <div class="topline">{@render picker()}</div>
+        <header class="sleeve-hero">
+          <span class="sleeve"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
+          <div class="hero-text"><h1>{data.artistEver.artist}</h1></div>
+        </header>
+        <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
+      </div>
+      {@render nothing(name)}
     </div>
   {:else}
     {@render nothing(name)}
@@ -280,6 +294,8 @@
     min-width: 0;
   }
   .artist-head {
+    display: grid;
+    gap: var(--space-5);
     padding-bottom: var(--space-3);
   }
   .sleeve-hero {

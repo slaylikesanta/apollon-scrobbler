@@ -6,6 +6,8 @@
  */
 import type {
   ActivityQuery,
+  ArtistChoice,
+  LostArtist,
   AlbumRun,
   AlbumTrack,
   Bucket,
@@ -122,6 +124,11 @@ export interface InsightsRepository {
     minListens: number;
     limit: number;
   }): Promise<Forgotten[]>;
+  /**
+   * Artists with at least `minListens` listens, the last one before `before`, most played first, with the first and
+   * last tracks heard from them. Joint credits count, hidden artists are left out.
+   */
+  lostArtists(query: { userId: UserId; before: number; minListens: number }): Promise<LostArtist[]>;
   /** Counts in `current` vs `previous`, for entities played in either. */
   compare(query: {
     userId: UserId;
@@ -288,6 +295,17 @@ export interface ArtistRepository {
   albumsStartingWith(userId: UserId, name: string): Promise<{ artist: string; album: string }[]>;
 }
 
+/**
+ * What the user decided about artists. A hidden artist, and every joint credit naming them, is left out of all reads
+ * that name an artist, album or track; plain totals (listens, time, streaks) still count their listens.
+ */
+export interface ArtistChoiceRepository {
+  all(userId: UserId): Promise<Map<string, ArtistChoice>>;
+  /** Bumps the user's hidden version when it changes who is hidden. */
+  set(userId: UserId, artist: string, choice: ArtistChoice, at: number): Promise<void>;
+  clear(userId: UserId, artist: string): Promise<void>;
+}
+
 /** Search inside one user's listens. */
 export interface SearchRepository {
   /** `text` is matched anywhere in artist, album and track names (case-insensitive for Latin letters). */
@@ -304,6 +322,7 @@ export interface Repositories {
   insights: InsightsRepository;
   instance: InstanceRepository;
   artists: ArtistRepository;
+  choices: ArtistChoiceRepository;
   search: SearchRepository;
 }
 

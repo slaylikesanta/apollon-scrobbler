@@ -529,6 +529,34 @@ describe("joint credits", () => {
     expect(partner?.listenCount).toBe(1);
   });
 
+  test("a hidden artist takes their joint credits along; the version moves only when who is hidden changes", async () => {
+    const version = async () => (await repos.users.findByName("alice"))!.hiddenVersion;
+    const artists = async () =>
+      (
+        await repos.stats.top({ userId, entity: "artists", window: all, limit: 10, offset: 0 })
+      ).rows.map((r) => r.artistName);
+    await repos.choices.set(userId, "Estevan Plazola", "kept", T0);
+    expect(await version()).toBe(0);
+    db.roundTrips = 0;
+    await repos.choices.set(userId, "Estevan Plazola", "hidden", T0);
+    expect(db.roundTrips).toBe(1);
+    await repos.choices.set(userId, "Estevan Plazola", "hidden", T0);
+    expect(await version()).toBe(1);
+    expect(await repos.choices.all(userId)).toEqual(new Map([["Estevan Plazola", "hidden"]]));
+    // Peso Pluma keeps the listen they are alone on.
+    expect((await artists()).sort()).toEqual(["Peso Pluma", "Simon & Garfunkel"]);
+    const page = { userId, limit: 10 };
+    expect((await repos.listens.page(page)).listens.map((l) => l.trackName)).toEqual([
+      "Boxer",
+      "Solo",
+    ]);
+    expect((await repos.listens.page(page)).oldestListenTs).toBe(T0 + 2);
+    expect((await repos.listens.page({ ...page, includeHidden: true })).listens).toHaveLength(3);
+    await repos.choices.clear(userId, "Estevan Plazola");
+    expect(await version()).toBe(2);
+    expect(await artists()).toHaveLength(3);
+  });
+
   test("diversity counts listens once and artists per name", async () => {
     const d = await repos.insights.diversity({ userId, window: all, utcOffsetSeconds: 0 });
     expect(d.listenCount).toBe(3);

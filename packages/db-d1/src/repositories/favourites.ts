@@ -1,5 +1,6 @@
 import type { FavouriteRepository } from "@scrobbler/core";
 import type { FavouriteTrack } from "@scrobbler/types";
+import { VISIBLE } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 
 interface Row {
@@ -64,10 +65,12 @@ export function d1Favourites(db: D1Like): FavouriteRepository {
       const [rows, total] = await db.batch([
         db
           .prepare(
-            `SELECT ${COLUMNS}, loved_at AS at FROM loved_tracks WHERE user_id = ?1 ORDER BY loved_at DESC, artist_name, track_name LIMIT ?2 OFFSET ?3`,
+            `SELECT ${COLUMNS}, loved_at AS at FROM loved_tracks WHERE user_id = ?1 AND ${VISIBLE} ORDER BY loved_at DESC, artist_name, track_name LIMIT ?2 OFFSET ?3`,
           )
           .bind(userId, limit, offset),
-        db.prepare("SELECT count(*) AS n FROM loved_tracks WHERE user_id = ?1").bind(userId),
+        db
+          .prepare(`SELECT count(*) AS n FROM loved_tracks WHERE user_id = ?1 AND ${VISIBLE}`)
+          .bind(userId),
       ]);
       return {
         items: ((rows?.results ?? []) as Row[]).map(toTrack),
@@ -147,14 +150,16 @@ export function d1Favourites(db: D1Like): FavouriteRepository {
       const [rows, total, longest] = await db.batch([
         db
           .prepare(
-            `SELECT id, ${COLUMNS}, started_at AS at, ended_at FROM obsession_history WHERE user_id = ?1
+            `SELECT id, ${COLUMNS}, started_at AS at, ended_at FROM obsession_history WHERE user_id = ?1 AND ${VISIBLE}
              ORDER BY started_at DESC, id DESC LIMIT ?2 OFFSET ?3`,
           )
           .bind(userId, limit, offset),
-        db.prepare("SELECT count(*) AS n FROM obsession_history WHERE user_id = ?1").bind(userId),
+        db
+          .prepare(`SELECT count(*) AS n FROM obsession_history WHERE user_id = ?1 AND ${VISIBLE}`)
+          .bind(userId),
         db
           .prepare(
-            `SELECT id, ${COLUMNS}, started_at AS at, ended_at FROM obsession_history WHERE user_id = ?1
+            `SELECT id, ${COLUMNS}, started_at AS at, ended_at FROM obsession_history WHERE user_id = ?1 AND ${VISIBLE}
              ORDER BY coalesce(ended_at, ?2) - started_at DESC, started_at DESC LIMIT 1`,
           )
           .bind(userId, now),
@@ -177,7 +182,9 @@ export function d1Favourites(db: D1Like): FavouriteRepository {
 
     async obsession(userId) {
       const row = await db
-        .prepare(`SELECT ${COLUMNS}, set_at AS at FROM obsessions WHERE user_id = ?1`)
+        .prepare(
+          `SELECT ${COLUMNS}, set_at AS at FROM obsessions WHERE user_id = ?1 AND ${VISIBLE}`,
+        )
         .bind(userId)
         .first<Row>();
       return row ? toTrack(row) : null;

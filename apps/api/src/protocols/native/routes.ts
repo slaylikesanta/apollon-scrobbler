@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { AppEnv } from "../../env.ts";
 import { jsonBody } from "../../http/errors.ts";
-import { requireUserOrSession, readableUser } from "../../http/require-user.ts";
+import { optionalViewer, readableUser, requireUserOrSession } from "../../http/require-user.ts";
 import {
   fromApiListen,
   fromTrackMetadata,
@@ -105,12 +105,15 @@ export const nativeRoutes = new Hono<AppEnv>()
   })
   .get("/users/:userName/listens", async (c) => {
     const user = await readableUser(c, c.req.param("userName"));
-    const { before, after, limit } = c.req.query();
-    const page = await c.var.services.listens.list(user, {
-      max_ts: before,
-      min_ts: after,
-      count: limit,
-    });
+    const { before, after, limit, includeHidden } = c.req.query();
+    const withHidden = includeHidden === "true";
+    if (withHidden && (await optionalViewer(c))?.id !== user.id)
+      throw ApiError.forbidden("Only the user can read the listens of the artists they hid.");
+    const page = await c.var.services.listens.list(
+      user,
+      { max_ts: before, min_ts: after, count: limit },
+      withHidden,
+    );
     const listens = page.listens.map(fromApiListen);
     const last = listens.at(-1);
     return c.json({
@@ -169,7 +172,9 @@ export const nativeRoutes = new Hono<AppEnv>()
       trackCount: r.data.trackCount,
       albumCount: r.data.albumCount,
       firstListenedAt: r.data.firstListenedAt,
+      firstTrack: r.data.firstTrack,
       lastListenedAt: r.data.lastListenedAt,
+      lastTrack: r.data.lastTrack,
       topTracks: r.data.topTracks.map((t) => ({
         artist: t.creditName,
         track: t.trackName,

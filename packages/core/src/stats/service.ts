@@ -89,7 +89,7 @@ export class StatsService {
     if (!cache) return compute();
     return versioned({
       cache,
-      key: `stats:v6:${user.id}:${entity}:${range}:${window.fromTs}:${limit}:${offset}`,
+      key: `stats:v7:${user.id}.${user.hiddenVersion}:${entity}:${range}:${window.fromTs}:${limit}:${offset}`,
       version: user.dataVersion,
       ttlSeconds: STATS_CACHE_TTL,
       compute,
@@ -120,7 +120,7 @@ export class StatsService {
     if (!cache) return run();
     const result = await versioned<Windowed<T> | null>({
       cache,
-      key: `stats:v6:${user.id}:${kind}:${range}:${window.fromTs}`,
+      key: `stats:v7:${user.id}.${user.hiddenVersion}:${kind}:${range}:${window.fromTs}`,
       version: user.dataVersion,
       ttlSeconds: STATS_CACHE_TTL,
       // A not-found result comes back as null, which is not stored: random names must not turn into cache writes.

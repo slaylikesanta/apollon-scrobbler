@@ -15,14 +15,16 @@ export async function loadExplorer(
   const range = search.periode ?? DEFAULT_PERIOD;
   const { artiste, album, titre } = search;
   const view = search.vue ?? DEFAULT_VIEW;
-  const [top, artist, albumPage, track] = await Promise.all([
+  const artistPage = (r: typeof range, limit: number) =>
+    orEmpty<ArtistPage | null>(
+      api.library.artist(userName, artiste ?? "", { range: r, limit }),
+      () => null,
+    );
+  const [top, artist, ever, albumPage, track] = await Promise.all([
     artiste ? null : api.stats.top(userName, VIEWS[view], { range, limit: 50 }),
-    artiste
-      ? orEmpty<ArtistPage | null>(
-          api.library.artist(userName, artiste, { range, limit: 30 }),
-          () => null,
-        )
-      : null,
+    artiste ? artistPage(range, 30) : null,
+    // The artist's page always shows the first and last listens of all time, whatever the period.
+    artiste && !album && !titre && range !== "all_time" ? artistPage("all_time", 1) : null,
     artiste && album
       ? orEmpty<AlbumPage | null>(
           api.library.album(userName, artiste, album, { range }),
@@ -45,6 +47,8 @@ export async function loadExplorer(
     search,
     top: top ?? { items: [], total: 0 },
     artist,
+    /** The artist over all time, for their first and last listens. */
+    artistEver: ever ?? artist,
     album: albumPage,
     track,
   };

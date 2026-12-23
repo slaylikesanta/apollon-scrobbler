@@ -1,5 +1,12 @@
 /** Minimal in-memory `Repositories` used to test services without a database. */
-import type { FavouriteTrack, PlayingNow, StoredListen, TopRow, User } from "@scrobbler/types";
+import type {
+  ArtistChoice,
+  FavouriteTrack,
+  PlayingNow,
+  StoredListen,
+  TopRow,
+  User,
+} from "@scrobbler/types";
 import type { InsightsRepository, Repositories, TokenVerifier, TrackCredit } from "../src/index.ts";
 import { namesMore, splitArtistCredit } from "../src/index.ts";
 
@@ -22,6 +29,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
   const listens: StoredListen[] = [];
   const playing = new Map<number, PlayingNow>();
   const imports = new Map<string, number>();
+  const choices = new Map<number, Map<string, ArtistChoice>>();
 
   const loved = new Map<string, FavouriteTrack>();
   const obsessions = new Map<number, FavouriteTrack>();
@@ -114,6 +122,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
               listenCount: listens.filter((l) => l.userId === u.id).length,
               isPrivate: u.isPrivate,
               dataVersion: version.n,
+              hiddenVersion: u.hiddenVersion,
               accent: u.accent ?? null,
             }
           : null;
@@ -128,6 +137,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
               listenCount: u.listenCount,
               isPrivate: u.isPrivate,
               dataVersion: version.n,
+              hiddenVersion: u.hiddenVersion,
               accent: u.accent ?? null,
             }
           : null;
@@ -146,6 +156,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           listenCount: 0,
           isPrivate: false,
           dataVersion: version.n,
+          hiddenVersion: 0,
           accent: null,
         };
         users.push({ ...user, authUserId });
@@ -207,6 +218,23 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
         listens.splice(i, 1);
         version.n++;
         return true;
+      },
+    },
+    // Who is hidden is only recorded here: leaving them out of reads is SQL, tested in db-d1.
+    choices: {
+      async all(userId) {
+        return new Map(choices.get(userId));
+      },
+      async set(userId, artist, choice) {
+        const mine = choices.get(userId) ?? new Map<string, ArtistChoice>();
+        if ((mine.get(artist) === "hidden") !== (choice === "hidden"))
+          users.find((u) => u.id === userId)!.hiddenVersion++;
+        choices.set(userId, mine.set(artist, choice));
+      },
+      async clear(userId, artist) {
+        const mine = choices.get(userId);
+        if (mine?.get(artist) === "hidden") users.find((u) => u.id === userId)!.hiddenVersion++;
+        mine?.delete(artist);
       },
     },
     playingNow: {
@@ -416,6 +444,8 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           albums: [],
           firstListenedAt: Math.min(...mine.map((l) => l.listenedAt)),
           lastListenedAt: Math.max(...mine.map((l) => l.listenedAt)),
+          firstTrack: [...mine].sort((a, b) => a.listenedAt - b.listenedAt)[0]!.trackName,
+          lastTrack: [...mine].sort((a, b) => b.listenedAt - a.listenedAt)[0]!.trackName,
           topTracks: tracks.slice(0, limit).map(([trackName, listenCount]) => ({
             creditName: artistName,
             trackName,

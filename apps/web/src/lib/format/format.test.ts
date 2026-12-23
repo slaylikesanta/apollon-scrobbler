@@ -9,6 +9,7 @@ import {
   formatDuration,
   formatHours,
   formatListenedAt,
+  formatParisDateTime,
   formatShare,
 } from "./index.ts";
 
@@ -64,4 +65,10 @@ test("a listen's time: minutes, then the clock, with the day for yesterday's", (
   expect(formatListenedAt(now - 3 * 3600, now)).toBe("09:00");
   expect(formatListenedAt(now - 14 * 3600, now)).toBe("hier 22:00");
   expect(formatListenedAt(now - 4 * 86400, now)).toBe("il y a 4 j");
+});
+
+test("Paris date and time: an hour ahead of UTC in winter, two in summer", () => {
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  expect(formatParisDateTime(at("2021-02-03T17:42:00Z"))).toBe("3 févr. 2021 à 18:42");
+  expect(formatParisDateTime(at("2023-07-31T22:05:00Z"))).toBe("1er août 2023 à 00:05");
 });

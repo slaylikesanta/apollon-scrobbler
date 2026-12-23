@@ -24,6 +24,17 @@ export const ALBUM_LISTENS =
   "listens LEFT JOIN (SELECT credit AS album_credit, artist AS album_lead FROM artist_credits WHERE pos = 0) ON album_credit = artist_name";
 export const ALBUM_ARTIST = "coalesce(album_lead, artist_name)";
 
+/**
+ * WHERE fragment leaving out the listens of artists the user (bound at `?1`) hid, and of every joint credit naming one
+ * ("X & Y" when X is hidden). It goes in every read that names an artist, album or track; reads that only count
+ * listens, time or days keep them. The list is read once per statement, whatever the number of listens.
+ */
+export const VISIBLE = `artist_name NOT IN (
+  SELECT h.artist FROM artist_choices h WHERE h.user_id = ?1 AND h.choice = 'hidden'
+  UNION ALL
+  SELECT c.credit FROM artist_choices h JOIN artist_credits c ON c.artist = h.artist WHERE h.user_id = ?1 AND h.choice = 'hidden'
+)`;
+
 /** Statement adding the (credit, artist, position) triples of new joint credits, bound as one JSON parameter. */
 export const INSERT_CREDITS_SQL = `INSERT OR IGNORE INTO artist_credits (credit, artist, pos)
 SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]') FROM json_each(?1) AS j`;

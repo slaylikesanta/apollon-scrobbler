@@ -16,6 +16,8 @@ export interface User {
   isPrivate: boolean;
   /** Increases with every change to the user's listens; stats caches are keyed by it. */
   dataVersion: number;
+  /** Increases when an artist is hidden or shown again; part of the stats cache keys. */
+  hiddenVersion: number;
   /** Profile accent colour, `#rrggbb`, or null for the default. */
   accent: string | null;
 }
@@ -46,6 +48,8 @@ export interface PlayingNow {
 
 export interface ListenQuery {
   userId: UserId;
+  /** Also the listens of hidden artists (the owner's export). Default false. */
+  includeHidden?: boolean;
   /** Only listens strictly older than this. */
   maxTs?: number;
   /** Only listens strictly newer than this. */
@@ -146,6 +150,9 @@ export interface ArtistDetail {
   listenCount: number;
   firstListenedAt: number | null;
   lastListenedAt: number | null;
+  /** The titles heard at `firstListenedAt` and `lastListenedAt`. */
+  firstTrack: string | null;
+  lastTrack: string | null;
   topTracks: ArtistTrack[];
   /** This artist's albums, most played first. */
   albums: ArtistAlbum[];
@@ -153,6 +160,19 @@ export interface ArtistDetail {
   albumCount: number;
   /** Distinct tracks of this artist in the window. */
   trackCount: number;
+}
+
+/** What the user decided about an artist they lost sight of. */
+export type ArtistChoice = "kept" | "hidden";
+
+/** An artist with no recent listen, and the first and last tracks heard from them. */
+export interface LostArtist {
+  artistName: string;
+  listenCount: number;
+  firstListenedAt: number;
+  firstTrack: string;
+  lastListenedAt: number;
+  lastTrack: string;
 }
 
 export interface ArtistQuery {

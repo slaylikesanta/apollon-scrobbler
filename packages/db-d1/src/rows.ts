@@ -8,6 +8,7 @@ export interface UserRow {
   listen_count: number;
   is_private: number;
   data_version: number;
+  hidden_version: number;
   accent: string | null;
 }
 
@@ -25,7 +26,8 @@ export interface ListenRow {
   additional_info: string | null;
 }
 
-export const USER_COLUMNS = "id, name, created_at, listen_count, is_private, data_version, accent";
+export const USER_COLUMNS =
+  "id, name, created_at, listen_count, is_private, data_version, hidden_version, accent";
 
 export const LISTEN_COLUMNS =
   "user_id, listened_at, inserted_at, recording_msid, artist_name, track_name, release_name, recording_mbid, release_mbid, artist_mbids, additional_info";
@@ -38,6 +40,7 @@ export function toUser(row: UserRow): User {
     listenCount: row.listen_count,
     isPrivate: row.is_private === 1,
     dataVersion: row.data_version ?? 0,
+    hiddenVersion: row.hidden_version ?? 0,
     accent: row.accent ?? null,
   };
 }

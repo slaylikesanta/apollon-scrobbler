@@ -109,6 +109,25 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     description:
       "Removes one past or current period from your obsession history (`id` from `GET /users/{userName}/obsessions`). It does not clear the current obsession itself. 404 when you have no period with that id.",
   },
+  "GET /me/lost-artists": {
+    operationId: "nextLostArtist",
+    tag: "Favourites",
+    description:
+      "Artists you played at least `minListens` times but not once in the last `years` years, one at a time: the most played one you have not decided about yet, with the first and last tracks you heard from them. Decide with `PUT /me/artist-choices`, then ask again.",
+  },
+  "PUT /me/artist-choices": {
+    operationId: "chooseArtist",
+    tag: "Favourites",
+    description:
+      '`keep`: the artist never comes back in `GET /me/lost-artists`. `hide`: the artist, and every joint credit naming them ("X & Y"), no longer appears anywhere: tops, pages, history, search, favourites. No listen is deleted, and plain totals (listen counts, listening time, streaks) still count them.',
+    requestExample: { artist: "Dido", choice: "keep" },
+  },
+  "DELETE /me/artist-choices": {
+    operationId: "resetArtistChoice",
+    tag: "Favourites",
+    description:
+      "Forgets what you decided about an artist: hidden, they show again everywhere. Answers 204 even if nothing was decided.",
+  },
   "GET /users/{userName}/loved": {
     operationId: "listLoved",
     tag: "Favourites",

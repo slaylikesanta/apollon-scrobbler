@@ -31,6 +31,18 @@ export const formatDayMonth = (seconds: number) =>
 export const formatMonthYear = (seconds: number) => monthYear().format(fromUnix(seconds));
 export const formatTime = (seconds: number) => clock().format(fromUnix(seconds));
 
+/**
+ * "3 févr. 2021 à 18:42" / "3 Feb 2021, 18:42", always Paris time, wherever the viewer is: when an artist was first
+ * and last heard.
+ */
+export function formatParisDateTime(seconds: number): string {
+  const paris = { timeZone: "Europe/Paris" } as const;
+  const at = new Date(seconds * 1000);
+  const date = dateFormat({ day: "numeric", month: "short", year: "numeric", ...paris });
+  const time = dateFormat({ hour: "2-digit", minute: "2-digit", ...paris });
+  return m.date_at_time({ date: firstOfMonth(date.format(at)), time: time.format(at) });
+}
+
 /** A calendar date string from the API ("2026-11-15") read as a local date. */
 export function parseDay(date: string): Date {
   const [y, mo, d] = date.split("-").map(Number);

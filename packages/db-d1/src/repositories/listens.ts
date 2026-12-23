@@ -1,6 +1,6 @@
 import { creditPairs, type ListenRepository } from "@scrobbler/core";
 import type { NewListen } from "@scrobbler/types";
-import { INSERT_CREDITS_SQL } from "../artists.ts";
+import { INSERT_CREDITS_SQL, VISIBLE } from "../artists.ts";
 import type { D1Like, D1StatementLike } from "../d1.ts";
 import { jsonOrNull, LISTEN_COLUMNS, type ListenRow, toListen } from "../rows.ts";
 
@@ -78,8 +78,9 @@ export function d1Listens(db: D1Like): ListenRepository {
         .reduce((n, r) => n + r.meta.changes, 0);
     },
 
-    async page({ userId, minTs, maxTs, limit }) {
-      const where = ["user_id = ?1"];
+    async page({ userId, minTs, maxTs, limit, includeHidden = false }) {
+      const mine = includeHidden ? "user_id = ?1" : `user_id = ?1 AND ${VISIBLE}`;
+      const where = [mine];
       const params: unknown[] = [userId];
       if (maxTs !== undefined) {
         params.push(maxTs);
@@ -97,8 +98,7 @@ export function d1Listens(db: D1Like): ListenRepository {
           ? `SELECT * FROM (${base} ORDER BY listened_at ASC, id ASC LIMIT ?${params.length}) ORDER BY listened_at DESC, id DESC`
           : `${base} ORDER BY listened_at DESC, id DESC LIMIT ?${params.length}`;
       // Two single-aggregate subqueries so SQLite answers each with one index seek.
-      const bounds =
-        "SELECT (SELECT min(listened_at) FROM listens WHERE user_id = ?1) AS oldest, (SELECT max(listened_at) FROM listens WHERE user_id = ?1) AS latest";
+      const bounds = `SELECT (SELECT min(listened_at) FROM listens WHERE ${mine}) AS oldest, (SELECT max(listened_at) FROM listens WHERE ${mine}) AS latest`;
 
       const [rows, edges] = await db.batch([
         db.prepare(list).bind(...params),

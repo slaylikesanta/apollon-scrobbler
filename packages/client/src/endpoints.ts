@@ -41,6 +41,16 @@ export function createEndpoints(http: Http) {
       clearObsession: () => http.delete<void>(`${v1}/me/obsession`),
       deleteObsessionPeriod: (id: number) => http.delete<void>(`${v1}/me/obsessions/${id}`),
     },
+    /** Artists the signed-in user lost sight of, one at a time. */
+    lost: {
+      next: () => http.get<T.LostArtists>(`${v1}/me/lost-artists`),
+      /** `hide` leaves the artist out everywhere, joint credits included; no listen is deleted. */
+      choose: (artist: string, choice: "keep" | "hide") =>
+        http.put<void>(`${v1}/me/artist-choices`, { artist, choice }),
+      /** Forgets the choice. */
+      reset: (artist: string) =>
+        http.delete<void>(withQuery(`${v1}/me/artist-choices`, { artist })),
+    },
     /** Instance settings: sign-up is open until the first account, then only if the owner reopens it. */
     instance: {
       /** Public: whether sign-up is open. */
@@ -63,8 +73,11 @@ export function createEndpoints(http: Http) {
       submit: (
         listens: (T.Track & { listenedAt?: number | string; extra?: Record<string, unknown> })[],
       ) => http.post<{ accepted: number; inserted: number }>(`${v1}/listens`, { listens }),
-      list: (name: string, q: { before?: number; after?: number; limit?: number } = {}) =>
-        http.get<T.ListensPage>(`${user(name)}/listens`, q),
+      /** `includeHidden`: also the listens of hidden artists; only for one's own (the export). */
+      list: (
+        name: string,
+        q: { before?: number; after?: number; limit?: number; includeHidden?: boolean } = {},
+      ) => http.get<T.ListensPage>(`${user(name)}/listens`, q),
       /** DELETE /v1/listens/{listenedAt}/{id}: answers 204 even if it was already gone. */
       delete: (listen: { listenedAt: number; id: string }) =>
         http.delete<void>(`${v1}/listens/${listen.listenedAt}/${segment(listen.id)}`),

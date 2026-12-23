@@ -302,14 +302,33 @@ export interface Years {
   years: number[];
 }
 
+export interface LostArtists {
+  /** Years without a listen, and fewest listens over all time. */
+  years: number;
+  minListens: number;
+  /** Artists still waiting for an answer, `next` included. */
+  remaining: number;
+  next: {
+    artist: string;
+    listenCount: number;
+    firstListenedAt: number;
+    firstTrack: string;
+    lastListenedAt: number;
+    lastTrack: string;
+  } | null;
+}
+
 export interface ArtistPage extends Ranged {
   artist: string;
   mbids?: string[];
   listenCount: number;
   trackCount: number;
   albumCount: number;
+  /** The first and last listens of the range, with their titles. */
   firstListenedAt: number | null;
+  firstTrack: string | null;
   lastListenedAt: number | null;
+  lastTrack: string | null;
   albums: {
     /** The artist whose album it is: another one on a guest's page. */
     artist: string;

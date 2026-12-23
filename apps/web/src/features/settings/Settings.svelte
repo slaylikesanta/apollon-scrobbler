@@ -158,7 +158,7 @@
   async function exportAll() {
     try {
       const listens = await collectListens(
-        (q) => api.listens.list(me.userName, q),
+        (q) => api.listens.list(me.userName, { ...q, includeHidden: true }),
         (count) => (progress = m.export_progress({ count: formatCount(count) })),
       );
       const blob = new Blob([JSON.stringify(listens, null, 2)], { type: "application/json" });

@@ -1,5 +1,5 @@
 import type { SearchRepository } from "@scrobbler/core";
-import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS } from "../artists.ts";
+import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS, VISIBLE } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 
 /** `text` as a LIKE pattern with %, _ and \\ escaped. */
@@ -14,7 +14,8 @@ export function d1Search(db: D1Like): SearchRepository {
     async search(userId, text, limit) {
       const anywhere = `%${literal(text)}%`;
       const prefix = `${literal(text)}%`;
-      const where = (column: string) => `user_id = ?1 AND ${column} LIKE ?2 ESCAPE '\\'`;
+      const where = (column: string) =>
+        `user_id = ?1 AND ${VISIBLE} AND ${column} LIKE ?2 ESCAPE '\\'`;
       const rank = (column: string) => `(${column} LIKE ?3 ESCAPE '\\') DESC, listen_count DESC`;
       const [artists, albums, tracks] = await db.batch([
         db

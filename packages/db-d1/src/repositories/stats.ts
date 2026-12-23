@@ -1,6 +1,13 @@
 import type { StatsRepository } from "@scrobbler/core";
 import type { StatsEntity, TopRow } from "@scrobbler/types";
-import { ALBUM_ARTIST, ALBUM_LISTENS, ARTIST, ARTIST_LISTENS, creditedTo } from "../artists.ts";
+import {
+  ALBUM_ARTIST,
+  ALBUM_LISTENS,
+  ARTIST,
+  ARTIST_LISTENS,
+  creditedTo,
+  VISIBLE,
+} from "../artists.ts";
 import type { D1Like } from "../d1.ts";
 import { parseJson } from "../rows.ts";
 
@@ -48,12 +55,16 @@ interface StatsRow {
   listen_count: number;
 }
 
+/** The title heard from the artist bound at `?n` at a time already known to have one: one index seek. */
+const trackAt = (time: string, n: number) =>
+  `(SELECT track_name FROM listens WHERE user_id = ?1 AND listened_at = ${time} AND ${creditedTo(n)} AND ${VISIBLE} ORDER BY track_name LIMIT 1)`;
+
 export function d1Stats(db: D1Like): StatsRepository {
   return {
     async top({ userId, entity, window, limit, offset }) {
       const e = ENTITIES[entity];
       // The (user_id, listened_at, ...) index bounds the scan to the window.
-      const where = `WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?3${e.filter}`;
+      const where = `WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?3 AND ${VISIBLE}${e.filter}`;
       const [rows, total] = await db.batch([
         db
           .prepare(
@@ -89,13 +100,13 @@ export function d1Stats(db: D1Like): StatsRepository {
     },
 
     async summary(userId, window) {
-      // One pass over the window; the composite key separates artist and title with a NUL character.
+      // One pass over the window: hidden artists' listens count, but not their names (see VISIBLE); the composite key separates artist and title with a NUL character.
       const row = await db
         .prepare(
           `SELECT count(*) AS listens,
-                  (SELECT count(DISTINCT ${ARTIST}) FROM ${ARTIST_LISTENS} WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?3) AS artists,
-                  count(DISTINCT ${ALBUM_ARTIST} || char(0) || track_name) AS recordings,
-                  count(DISTINCT ${ALBUM_ARTIST} || char(0) || release_name) AS releases,
+                  (SELECT count(DISTINCT ${ARTIST}) FROM ${ARTIST_LISTENS} WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?3 AND ${VISIBLE}) AS artists,
+                  count(DISTINCT CASE WHEN ${VISIBLE} THEN ${ALBUM_ARTIST} || char(0) || track_name END) AS recordings,
+                  count(DISTINCT CASE WHEN ${VISIBLE} THEN ${ALBUM_ARTIST} || char(0) || release_name END) AS releases,
                   min(listened_at) AS first, max(listened_at) AS last
            FROM ${ALBUM_LISTENS} WHERE user_id = ?1 AND listened_at BETWEEN ?2 AND ?3`,
         )
@@ -122,11 +133,11 @@ export function d1Stats(db: D1Like): StatsRepository {
       // All three statements are bounded by the (user_id, artist_name, listened_at) index, once per credit
       // naming the artist (their own name and joint credits). Tracks and albums are their first credited
       // artist's, as in the tops: a guest's page names that artist, who has the sleeve and the track's page.
-      const where = `WHERE user_id = ?1 AND ${creditedTo(2)} AND listened_at BETWEEN ?3 AND ?4`;
+      const where = `WHERE user_id = ?1 AND ${creditedTo(2)} AND ${VISIBLE} AND listened_at BETWEEN ?3 AND ?4`;
       const [head, tracks, albums] = await db.batch([
         db
           .prepare(
-            `SELECT count(*) AS listens, count(DISTINCT ${ALBUM_ARTIST} || char(0) || track_name) AS tracks, count(DISTINCT ${ALBUM_ARTIST} || char(0) || release_name) AS albums, min(listened_at) AS first, max(listened_at) AS last, max(CASE WHEN artist_name = ?2 THEN artist_mbids END) AS artist_mbids FROM ${ALBUM_LISTENS} ${where}`,
+            `SELECT h.*, ${trackAt("h.first", 2)} AS first_track, ${trackAt("h.last", 2)} AS last_track FROM (SELECT count(*) AS listens, count(DISTINCT ${ALBUM_ARTIST} || char(0) || track_name) AS tracks, count(DISTINCT ${ALBUM_ARTIST} || char(0) || release_name) AS albums, min(listened_at) AS first, max(listened_at) AS last, max(CASE WHEN artist_name = ?2 THEN artist_mbids END) AS artist_mbids FROM ${ALBUM_LISTENS} ${where}) h`,
           )
           .bind(userId, artistName, window.fromTs, window.toTs),
         db
@@ -148,6 +159,8 @@ export function d1Stats(db: D1Like): StatsRepository {
             first: number | null;
             last: number | null;
             artist_mbids: string | null;
+            first_track: string | null;
+            last_track: string | null;
           }
         | undefined;
       if (!h || h.listens === 0) return null;
@@ -166,6 +179,8 @@ export function d1Stats(db: D1Like): StatsRepository {
         albumCount: h.albums,
         firstListenedAt: h.first,
         lastListenedAt: h.last,
+        firstTrack: h.first_track,
+        lastTrack: h.last_track,
         topTracks: rows.map((r) => ({
           creditName: r.credit,
           trackName: r.track_name,

@@ -1,6 +1,6 @@
 <script lang="ts">
   import "../app.css";
-  import { Toast, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
+  import { Toast, ToastAction, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
   import { onMount } from "svelte";
   import { watchForNewBuild } from "../lib/stale-build.ts";
   import { OFFSET_TAG } from "../lib/timezone.ts";
@@ -23,5 +23,6 @@
   <Toast>
     <ToastTitle />
     <ToastDescription />
+    <ToastAction />
   </Toast>
 </ToastRegion>

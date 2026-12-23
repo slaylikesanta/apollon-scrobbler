@@ -1,6 +1,7 @@
 import type { ApiListen, TrackMetadata, User } from "@scrobbler/types";
 import { ApiError } from "../errors/index.ts";
 import type {
+  ArtistChoiceRepository,
   ArtistRepository,
   Clock,
   ListenRepository,
@@ -70,6 +71,7 @@ export class ListenService {
     private readonly playingNow: PlayingNowRepository,
     private readonly clock: Clock,
     private readonly artists?: ArtistRepository,
+    private readonly choices?: ArtistChoiceRepository,
   ) {}
 
   /**
@@ -356,7 +358,12 @@ export class ListenService {
     return { accepted: rows.length, inserted };
   }
 
-  async list(user: User, params: ListenListParams): Promise<ListenListResult> {
+  /** `includeHidden`: also the listens of hidden artists. Only for the user's own export. */
+  async list(
+    user: User,
+    params: ListenListParams,
+    includeHidden = false,
+  ): Promise<ListenListResult> {
     const minTs = parseIntParam("min_ts", params.min_ts);
     const maxTs = parseIntParam("max_ts", params.max_ts);
     const count = parseIntParam("count", params.count) ?? LISTEN_LIMITS.defaultItemsPerGet;
@@ -364,7 +371,13 @@ export class ListenService {
       throw ApiError.badRequest("min_ts should be less than max_ts.");
     }
     const limit = Math.min(Math.max(count, 0), LISTEN_LIMITS.maxItemsPerGet);
-    const page = await this.listens.page({ userId: user.id, minTs, maxTs, limit });
+    const page = await this.listens.page({
+      userId: user.id,
+      minTs,
+      maxTs,
+      limit,
+      includeHidden,
+    });
     const listens = page.listens.map((l) => toApiListen(l, user.name));
     return {
       count: listens.length,
@@ -376,7 +389,17 @@ export class ListenService {
 
   async current(user: User): Promise<TrackMetadata | null> {
     const entry = await this.playingNow.get(user.id, this.clock());
-    return entry?.trackMetadata ?? null;
+    if (!entry) return null;
+    // What plays may be credited in a way no listen has yet, so the credit is split here rather than looked up.
+    if (this.choices && user.hiddenVersion > 0) {
+      const choices = await this.choices.all(user.id);
+      const hidden = new Set(
+        [...choices].flatMap(([a, c]) => (c === "hidden" ? [artistKey(a)] : [])),
+      );
+      const credit = entry.trackMetadata.artist_name;
+      if ([credit, ...splitArtistCredit(credit)].some((a) => hidden.has(artistKey(a)))) return null;
+    }
+    return entry.trackMetadata;
   }
 
   async delete(user: User, body: unknown): Promise<void> {

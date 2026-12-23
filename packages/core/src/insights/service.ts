@@ -5,6 +5,7 @@
 import type {
   Discovery,
   EntityKey,
+  LostArtist,
   RankedEntity,
   StatsRange,
   TimeWindow,
@@ -95,7 +96,7 @@ export class InsightsService {
     if (!cache) return compute();
     return versioned({
       cache,
-      key: `insights:v7:${user.id}:${name}:${JSON.stringify(params)}`,
+      key: `insights:v8:${user.id}.${user.hiddenVersion}:${name}:${JSON.stringify(params)}`,
       version: byListenCount ? user.dataVersion : "any",
       ttlSeconds: CACHE_TTL,
       compute,
@@ -282,6 +283,17 @@ export class InsightsService {
       }),
       lastUpdated: this.clock(),
     }));
+  }
+
+  /** Artists not played for `years` years (whole days, UTC), most played first: see lost/service.ts. */
+  async lostArtists(user: User, years: number, minListens: number): Promise<LostArtist[]> {
+    const day = new Date(this.clock() * 1000);
+    day.setUTCHours(0, 0, 0, 0);
+    day.setUTCFullYear(day.getUTCFullYear() - years);
+    const before = day.getTime() / 1000;
+    return this.cached(user, "lost", [before, minListens], () =>
+      this.insights.lostArtists({ userId: user.id, before, minListens }),
+    );
   }
 
   /** 13: tracks played more in the last 7 days than in the 7 before. */
