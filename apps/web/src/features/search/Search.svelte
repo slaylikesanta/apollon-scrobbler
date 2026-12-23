@@ -18,7 +18,7 @@
 
 <div class="page">
   <header>
-    <PageHead title={m.search_title()} lead={q ? undefined : m.search_lead()} />
+    <PageHead kind={m.search_title()} title={m.search_lead()} />
     <div class="field"><SearchField autofocus={!q} /></div>
   </header>
 

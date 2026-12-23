@@ -64,7 +64,7 @@
 
 {#if depth === 0}
   <div class="page pad">
-    <PageHead title={m.explore_title()} aside={picker} />
+    <PageHead kind={m.explore_views()} title={m.explore_title()} aside={picker} />
     <div class="tabs"><Tabs label={m.explore_views()} tabs={views} /></div>
     {#key `${data.view} ${periode}`}
       <Ranking {owner} view={data.view} {periode} first={data.top} />

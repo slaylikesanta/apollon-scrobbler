@@ -48,8 +48,8 @@ packages/
   Vite cannot discover through Paraglide's virtual modules are listed in `prebundle` (vite.config.ts): add new ones there.
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
 - `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
-- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Statement (the sentence a page opens with; models mark its figures with `strong()`), PageHead (the large title
-  and grey line of a plain page), Portraits (a ranking as tall photos), Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
+- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Statement (the sentence a page opens with; models mark its figures with `strong()`), PageHead (a plain page's head: its name small, then a large title
+  or sentence, then a grey line), Portraits (a ranking as tall photos), Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
   Highlights, Facts, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
   are ui-sdk Svelte components, unstyled and styled by their `data-slot` attributes in `src/app.css`.
 - Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the

@@ -10,6 +10,7 @@
   import { Empty, PageHead } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { hideArtist, keepArtist } from "./actions.ts";
+  import { lostStatement } from "./model.ts";
 
   let { lost, canEdit }: { lost: LostArtists; canEdit: boolean } = $props();
 
@@ -28,9 +29,9 @@
 
 <div class="page">
   <PageHead
-    title={m.lost_title()}
-    count={lost.remaining > 0 ? String(lost.remaining) : undefined}
-    lead={`${m.lost_lead({ years: lost.years, min: lost.minListens })}${canEdit ? ` ${m.lost_lead_owner()}` : ""}`}
+    kind={m.lost_title()}
+    statement={lostStatement(lost.remaining, lost.years)}
+    lead={`${m.lost_lead({ min: lost.minListens })}${canEdit ? ` ${m.lost_lead_owner()}` : ""}`}
   />
 
   {#if lost.artists.length > 0}

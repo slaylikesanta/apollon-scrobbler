@@ -69,6 +69,7 @@
 
 <div class="page">
   <header>
+    <span class="kind">{m.nav_retro()}</span>
     <Tabs label={m.retro_years()} tabs={yearTabs(years, first.year, (y) => yearListPath(y, list))} />
     <PageHead title={listTitle(list)} lead={listLead(first)} />
   </header>
@@ -98,5 +99,10 @@
     display: grid;
     gap: var(--space-5);
     min-width: 0;
+  }
+  .kind {
+    margin-bottom: calc(-1 * var(--space-2));
+    color: var(--faint);
+    font-size: var(--text-s);
   }
 </style>
