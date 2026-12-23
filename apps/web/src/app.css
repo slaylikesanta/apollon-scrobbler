@@ -79,18 +79,22 @@
    * The one type scale. Nothing else sets a font size.
    * label: small grey labels · s, m: meta and secondary lines · l: body · lead: emphasised line
    * figure: a secondary figure · section: a section title · hero: a rank on a photo
-   * page: a page title · statement: the sentence a page opens with · display: a name over a page (artist, album).
+   * page: a page title · statement: the sentence a page opens with
+   * title: an album or a track over its page · display: an artist over their page.
    */
   --text-label: 12px;
   --text-s: 13px;
   --text-m: 14px;
   --text-l: 15px;
+  /* The text of a field: 16px on a phone, where iOS zooms into a field with smaller text. */
+  --text-input: 16px;
   --text-lead: 17px;
   --text-figure: 22px;
   --text-section: 22px;
   --text-hero: 40px;
   --text-page: 32px;
   --text-statement: clamp(26px, 3.6vw, 46px);
+  --text-title: clamp(30px, 4.6vw, 60px);
   --text-display: clamp(40px, 6.4vw, 84px);
   --radius-s: 4px;
   --radius-m: 8px;
@@ -136,6 +140,7 @@
     --page-x: 48px;
     --space-section: 72px;
     --page-top: 56px;
+    --text-input: var(--text-l);
   }
 }
 
@@ -297,7 +302,7 @@ select {
   box-shadow: none;
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-l);
+  font-size: var(--text-input);
   outline: none;
   appearance: none;
   transition: background-color 120ms;

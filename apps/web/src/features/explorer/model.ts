@@ -93,3 +93,21 @@ export const artistStatement = (a: { listenCount: number; trackCount: number }, 
     period: rangeLead(period).toLocaleLowerCase(),
     tracks: strong(formatTracks(a.trackCount)),
   });
+
+/**
+ * The sentence under a track's title: its listens ever, and its best month when there is more than one
+ * month to compare. "17 écoutes en tout. Meilleur mois : déc. 2026, avec 9 écoutes."
+ */
+export function trackStatement(
+  listenCount: number,
+  peak: { month: string; listenCount: number } | null,
+): string {
+  const plays = strong(formatPlays(listenCount));
+  return peak
+    ? m.track_statement_peak({
+        plays,
+        month: strong(peak.month),
+        count: formatPlays(peak.listenCount),
+      })
+    : m.track_statement({ plays });
+}

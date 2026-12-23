@@ -23,7 +23,7 @@
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import Ranking from "./Ranking.svelte";
   import type { ExplorerData } from "./load.ts";
-  import { albumGroups, artistStatement, periodOptions } from "./model.ts";
+  import { albumGroups, artistStatement, periodOptions, trackStatement } from "./model.ts";
 
   let { data, owner }: { data: ExplorerData; owner: string } = $props();
 
@@ -149,32 +149,36 @@
 {#snippet albumStep(artist: string, name: string)}
   {#if data.album}
     {@const al = data.album}
-    <div class="page pad">
-      <header class="sleeve-hero">
-        <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--radius-s)" /></span>
-        <div class="hero-text">
-          <span class="overline num">{m.album_overline({ count: formatCount(al.tracks.length) })}</span>
-          <h1>{al.album}</h1>
-          <a class="by" href={explorerPath({ periode, artiste: artist })}>
-            <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
-          </a>
-          <p class="meta num">{formatPlays(al.listenCount)} · {rangeLabel(periode)}</p>
-        </div>
-      </header>
-      <Section title={m.top_tracks()} aside={picker}>
-        <TrackTable
-          bare
-          title={m.col_title()}
-          extra={m.col_last()}
-          value={m.col_listens()}
-          items={al.tracks.map((t) => ({
-            title: t.trackName,
-            extra: formatDate(t.lastListenedAt),
-            detail: formatCount(t.listenCount),
-            href: explorerPath({ periode, artiste: artist, titre: t.trackName }),
-          }))}
-        />
-      </Section>
+    <div class="page">
+      <div class="pad detail-head">
+        <div class="topline"><span class="kind">{m.field_album()}</span>{@render picker()}</div>
+        <header class="sleeve-hero">
+          <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--radius-l)" /></span>
+          <div class="hero-text">
+            <h1>{al.album}</h1>
+            <a class="by" href={explorerPath({ periode, artiste: artist })}>
+              <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
+            </a>
+          </div>
+        </header>
+        <Statement text={artistStatement({ listenCount: al.listenCount, trackCount: al.tracks.length }, periode)} />
+      </div>
+      <div class="pad stack">
+        <Section title={m.top_tracks()}>
+          <TrackTable
+            bare
+            title={m.col_title()}
+            extra={m.col_last()}
+            value={m.col_listens()}
+            items={al.tracks.map((t) => ({
+              title: t.trackName,
+              extra: formatDate(t.lastListenedAt),
+              detail: formatCount(t.listenCount),
+              href: explorerPath({ periode, artiste: artist, titre: t.trackName }),
+            }))}
+          />
+        </Section>
+      </div>
     </div>
   {:else}
     {@render nothing(name)}
@@ -185,38 +189,48 @@
   {#if data.track && data.track.listenCount > 0}
     {@const t = data.track}
     {@const peak = t.byMonth.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), t.byMonth[0])}
-    <div class="page pad">
-      <header class="sleeve-hero">
-        <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), track: t.track }} radius="var(--radius-s)" /></span>
-        <div class="hero-text">
-          <span class="overline">{m.field_track()}</span>
-          <h1>{t.track}</h1>
-          <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
-            <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
-          </a>
-        </div>
-      </header>
-      <Figures
-        figures={[
-          { label: m.stat_listens_ever(), value: formatCount(t.listenCount) },
-          { label: m.stat_first(), value: t.firstListenedAt ? formatDate(t.firstListenedAt) : "—" },
-          { label: m.stat_last(), value: t.lastListenedAt ? formatDate(t.lastListenedAt) : "—" },
-          { label: m.stat_peak_month(), value: peak ? formatPeriodMonth(peak.period) : "—" },
-        ]}
-      />
-      {#if t.byMonth.length > 1}
-        <Section title={m.explore_by_month()}>
-          <Bars
-            height={140}
-            labelEvery={Math.max(1, Math.ceil(t.byMonth.length / 12))}
-            bars={t.byMonth.map((x) => ({
-              label: formatPeriodMonth(x.period),
-              value: x.listenCount,
-              title: `${formatPeriodMonth(x.period)} · ${formatPlays(x.listenCount)}`,
-              highlight: x === peak,
-            }))}
+    <div class="page">
+      <div class="pad detail-head">
+        <div class="topline"><span class="kind">{m.field_track()}</span></div>
+        <header class="sleeve-hero">
+          <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), track: t.track }} radius="var(--radius-l)" /></span>
+          <div class="hero-text">
+            <h1>{t.track}</h1>
+            <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
+              <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
+            </a>
+          </div>
+        </header>
+        <Statement
+          text={trackStatement(
+            t.listenCount,
+            peak && t.byMonth.length > 1 ? { month: formatPeriodMonth(peak.period), listenCount: peak.listenCount } : null,
+          )}
+        />
+        <div class="dates">
+          <Figures
+            figures={[
+              { label: m.stat_first(), value: t.firstListenedAt ? formatDate(t.firstListenedAt) : "—" },
+              { label: m.stat_last(), value: t.lastListenedAt ? formatDate(t.lastListenedAt) : "—" },
+            ]}
           />
-        </Section>
+        </div>
+      </div>
+      {#if t.byMonth.length > 1}
+        <div class="pad stack">
+          <Section title={m.explore_by_month()}>
+            <Bars
+              height={180}
+              labelEvery={Math.max(1, Math.ceil(t.byMonth.length / 12))}
+              bars={t.byMonth.map((x) => ({
+                label: formatPeriodMonth(x.period),
+                value: x.listenCount,
+                title: `${formatPeriodMonth(x.period)} · ${formatPlays(x.listenCount)}`,
+                highlight: x === peak,
+              }))}
+            />
+          </Section>
+        </div>
       {/if}
     </div>
   {:else}
@@ -258,10 +272,6 @@
     font-weight: 700;
     overflow-wrap: anywhere;
   }
-  .meta {
-    color: var(--muted);
-    font-size: var(--text-m);
-  }
   .link {
     display: block;
     margin-top: var(--space-2);
@@ -271,9 +281,14 @@
   }
 
   /* An artist: the round photo, the name as large as the page allows, then their sentence. */
-  .artist-head {
+  .artist-head,
+  .detail-head {
     display: grid;
     gap: var(--space-6);
+  }
+  .dates {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
   }
   .artist {
     display: flex;
@@ -296,41 +311,41 @@
 
   /* An album or a track: its sleeve, then the title and its lines beside it. */
   .hero-text {
-    position: relative;
     display: grid;
     justify-items: start;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
   }
   .sleeve-hero {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     gap: var(--space-5) var(--space-6);
   }
   .sleeve {
-    width: clamp(140px, 30vw, 240px);
+    width: clamp(120px, 28vw, 220px);
     flex: none;
   }
   .sleeve-hero .hero-text {
     flex: 1 1 260px;
   }
   .sleeve-hero h1 {
-    font-size: var(--text-statement);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
+    font-size: var(--text-title);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
   }
   .by {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: var(--text-m);
-    font-weight: 700;
+    font-size: var(--text-lead);
+    font-weight: 600;
   }
   .by:hover {
     text-decoration: underline;
   }
   .tiny {
-    width: 22px;
+    width: 28px;
   }
 </style>

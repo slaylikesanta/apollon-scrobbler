@@ -55,16 +55,16 @@
   }
   .icon {
     position: absolute;
-    left: 11px;
+    left: 13px;
     display: flex;
     color: var(--muted);
     pointer-events: none;
   }
   form :global([data-slot="input"]) {
-    height: 34px;
-    padding: 0 32px 0 34px;
+    height: 40px;
+    padding: 0 36px 0 38px;
     border-radius: 999px;
-    font-size: var(--text-m);
+    font-size: var(--text-input);
   }
   form :global([data-slot="input"]::-webkit-search-cancel-button) {
     display: none;
