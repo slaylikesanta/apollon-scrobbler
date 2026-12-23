@@ -4,70 +4,68 @@
 @import "@fontsource-variable/inter-tight";
 
 /*
- * Apollon: flat black (or flat white), bold tight sans-serif, square covers and round artist photos doing the
+ * Apollon: flat black, bold tight sans-serif, square covers and round artist photos doing the
  * visual work. One accent (cyan), used sparingly: active tab, bars, progress. No gradients, no glow.
  * Colours and spacing are custom properties; components style themselves in their own <style> blocks.
  *
- * Every colour is a token written light-dark(light, dark): the one place to change either theme. The scheme is the
- * device's, unless <html data-theme> (written by the server from the cookie, see lib/theme.ts) forces one.
+ * Dark only. Every colour is a token here; components never hard-code one.
  */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#fff, #000);
-  --surface: light-dark(#f7f7f8, #0b0b0c);
-  --raised: light-dark(#ececee, #1a1a1c);
-  --hover: light-dark(#e2e2e5, #242427);
-  --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 8%));
-  --line-strong: light-dark(rgb(0 0 0 / 18%), rgb(255 255 255 / 16%));
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #0b0b0c;
+  --raised: #1a1a1c;
+  --hover: #242427;
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 16%);
   /* Hairlines between rows, and along the sidebar. */
-  --line-row: light-dark(#ececee, #1c1c1c);
-  --line-edge: light-dark(#ebebed, #161616);
+  --line-row: #1c1c1c;
+  --line-edge: #161616;
   /* Three text levels: ink, grey, dim grey. --ink-soft: a second column that still reads as text. */
-  --ink: light-dark(#0a0a0a, #fff);
-  --ink-soft: light-dark(#2e2e31, #e0e0e0);
-  --muted: light-dark(#5a5a5f, #a0a0a0);
-  --faint: light-dark(#69696e, #6b6b6b);
-  --placeholder: light-dark(#69696e, #7a7a7a);
+  --ink: #fff;
+  --ink-soft: #e0e0e0;
+  --muted: #a0a0a0;
+  --faint: #6b6b6b;
+  --placeholder: #7a7a7a;
   /* Filled with ink: primary buttons, chosen chips. Their text, and their hover and pressed fills. */
-  --on-ink: light-dark(#fff, #000);
-  --ink-hover: light-dark(#2c2c2f, #e2e2e2);
-  --ink-active: light-dark(#444448, #c8c8c8);
-  /* The light theme's cyan is darker: the bright one cannot be read on white. */
-  --accent: light-dark(#007d76, #33ffee);
-  --accent-ink: light-dark(#fff, #000);
-  --accent-soft: light-dark(rgb(0 125 118 / 10%), rgb(51 255 238 / 12%));
-  --up: light-dark(#007d76, #33ffee);
-  --down: light-dark(#c92a2a, #ff6b6b);
+  --on-ink: #000;
+  --ink-hover: #e2e2e2;
+  --ink-active: #c8c8c8;
+  --accent: #33ffee;
+  --accent-ink: #000;
+  --accent-soft: rgb(51 255 238 / 12%);
+  --up: #33ffee;
+  --down: #ff6b6b;
   /* Form errors: a magenta red, as a thin line and small helper text. */
-  --danger: light-dark(#cf1049, #ff3d71);
-  --danger-soft: light-dark(rgb(207 16 73 / 8%), rgb(255 61 113 / 12%));
+  --danger: #ff3d71;
+  --danger-soft: rgb(255 61 113 / 12%);
   /* Filled controls: rest, hover, focus. */
-  --field: light-dark(#f0f0f2, #1f1f1f);
-  --field-hover: light-dark(#e8e8eb, #262626);
-  --field-focus: light-dark(#e2e2e6, #303030);
-  --chip: light-dark(#efeff1, #1f1f1f);
-  --chip-hover: light-dark(#e4e4e7, #2a2a2a);
-  --chip-active: light-dark(#d9d9dd, #333);
-  --row-hover: light-dark(#f4f4f5, #121212);
-  --veil: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%));
-  --disabled: light-dark(#dedee1, #3a3a3a);
-  --disabled-ink: light-dark(#85858a, #8a8a8a);
+  --field: #1f1f1f;
+  --field-hover: #262626;
+  --field-focus: #303030;
+  --chip: #1f1f1f;
+  --chip-hover: #2a2a2a;
+  --chip-active: #333;
+  --row-hover: #121212;
+  --veil: rgb(255 255 255 / 10%);
+  --disabled: #3a3a3a;
+  --disabled-ink: #8a8a8a;
   /* Charts: a bar, and the one under the pointer. --bar-thin: the thin bars of ranked rows. */
-  --bar: light-dark(#d9d9dd, #2e2e2e);
-  --bar-on: light-dark(#9a9aa0, #6b6b6b);
-  --bar-thin: light-dark(#c6c6cb, #3a3a3a);
+  --bar: #2e2e2e;
+  --bar-on: #6b6b6b;
+  --bar-thin: #3a3a3a;
   /* Switches and check boxes, off. */
-  --track: light-dark(#c6c6cb, #3a3a3a);
-  --track-hover: light-dark(#b4b4ba, #474747);
-  --box: light-dark(#85858a, #6b6b6b);
+  --track: #3a3a3a;
+  --track-hover: #474747;
+  --box: #6b6b6b;
   /* Above the page: menus and toasts. */
-  --menu: light-dark(#fff, #242424);
-  --menu-lit: light-dark(#efeff1, #333);
-  --toast: light-dark(#fff, #2a2a2a);
-  --shadow-menu: 0 12px 32px light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 55%));
-  --shadow-toast: 0 8px 24px light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 50%));
-  --bg-veil: light-dark(rgb(255 255 255 / 92%), rgb(0 0 0 / 92%));
-  --focus-ring: light-dark(rgb(0 0 0 / 70%), rgb(255 255 255 / 70%));
+  --menu: #242424;
+  --menu-lit: #333;
+  --toast: #2a2a2a;
+  --shadow-menu: 0 12px 32px rgb(0 0 0 / 55%);
+  --shadow-toast: 0 8px 24px rgb(0 0 0 / 50%);
+  --bg-veil: rgb(0 0 0 / 92%);
+  --focus-ring: rgb(255 255 255 / 70%);
 
   --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
   /*
@@ -99,13 +97,6 @@
   --page-x: 16px;
   --sidebar: 232px;
   --content-max: 1480px;
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-}
-[data-theme="dark"] {
-  color-scheme: dark;
 }
 
 /* Tiny uppercase letter-spaced labels: overlines, metadata badges. */

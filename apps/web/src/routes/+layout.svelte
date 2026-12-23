@@ -2,26 +2,11 @@
   import "../app.css";
   import { Toast, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/svelte/toast";
   import { onMount } from "svelte";
-  import { provideTheme } from "../features/theme/index.ts";
   import { watchForNewBuild } from "../lib/stale-build.ts";
-  import { applyTheme, flipped, type Theme } from "../lib/theme.ts";
   import { OFFSET_TAG } from "../lib/timezone.ts";
   import { m } from "../paraglide/messages.js";
 
-  let { data, children } = $props();
-  // From the server's answer, then from the choice just made (it applies at once, without a reload).
-  let theme = $derived(data.theme);
-  function choose(t: Theme) {
-    applyTheme(t);
-    theme = t;
-  }
-  provideTheme({
-    get current() {
-      return theme;
-    },
-    choose,
-    flip: () => choose(flipped(theme, matchMedia("(prefers-color-scheme: dark)").matches)),
-  });
+  let { children } = $props();
   onMount(watchForNewBuild);
 </script>
 

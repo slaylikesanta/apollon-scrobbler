@@ -47,16 +47,14 @@ packages/
   Auth refuses sign-in with 403 "Invalid origin"), then `locals` (api, utcOffset, owner) and Paraglide's language. Libraries that
   Vite cannot discover through Paraglide's virtual modules are listed in `prebundle` (vite.config.ts): add new ones there.
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
-- `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone, theme.
+- `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
 - `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
   Highlights, Facts, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
   are ui-sdk Svelte components, unstyled and styled by their `data-slot` attributes in `src/app.css`.
 - Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the
   rest in each component's scoped `<style>`. The font (Inter Tight) is self-hosted through `@fontsource-variable`. The look is a
-  streaming-app one: black (or white) background, flat surfaces, square covers and round artist photos, one cyan accent used sparingly.
-- Light and dark: every colour is a token written `light-dark(light, dark)` in `src/app.css`; components never hard-code one.
-  The choice (system, light, dark; `features/theme`: a sun or moon button in the top bar, the phone menu and the sign-in pages, all three in the settings) is the `theme` cookie: `hooks.server.ts` writes it on `<html data-theme>` with
-  the `theme-color` metas (`lib/theme.ts`), so the first paint is right and there is no flash. Never set it from a script on load.
+  dark streaming-app one: black background, flat surfaces, square covers and round artist photos, one cyan accent used sparingly.
+- Dark only: every colour is a token in `src/app.css`; components never hard-code one.
 - Covers: every image goes through `/covers` (`src/edge/covers.ts`): resolved once (Cover Art Archive by MBID, else Deezer by name with
   strict name checks, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket
   `apollon-artwork`) and served with immutable headers; misses are stored as markers. Bump `RESOLVER` to retry stored misses,

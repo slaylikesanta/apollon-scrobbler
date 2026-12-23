@@ -11,7 +11,6 @@ import { instanceOwner } from "./edge/owner.ts";
 import { forwardToApi, isApiPath } from "./edge/proxy.ts";
 import { workerEnv } from "./edge/runtime.ts";
 import { offsetFromCookie, readOffsetFrom } from "./lib/timezone.ts";
-import { renderTheme, themeFromCookie } from "./lib/theme.ts";
 import { paraglideMiddleware } from "./paraglide/server.js";
 
 // Formatting on the server follows the offset of the request being rendered.
@@ -31,15 +30,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   event.locals.api = apiWith(serverTransport(event.request, target));
   event.locals.utcOffset = offsetFromCookie(event.request.headers.get("cookie"));
-  event.locals.theme = themeFromCookie(event.request.headers.get("cookie"));
   event.locals.owner = await instanceOwner(() => event.locals.api.instance.get());
 
   // Pages render in the visitor's language (cookie, then the browser's preference, then French). The
   // strategy reads no locale from the URL, so the request passes through unchanged (Kit's is read-only).
   return paraglideMiddleware(event.request, ({ locale }) =>
     resolve(event, {
-      transformPageChunk: ({ html }) =>
-        renderTheme(html.replace("%paraglide.lang%", locale), event.locals.theme),
+      transformPageChunk: ({ html }) => html.replace("%paraglide.lang%", locale),
     }),
   );
 };

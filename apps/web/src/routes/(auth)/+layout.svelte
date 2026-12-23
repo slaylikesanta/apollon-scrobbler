@@ -1,14 +1,11 @@
 <!-- Sign-in, first account and OAuth consent: a narrow column on the plain page, the mark centred above. -->
 <script lang="ts">
-  import { ThemeButton } from "../../features/theme/index.ts";
-
   let { children } = $props();
 </script>
 
 <main>
   <a class="brand" href="/" aria-label="Apollon"><img src="/favicon.svg" alt="" width="40" height="40" /></a>
   <div class="column">{@render children()}</div>
-  <div class="theme"><ThemeButton /></div>
 </main>
 
 <style>
@@ -20,11 +17,6 @@
     min-height: 100dvh;
     padding: 12vh var(--page-x) var(--space-6);
     background: var(--bg);
-  }
-  .theme {
-    position: absolute;
-    top: 13px;
-    right: var(--page-x);
   }
   .brand img {
     display: block;

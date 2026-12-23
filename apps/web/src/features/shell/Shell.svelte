@@ -1,6 +1,6 @@
 <!--
   The frame of every screen. On a computer: a narrow sidebar (logo, sections) and a top bar
-  (back and forward, search, theme) over the page. On a phone: a small top bar, with everything else in its burger menu.
+  (back and forward, search) over the page. On a phone: a small top bar, with everything else in its burger menu.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -19,7 +19,6 @@
     retrospectivePath,
     settingsPath,
   } from "../paths/index.ts";
-  import { ThemeButton } from "../theme/index.ts";
   import MobileMenu from "./MobileMenu.svelte";
   import SearchField from "./SearchField.svelte";
   import { ARTICLE_URL, type NavLink, sectionOf } from "./sections.ts";
@@ -120,7 +119,6 @@
       <a class="phone-only mark" href={homePath()} aria-label="Apollon"><img src="/favicon.svg" alt="" width="26" height="26" /></a>
     {/if}
     <span class="search"><SearchField /></span>
-    <span class="theme"><ThemeButton /></span>
     <span class="phone-only burger">
       <MobileMenu
         {main}
@@ -181,8 +179,7 @@
     background: var(--bg-veil);
   }
   .history-nav,
-  .search,
-  .theme {
+  .search {
     display: none;
   }
   .search,
@@ -331,13 +328,9 @@
       display: block;
       width: 280px;
     }
-    /* The account sits at the bottom of the sidebar; the top bar keeps the search and the theme. */
+    /* The account sits at the bottom of the sidebar; the top bar keeps only the search. */
     aside .about {
       margin-top: auto;
-    }
-    .theme {
-      display: block;
-      margin-right: -8px;
     }
     .account {
       padding-top: var(--space-3);

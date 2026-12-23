@@ -318,7 +318,8 @@ function itemArtist(item: DeezerItem): string | undefined {
 
 const MUSICBRAINZ = "https://musicbrainz.org/ws/2";
 /** MusicBrainz asks clients to identify themselves and to stay around one request per second. */
-const MB_USER_AGENT = "Apollon-Scrobbler/1.0 ( https://github.com/powpowchuuuu/stunning-winner )";
+const MB_USER_AGENT =
+  "Apollon-Scrobbler/1.0 ( https://github.com/slaylikesanta/apollon-scrobbler )";
 let mbNext = 0;
 
 /**

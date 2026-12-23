@@ -1,6 +1,6 @@
 <!--
   The whole navigation on a phone: a burger in the top bar opens it over the screen. It holds everything the
-  sidebar does (search, sections, theme, account). A modal <dialog>, so focus, Escape and the
+  sidebar does (search, sections, account). A modal <dialog>, so focus, Escape and the
   inert page behind come from the browser.
 -->
 <script lang="ts">
@@ -10,7 +10,6 @@
   import { m } from "../../paraglide/messages.js";
   import { Icon } from "../../ui/kit/index.ts";
   import { homePath, searchPath, settingsPath } from "../paths/index.ts";
-  import { ThemeIcon, useTheme } from "../theme/index.ts";
   import { ARTICLE_URL, type NavLink, type Section } from "./sections.ts";
 
   interface Props {
@@ -23,7 +22,6 @@
   }
   let { main, library, current, viewer, signIn, onsignout }: Props = $props();
 
-  const theme = useTheme();
   let dialog: HTMLDialogElement | undefined = $state();
   let open = $state(false);
   const close = () => dialog?.close();
@@ -79,10 +77,6 @@
   </nav>
   <a class="article" href={ARTICLE_URL} target="_blank" rel="noreferrer">{m.nav_article()}</a>
   <div class="account">
-    <button type="button" class="action" onclick={theme.flip}>
-      <ThemeIcon size={22} />
-      {m.theme_flip()}
-    </button>
     {#if viewer}
       <span class="who">{viewer.userName}</span>
       <ul>
