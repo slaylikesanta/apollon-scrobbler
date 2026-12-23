@@ -1,7 +1,6 @@
 <!--
-  The frame of every screen: one bar across the top, the page in a centred column under it, a quiet foot.
-  On a computer the bar holds the name, the sections, the search and the account. On a phone: the mark
-  (or back), with everything else in its burger menu.
+  The frame of every screen. On a computer: a sidebar (name, search, sections, account) beside the page, in one
+  centred column. On a phone: a small top bar (the mark or back), with everything else in its burger menu.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -68,93 +67,91 @@
 </script>
 
 <div class="frame">
-  <header class="topbar">
-    <div class="bar">
-      {#if showBack}
-        <button type="button" class="phone-only icon-button" aria-label={m.nav_back()} onclick={() => history.back()}>
-          <Icon name="back" size={24} />
-        </button>
+  <aside>
+    <a class="brand" href={homePath()}>Apollon</a>
+    <div class="search"><SearchField /></div>
+    <nav aria-label={m.nav_label()}>
+      {#each [main, library] as group, g (g)}
+        {#if g === 1}<span class="group-label">{m.nav_library()}</span>{/if}
+        <ul>
+          {#each group as link (link.section)}
+            <li>
+              <a href={link.href} aria-current={current === link.section ? "page" : undefined}>
+                <Icon name={link.icon} size={17} />
+                {link.label}
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/each}
+    </nav>
+    <p class="about">
+      {m.nav_about()}
+      <a href={ARTICLE_URL} target="_blank" rel="noreferrer">{m.nav_article()}</a>
+    </p>
+    <div class="account">
+      {#if viewer}
+        <Menu onAction={account}>
+          <MenuTrigger class="who">
+            <span class="avatar">{viewer.userName.charAt(0).toUpperCase()}</span>
+            <span class="who-name">{viewer.userName}</span>
+            <Icon name="more" size={16} />
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem value="settings">{m.nav_settings()}</MenuItem>
+            <MenuSeparator />
+            <MenuItem value="signout">{m.signout()}</MenuItem>
+          </MenuContent>
+        </Menu>
       {:else}
-        <a class="phone-only mark" href={homePath()} aria-label="Apollon"><img src="/favicon.svg" alt="" width="26" height="26" /></a>
+        <a class="signin" href={signIn}>{m.signin_submit()}</a>
       {/if}
-      <a class="brand wide" href={homePath()}>Apollon</a>
-      <nav class="wide" aria-label={m.nav_label()}>
-        {#each [...main, ...library] as link (link.section)}
-          <a href={link.href} aria-current={current === link.section ? "page" : undefined}>{link.label}</a>
-        {/each}
-      </nav>
-      <span class="search wide"><SearchField /></span>
-      <span class="account wide">
-        {#if viewer}
-          <Menu onAction={account}>
-            <MenuTrigger class="who" aria-label={viewer.userName}>
-              <span class="avatar">{viewer.userName.charAt(0).toUpperCase()}</span>
-            </MenuTrigger>
-            <MenuContent>
-              <MenuItem value="settings">{m.nav_settings()}</MenuItem>
-              <MenuSeparator />
-              <MenuItem value="signout">{m.signout()}</MenuItem>
-            </MenuContent>
-          </Menu>
-        {:else}
-          <a class="signin" href={signIn}>{m.signin_submit()}</a>
-        {/if}
-      </span>
-      <span class="phone-only burger">
-        <MobileMenu
-          {main}
-          {library}
-          {current}
-          {viewer}
-          {signIn}
-          onsignout={() => account("signout")}
-        />
-      </span>
     </div>
+  </aside>
+
+  <header class="topbar">
+    {#if showBack}
+      <button type="button" class="icon-button" aria-label={m.nav_back()} onclick={() => history.back()}>
+        <Icon name="back" size={24} />
+      </button>
+    {:else}
+      <a class="mark" href={homePath()} aria-label="Apollon"><img src="/favicon.svg" alt="" width="26" height="26" /></a>
+    {/if}
+    <span class="burger">
+      <MobileMenu
+        {main}
+        {library}
+        {current}
+        {viewer}
+        {signIn}
+        onsignout={() => account("signout")}
+      />
+    </span>
   </header>
 
   <main>
     {@render children()}
   </main>
-
-  <footer class="wide">
-    <p>
-      {m.nav_about()}
-      <a href={ARTICLE_URL} target="_blank" rel="noreferrer">{m.nav_article()}</a>
-    </p>
-  </footer>
 </div>
 
 <style>
   .frame {
-    display: flex;
-    flex-direction: column;
     min-height: 100dvh;
     background: var(--bg);
+  }
+  aside {
+    display: none;
   }
   .topbar {
     position: sticky;
     z-index: 10;
     top: 0;
-    background: var(--bg-veil);
-    backdrop-filter: blur(16px);
-  }
-  .bar,
-  main,
-  footer {
-    width: 100%;
-    max-width: var(--content-max);
-    margin: 0 auto;
-  }
-  .bar {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
     height: var(--topbar);
     padding: 0 var(--page-x);
-  }
-  .wide {
-    display: none;
+    background: var(--bg-veil);
+    backdrop-filter: blur(16px);
   }
   .burger {
     margin-left: auto;
@@ -176,77 +173,105 @@
     height: 44px;
   }
   main {
-    flex: 1;
+    width: 100%;
+    max-width: var(--content-max);
+    margin: 0 auto;
     padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom));
   }
   @media (min-width: 1024px) {
-    .phone-only {
+    .frame {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    }
+    .topbar {
       display: none;
     }
-    .bar {
-      gap: var(--space-6);
+    aside {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      height: 100dvh;
+      padding: var(--space-5) var(--space-3) var(--space-3);
+      background: var(--surface);
     }
-    .brand.wide {
-      display: block;
-      font-size: var(--text-lead);
+    .brand {
+      padding: 0 10px;
+      font-size: var(--text-figure);
       font-weight: 800;
       letter-spacing: -0.04em;
     }
-    nav.wide {
-      display: flex;
+    /* On a short window the links scroll between the search and the account. */
+    nav {
       flex: 1;
-      gap: var(--space-5);
-      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
     }
-    /* The sections as plain words: grey, the current one in ink. */
+    nav ul {
+      display: grid;
+      gap: 2px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .group-label {
+      display: block;
+      margin: var(--space-5) 0 var(--space-2);
+      padding: 0 10px;
+      color: var(--faint);
+      font-size: var(--text-s);
+    }
     nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-m);
       color: var(--muted);
       font-size: var(--text-m);
       font-weight: 500;
-      white-space: nowrap;
-      transition: color 120ms;
+      transition:
+        background-color 120ms,
+        color 120ms;
     }
-    nav a:hover,
-    nav a[aria-current="page"] {
+    nav a:hover {
       color: var(--ink);
     }
-    .search.wide {
-      display: block;
-      flex: 0 1 240px;
-      min-width: 160px;
-    }
-    .account.wide {
-      display: flex;
-      flex: none;
-    }
-    .account :global(.who) {
-      display: grid;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: none;
-    }
-    .avatar {
-      display: grid;
-      place-items: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
+    nav a[aria-current="page"] {
       background: var(--raised);
       color: var(--ink);
-      font-size: var(--text-m);
-      font-weight: 700;
-      transition: background-color 120ms;
+      font-weight: 600;
     }
-    .account :global(.who:hover .avatar),
-    .account :global(.who[aria-expanded="true"] .avatar) {
-      background: var(--overlay);
+    /* What this site is: a quiet line, above the account. */
+    .about {
+      padding: 0 10px;
+      color: var(--faint);
+      font-size: var(--text-s);
+      text-wrap: pretty;
+    }
+    .about a {
+      display: block;
+      width: fit-content;
+      margin-top: 4px;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .about a:hover {
+      color: var(--ink);
+    }
+    .account {
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--line);
     }
     .signin {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      height: 34px;
-      padding: 0 var(--space-4);
+      justify-content: center;
+      height: 40px;
       border-radius: 999px;
       background: var(--ink);
       color: var(--on-ink);
@@ -257,21 +282,46 @@
     .signin:hover {
       background: var(--ink-hover);
     }
-    /* What this site is: one quiet line under every page. */
-    footer.wide {
-      display: block;
-      padding: var(--space-5) var(--page-x) var(--space-6);
-      color: var(--faint);
-      font-size: var(--text-s);
-    }
-    footer a {
-      margin-left: var(--space-2);
+    .account :global(.who) {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      height: 48px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
       color: var(--muted);
-      text-decoration: underline;
-      text-underline-offset: 3px;
+      font: inherit;
+      font-size: var(--text-m);
+      text-align: left;
     }
-    footer a:hover {
+    .account :global(.who:hover),
+    .account :global(.who[data-open]),
+    .account :global(.who[aria-expanded="true"]) {
+      background: var(--raised);
       color: var(--ink);
+    }
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--overlay);
+      color: var(--ink);
+      font-size: var(--text-m);
+      font-weight: 700;
+    }
+    .who-name {
+      flex: 1;
+      overflow: hidden;
+      color: var(--ink);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 </style>

@@ -53,47 +53,44 @@
 
 <div class="page">
   <header class="lead">
-    <div class="context">
+    <div class="opening">
       <PeriodSelect
         label={m.period_label()}
         value={periode}
         options={periodOptions()}
         href={(v) => homePath(v as typeof periode)}
       />
-      {#if latest && t && sleeve}
-        <div class="latest">
-          <a class="sleeve" href={trackHref} tabindex="-1" aria-hidden="true">
-            <Cover small mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} />
-          </a>
-          <div class="latest-text">
-            <span class={["when", { live: latest.live }]}>
-              {#if latest.live}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{m.now_playing()}
-              {:else}{m.home_last_played({ when: formatAgo(latest.at ?? 0) })}{/if}
-            </span>
-            <span class="what">
-              <a href={trackHref}>{t.track}</a><span class="sep">·</span><a class="who" href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>
-            </span>
-          </div>
-          {#if owner}
-            <button
-              type="button"
-              class="love"
-              aria-label={isFav ? m.unlove() : m.love()}
-              aria-pressed={isFav}
-              onclick={() => (isFav ? unlove(t) : love(t))}
-            >
-              <Icon name="heart" size={18} filled={isFav} />
-            </button>
-          {/if}
-        </div>
-      {/if}
+      <Statement tag="h1" text={empty ? m.period_empty() : homeStatement(data, periode)} />
     </div>
-    {#if empty}
-      <Statement tag="h1" text={m.period_empty()} />
-    {:else}
-      <Statement tag="h1" text={homeStatement(data, periode)} />
-      <Figures figures={homeFigures(data)} />
+    {#if latest && t && sleeve}
+      <div class={["now", { live: latest.live }]}>
+        <a class="sleeve" href={trackHref} tabindex="-1" aria-hidden="true">
+          <Cover mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} radius="var(--radius-l)" />
+        </a>
+        <div class="now-text">
+          <span class="when">
+            {#if latest.live}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{m.now_playing()}
+            {:else}{m.home_last_played({ when: formatAgo(latest.at ?? 0) })}{/if}
+          </span>
+          <a class="track" href={trackHref}>{t.track}</a>
+          <span class="by">
+            <a href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>{#if t.album}<span class="sep">·</span><a href={explorerPath({ periode: "all_time", artiste: t.artist, album: t.album })}>{t.album}</a>{/if}
+          </span>
+        </div>
+        {#if owner}
+          <button
+            type="button"
+            class="love"
+            aria-label={isFav ? m.unlove() : m.love()}
+            aria-pressed={isFav}
+            onclick={() => (isFav ? unlove(t) : love(t))}
+          >
+            <Icon name="heart" size={20} filled={isFav} />
+          </button>
+        {/if}
+      </div>
     {/if}
+    {#if !empty}<Figures figures={homeFigures(data)} />{/if}
   </header>
 
   {#if artists.length > 0}
@@ -136,14 +133,12 @@
   .page {
     display: grid;
     gap: var(--space-section);
-    padding: var(--space-5) var(--page-x) 0;
+    padding: var(--page-top) var(--page-x) 0;
   }
-  @media (min-width: 1024px) {
-    .page {
-      padding-top: var(--space-7);
-    }
-  }
-  /* The opening: the period and the last listen on one line, the sentence, its figures. */
+  /*
+   * The opening: the period and its sentence, beside them what plays now (or played last) with its sleeve
+   * large, then the figures across. On a phone the listen comes first, as a row.
+   */
   .lead {
     display: grid;
     gap: var(--space-6);
@@ -153,55 +148,61 @@
     padding-top: var(--space-5);
     border-top: 1px solid var(--line);
   }
-  .context {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-width: 0;
-  }
-  /* What plays now (or played last): a small sleeve and two short lines. */
-  .latest {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-    max-width: 100%;
-  }
-  .sleeve {
-    width: 40px;
-    flex: none;
-  }
-  .latest-text {
+  .opening {
     display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+  .now {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+    order: -1;
+    min-width: 0;
+  }
+  .sleeve:hover {
+    opacity: 0.85;
+  }
+  .now-text {
+    display: grid;
+    gap: 2px;
     min-width: 0;
   }
   .when {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--faint);
+    margin-bottom: 2px;
+    color: var(--muted);
     font-size: var(--text-s);
   }
-  .when.live {
+  .live .when {
     color: var(--accent);
-  }
-  .what {
-    overflow: hidden;
-    font-size: var(--text-m);
     font-weight: 600;
+  }
+  .track,
+  .by {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .what a:hover {
+  .track {
+    font-size: var(--text-figure);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .by {
+    color: var(--muted);
+    font-size: var(--text-l);
+  }
+  .track:hover,
+  .by a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-  .who,
-  .sep {
-    color: var(--muted);
-    font-weight: 500;
   }
   .sep {
     margin: 0 6px;
@@ -209,24 +210,43 @@
   .love {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    flex: none;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: none;
+    background: var(--raised);
     color: var(--muted);
     transition:
       background-color 120ms,
       color 120ms;
   }
-  .love:hover,
-  .love[aria-pressed="true"] {
+  .love:hover {
+    background: var(--overlay);
     color: var(--ink);
   }
-  .love:hover {
-    background: var(--raised);
+  .love[aria-pressed="true"] {
+    color: var(--accent);
+  }
+  @media (min-width: 900px) {
+    .lead {
+      grid-template-columns: minmax(0, 1fr) 248px;
+      column-gap: var(--space-7);
+    }
+    .lead :global(.figures) {
+      grid-column: 1 / -1;
+    }
+    /* A card of its own: the sleeve over the words, the heart at the end of the title's line. */
+    .now {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      align-content: start;
+      gap: var(--space-4) var(--space-3);
+      order: 0;
+    }
+    .sleeve {
+      grid-column: 1 / -1;
+    }
   }
   /* A small equalizer while a track plays; still when motion is reduced. */
   .eq {

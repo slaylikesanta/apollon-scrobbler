@@ -7,7 +7,7 @@
   import { formatDate, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Empty } from "../../ui/kit/index.ts";
+  import { Empty, PageHead } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { hideArtist, keepArtist } from "./actions.ts";
 
@@ -27,13 +27,11 @@
 </script>
 
 <div class="page">
-  <header>
-    <h1>{m.lost_title()}{#if lost.remaining > 0}<span class="num">{` · ${lost.remaining}`}</span>{/if}</h1>
-    <p>
-      {m.lost_lead({ years: lost.years, min: lost.minListens })}
-      {#if canEdit}{m.lost_lead_owner()}{/if}
-    </p>
-  </header>
+  <PageHead
+    title={m.lost_title()}
+    count={lost.remaining > 0 ? String(lost.remaining) : undefined}
+    lead={`${m.lost_lead({ years: lost.years, min: lost.minListens })}${canEdit ? ` ${m.lost_lead_owner()}` : ""}`}
+  />
 
   {#if lost.artists.length > 0}
     <ul>
@@ -76,19 +74,8 @@
   .page {
     display: grid;
     gap: var(--space-6);
-    padding: var(--space-4) var(--page-x) 0;
+    padding: var(--page-top) var(--page-x) 0;
   }
-  header {
-    display: grid;
-    gap: var(--space-1);
-  }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  h1 span,
   p {
     color: var(--muted);
   }
@@ -100,10 +87,11 @@
   }
   li {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3) var(--space-4);
-    padding: var(--space-3) 0;
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--line);
   }
   .text {
     display: grid;
@@ -111,7 +99,7 @@
     min-width: 0;
   }
   .name {
-    font-size: var(--text-l);
+    font-size: var(--text-lead);
     font-weight: 600;
     overflow-wrap: anywhere;
   }

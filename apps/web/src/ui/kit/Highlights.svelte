@@ -1,6 +1,6 @@
 <!--
   Media rows in equal columns (four on a computer, two on a tablet, one on a phone): a picture of 80px
-  (round for an artist) and beside it a small uppercase label, the title and a grey detail.
+  (round for an artist) and beside it a small grey label, the title and a grey detail.
   Each row is a link when it has one.
 -->
 <script lang="ts">
@@ -64,10 +64,7 @@
   }
   .label {
     color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--text-s);
   }
   strong {
     overflow: hidden;

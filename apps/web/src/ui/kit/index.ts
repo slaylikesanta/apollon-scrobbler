@@ -9,6 +9,7 @@ export { default as Icon } from "./Icon.svelte";
 export type { IconName } from "./icons.ts";
 export type { Bar, Fact, Figure, Highlight, Item, Tab } from "./items.ts";
 export { default as More } from "./More.svelte";
+export { default as PageHead } from "./PageHead.svelte";
 export { default as Portraits } from "./Portraits.svelte";
 export { default as PeriodSelect } from "./PeriodSelect.svelte";
 export { default as Statement } from "./Statement.svelte";

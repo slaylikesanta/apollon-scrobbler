@@ -1,6 +1,6 @@
 <!--
   Facts in equal columns (three on a computer, two on a tablet, one on a phone), each under a thin
-  line: a small uppercase label, the value right under it, a grey detail.
+  line: a small grey label, the value right under it, a grey detail.
 -->
 <script lang="ts">
   import type { Fact } from "./items.ts";
@@ -45,10 +45,7 @@
   }
   dt {
     color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--text-s);
   }
   dd {
     margin: 0;

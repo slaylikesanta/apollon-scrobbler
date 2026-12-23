@@ -15,7 +15,7 @@
     href?: string;
     /** The link's text; "Tout voir" by default. */
     more?: string;
-    /** Tiny uppercase line above the title. */
+    /** Small grey line above the title. */
     overline?: string;
     /** A small round picture before the title. */
     avatar?: Lookup;
@@ -121,10 +121,7 @@
     border-radius: 999px;
     background: var(--chip);
     color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: var(--text-s);
   }
   .more:hover {
     color: var(--ink);

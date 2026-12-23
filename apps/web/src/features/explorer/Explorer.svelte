@@ -12,6 +12,7 @@
     CoverGrid,
     Empty,
     Figures,
+    PageHead,
     PeriodSelect,
     Section,
     Statement,
@@ -63,10 +64,7 @@
 
 {#if depth === 0}
   <div class="page pad">
-    <header class="plain">
-      <h1>{m.explore_title()}</h1>
-      {@render picker()}
-    </header>
+    <PageHead title={m.explore_title()} aside={picker} />
     <div class="tabs"><Tabs label={m.explore_views()} tabs={views} /></div>
     {#key `${data.view} ${periode}`}
       <Ranking {owner} view={data.view} {periode} first={data.top} />
@@ -229,35 +227,22 @@
 <style>
   .page {
     display: grid;
+    gap: var(--space-6);
+  }
+  .page:has(.stack) {
     gap: var(--space-section);
   }
   .pad {
-    padding: var(--space-5) var(--page-x) 0;
-  }
-  @media (min-width: 1024px) {
-    .pad {
-      padding-top: var(--space-7);
-    }
+    padding: var(--page-top) var(--page-x) 0;
   }
   .stack {
     display: grid;
     gap: var(--space-section);
     padding-top: 0;
   }
-  .plain {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  .plain h1 {
-    font-size: var(--text-page);
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-  }
   .tabs {
     min-width: 0;
-    margin-top: calc(-1 * var(--space-5));
+    margin-top: 0;
   }
   .topline {
     display: flex;

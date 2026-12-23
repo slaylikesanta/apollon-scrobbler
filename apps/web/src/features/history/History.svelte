@@ -5,7 +5,7 @@
   import { api, type Listen } from "../../api/index.ts";
   import { formatCount, formatDayStringWithYear } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty, More } from "../../ui/kit/index.ts";
+  import { Empty, More, PageHead } from "../../ui/kit/index.ts";
   import { ListenList, olderCursor, PAGE_SIZE } from "../listens/index.ts";
   import { byDay } from "./model.ts";
 
@@ -59,10 +59,7 @@
 </script>
 
 <div class="page">
-  <header>
-    <h1>{m.history_title()}</h1>
-    <p class="num">{m.history_lead({ count: formatCount(total) })}</p>
-  </header>
+  <PageHead title={m.history_title()} lead={m.history_lead({ count: formatCount(total) })} />
 
   <div class="heads" aria-hidden="true">
     <span>{m.col_title()}</span><span class="h-album">{m.col_album()}</span><span class="h-time">{m.col_time()}</span>
@@ -85,21 +82,8 @@
 <style>
   .page {
     display: grid;
-    gap: var(--space-5);
-    padding: var(--space-4) var(--page-x) 0;
-  }
-  header {
-    display: grid;
-    gap: var(--space-1);
-  }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  header p {
-    color: var(--muted);
+    gap: var(--space-6);
+    padding: var(--page-top) var(--page-x) 0;
   }
   section {
     display: grid;
@@ -120,10 +104,7 @@
       padding-left: 44px;
       border-bottom: 1px solid var(--line-row);
       color: var(--faint);
-      font-size: var(--text-label);
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+      font-size: var(--text-s);
     }
     .h-time {
       text-align: right;
@@ -132,21 +113,18 @@
   h2 {
     position: sticky;
     z-index: 2;
-    top: 52px;
-    padding: 10px 0 6px;
+    top: var(--topbar);
+    padding: var(--space-3) 0 var(--space-2);
     background: var(--bg);
     color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: var(--text-s);
   }
   h2 span {
     color: var(--faint);
   }
   @media (min-width: 1024px) {
     h2 {
-      top: 60px;
+      top: 0;
     }
   }
 </style>

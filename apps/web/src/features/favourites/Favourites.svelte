@@ -4,7 +4,7 @@
   import { formatCount, formatDate } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Empty, Icon, type Item, More, Section, TrackRows } from "../../ui/kit/index.ts";
+  import { Empty, Icon, type Item, More, PageHead, Section, TrackRows } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { clearObsession, removeObsessionPeriod, unloveTrack } from "./actions.ts";
 
@@ -66,10 +66,7 @@
 </script>
 
 <div class="page">
-  <header>
-    <h1>{m.favourites_title()}</h1>
-    <p>{m.favourites_lead()}</p>
-  </header>
+  <PageHead title={m.favourites_title()} lead={m.favourites_lead()} />
 
   <Section title={m.obsession_now()}>
     {#if o}
@@ -138,21 +135,8 @@
 <style>
   .page {
     display: grid;
-    gap: var(--space-6);
-    padding: var(--space-4) var(--page-x) 0;
-  }
-  header {
-    display: grid;
-    gap: var(--space-1);
-  }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  header p {
-    color: var(--muted);
+    gap: var(--space-section);
+    padding: var(--page-top) var(--page-x) 0;
   }
   .obsession {
     display: flex;

@@ -204,12 +204,7 @@
   .page {
     display: grid;
     gap: var(--space-section);
-    padding: var(--space-5) var(--page-x) 0;
-  }
-  @media (min-width: 1024px) {
-    .page {
-      padding-top: var(--space-7);
-    }
+    padding: var(--page-top) var(--page-x) 0;
   }
   /* The opening: the years, the sentence, its figures. */
   .head {

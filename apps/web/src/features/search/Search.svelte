@@ -3,7 +3,7 @@
   import type { SearchResults } from "../../api/index.ts";
   import { formatCount, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Carousel, Empty, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { Carousel, Empty, PageHead, Section, TrackTable } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { byListens } from "./model.ts";
   import SearchField from "../shell/SearchField.svelte";
@@ -18,12 +18,12 @@
 
 <div class="page">
   <header>
-    <h1>{m.search_title()}</h1>
+    <PageHead title={m.search_title()} lead={q ? undefined : m.search_lead()} />
     <div class="field"><SearchField autofocus={!q} /></div>
   </header>
 
   {#if !q}
-    <p class="lead">{m.search_lead()}</p>
+    <!-- The head says what to type. -->
   {:else if none}
     <Empty>{m.search_none({ query: q })}</Empty>
   {:else if results}
@@ -81,26 +81,17 @@
 <style>
   .page {
     display: grid;
-    gap: var(--space-6);
-    padding: var(--space-4) var(--page-x) 0;
+    gap: var(--space-section);
+    padding: var(--page-top) var(--page-x) 0;
   }
   header {
     display: grid;
     gap: var(--space-4);
-  }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
   }
   @media (min-width: 1024px) {
     /* The sidebar has its own field there. */
     .field {
       display: none;
     }
-  }
-  .lead {
-    color: var(--muted);
   }
 </style>

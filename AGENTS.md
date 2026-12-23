@@ -48,22 +48,22 @@ packages/
   Vite cannot discover through Paraglide's virtual modules are listed in `prebundle` (vite.config.ts): add new ones there.
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
 - `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
-- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Statement (the sentence a page opens with; models mark its figures with `strong()`), Portraits (a ranking as tall
-  photos), Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
+- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Statement (the sentence a page opens with; models mark its figures with `strong()`), PageHead (the large title
+  and grey line of a plain page), Portraits (a ranking as tall photos), Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
   Highlights, Facts, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
   are ui-sdk Svelte components, unstyled and styled by their `data-slot` attributes in `src/app.css`.
 - Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the
   rest in each component's scoped `<style>`. The font (Inter Tight) is self-hosted through `@fontsource-variable`. The look is an
   editorial dark one: black page, one centred column, each screen opening with a sentence whose figures stand out, photos and
-  sleeves doing the rest, one cyan accent used sparingly. Home, artist and retrospective are on it; the other screens still use
-  the first design's token names (aliased in `src/app.css`) until they are redone.
+  sleeves doing the rest, one cyan accent used sparingly. Every screen but settings and the sign-in pages is on it; those two, and parts of
+  the kit, still use the first design's token names (aliased in `src/app.css`).
 - Dark only: every colour is a token in `src/app.css`; components never hard-code one.
 - Covers: every image goes through `/covers` (`src/edge/covers.ts`): resolved once (Cover Art Archive by MBID, else Deezer by name with
   strict name checks, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket
   `apollon-artwork`) and served with immutable headers; misses are stored as markers. Bump `RESOLVER` to retry stored misses,
   the storage prefix to re-resolve found images, and `LOOKUP_VERSION` (ui/cover/artwork.ts) when browsers must drop cached answers.
   Warm-up: `vpx scripts/warm-covers.ts <origin> <user>`. With no artwork the cover is a neutral tile with a note.
-- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: one top bar with the sections, search and account on computers, a burger menu holding the same links on phones),
+- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: the sidebar on computers (name, search, sections, account), a burger menu holding the same links on phones),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.
 - The retrospective shows the start of each list; `/retrospective/<year>/<list>` (`YEAR_LIST_SLUGS` in `features/paths`) shows it in

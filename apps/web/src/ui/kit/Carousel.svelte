@@ -1,6 +1,6 @@
 <!--
   A horizontal row that scrolls: square covers (albums, tracks) or round photos (artists), the name under
-  each, then a muted line and small uppercase badges.
+  each, then a muted line and a small grey figure.
 -->
 <script lang="ts">
   import { Cover } from "../cover/index.ts";

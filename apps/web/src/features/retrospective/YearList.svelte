@@ -7,7 +7,7 @@
   import { snapshot } from "$app/navigation";
   import { api, type YearList } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty, More, Tabs, TrackTable } from "../../ui/kit/index.ts";
+  import { Empty, More, PageHead, Tabs, TrackTable } from "../../ui/kit/index.ts";
   import { YEAR_LIST_SLUGS, yearListPath, type YearListSlug } from "../paths/index.ts";
   import { isTimed, LIST_PAGE, listItems, listLead, listTitle } from "./lists.ts";
   import { yearTabs } from "./model.ts";
@@ -69,11 +69,8 @@
 
 <div class="page">
   <header>
-    <div>
-      <h1>{listTitle(list)}</h1>
-      <p class="num">{listLead(first)}</p>
-    </div>
     <Tabs label={m.retro_years()} tabs={yearTabs(years, first.year, (y) => yearListPath(y, list))} />
+    <PageHead title={listTitle(list)} lead={listLead(first)} />
   </header>
 
   {#if items.length === 0}
@@ -94,26 +91,12 @@
 <style>
   .page {
     display: grid;
-    gap: var(--space-5);
-    padding: var(--space-4) var(--page-x) 0;
+    gap: var(--space-6);
+    padding: var(--page-top) var(--page-x) 0;
   }
   header {
     display: grid;
     gap: var(--space-5);
     min-width: 0;
-  }
-  header div {
-    display: grid;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  header p {
-    color: var(--muted);
   }
 </style>

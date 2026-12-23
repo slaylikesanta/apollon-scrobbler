@@ -1,5 +1,5 @@
 <!--
-  A numbered table (top tracks, an album's tracks): tiny uppercase column heads, a small square cover,
+  A numbered table (top tracks, an album's tracks): small grey column heads, a small square cover,
   the title over its artist, a middle column (album) on wide screens, the figure at the end.
 -->
 <script lang="ts">
