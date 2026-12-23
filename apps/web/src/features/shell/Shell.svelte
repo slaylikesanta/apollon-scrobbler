@@ -84,7 +84,7 @@
             <span class="who-name">{viewer.userName}</span>
             <Icon name="more" size={16} />
           </MenuTrigger>
-          <MenuContent>
+          <MenuContent align="end">
             <MenuItem value="settings">{m.nav_settings()}</MenuItem>
             <MenuSeparator />
             <MenuItem value="signout">{m.signout()}</MenuItem>

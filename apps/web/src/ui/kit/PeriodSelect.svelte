@@ -1,6 +1,7 @@
 <!--
   One choice in a compact dropdown (a ui-sdk Select): periods, years, views, languages. The trigger
-  shows the choice and a chevron that turns when open; the list ticks it. Picking one navigates to
+  shows the choice and a chevron that turns when open; the list ticks it and opens under the trigger,
+  their right edges in line, like every menu here. Picking one navigates to
   `href(value)`, or calls `onchange` for a choice kept on the page.
 -->
 <script lang="ts">
@@ -44,7 +45,7 @@
       <SelectValue />
       <span class="chevron"><Icon name="chevron-down" size={14} /></span>
     </SelectTrigger>
-    <SelectContent>
+    <SelectContent align="end">
       <SelectList>
         {#each options as option (option.value)}
           <SelectItem value={option.value} label={option.label}>

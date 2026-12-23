@@ -454,7 +454,6 @@ input[type="checkbox"]:checked::after {
   outline: none;
 }
 [data-slot="select-content"] {
-  min-width: 200px;
   z-index: 50;
 }
 [data-slot="menu-item"],
@@ -474,7 +473,6 @@ input[type="checkbox"]:checked::after {
   background: var(--menu-lit);
 }
 [data-slot="select-item"] {
-  min-height: 36px;
   justify-content: space-between;
 }
 [data-slot="select-item"][data-selected] {

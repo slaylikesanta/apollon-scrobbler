@@ -53,13 +53,16 @@
 
 <div class="page">
   <header class="lead">
-    <div class="opening">
+    <div class="topline">
+      <span class="kind">{m.nav_home()}</span>
       <PeriodSelect
         label={m.period_label()}
         value={periode}
         options={periodOptions()}
         href={(v) => homePath(v as typeof periode)}
       />
+    </div>
+    <div class="opening">
       <Statement tag="h1" text={empty ? m.period_empty() : homeStatement(data, periode)} />
     </div>
     {#if latest && t && sleeve}
@@ -148,6 +151,18 @@
     padding-top: var(--space-5);
     border-top: 1px solid var(--line);
   }
+  /* The page's name and, at the right as on every page, the period. */
+  .topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    order: -2;
+  }
+  .kind {
+    color: var(--faint);
+    font-size: var(--text-s);
+  }
   .opening {
     display: grid;
     justify-items: start;
@@ -233,7 +248,8 @@
       grid-template-columns: minmax(0, 1fr) 248px;
       column-gap: var(--space-7);
     }
-    .lead :global(.figures) {
+    .lead :global(.figures),
+    .topline {
       grid-column: 1 / -1;
     }
     /* A card of its own: the sleeve over the words, the heart at the end of the title's line. */

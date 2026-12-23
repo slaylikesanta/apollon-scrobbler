@@ -83,7 +83,7 @@
         <MenuTrigger aria-label={m.listen_actions({ track: t.track })} class="more">
           <Icon name="more" size={18} />
         </MenuTrigger>
-        <MenuContent>
+        <MenuContent align="end">
           {#if isLoved(loved, t)}
             <MenuItem value="unlove">{m.unlove()}</MenuItem>
           {:else}
