@@ -1,6 +1,6 @@
 <!--
   The frame of every screen. On a computer: a sidebar (name, search, sections, account) beside the page, in one
-  centred column. On a phone: a small top bar (the mark or back), with everything else in its burger menu.
+  centred column. On a phone: a top bar (the name or back, the search, the burger), everything else in the menu.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -18,6 +18,7 @@
     homePath,
     lostPath,
     retrospectivePath,
+    searchPath,
     settingsPath,
   } from "../paths/index.ts";
   import MobileMenu from "./MobileMenu.svelte";
@@ -115,8 +116,11 @@
         <Icon name="back" size={24} />
       </button>
     {:else}
-      <a class="mark" href={homePath()} aria-label="Apollon"><img src="/favicon.svg" alt="" width="26" height="26" /></a>
+      <a class="brand" href={homePath()}>Apollon</a>
     {/if}
+    <a class="icon-link" href={searchPath()} aria-label={m.nav_search()} aria-current={current === "search" ? "page" : undefined}>
+      <Icon name="search" size={22} />
+    </a>
     <span class="burger">
       <MobileMenu
         {main}
@@ -153,8 +157,21 @@
     background: var(--bg-veil);
     backdrop-filter: blur(16px);
   }
-  .burger {
+  .brand {
+    font-size: var(--text-figure);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .icon-link {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
     margin-left: auto;
+    color: var(--ink);
+  }
+  .icon-link[aria-current="page"] {
+    color: var(--accent);
   }
   .icon-button {
     display: grid;
@@ -166,11 +183,6 @@
     border: 0;
     background: none;
     color: var(--ink);
-  }
-  .mark {
-    display: grid;
-    place-items: center;
-    height: 44px;
   }
   main {
     width: 100%;
@@ -198,9 +210,6 @@
     }
     .brand {
       padding: 0 10px;
-      font-size: var(--text-figure);
-      font-weight: 800;
-      letter-spacing: -0.04em;
     }
     /* On a short window the links scroll between the search and the account. */
     nav {

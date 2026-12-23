@@ -1,7 +1,7 @@
 <!--
-  The whole navigation on a phone: a burger in the top bar opens it over the screen. It holds everything the
-  sidebar does (search, sections, account). A modal <dialog>, so focus, Escape and the
-  inert page behind come from the browser.
+  The whole navigation on a phone: a burger in the top bar opens it over the screen. The way to the search first (its field is on that page, where typing keeps the focus), then
+  the sections as large words (the current one in ink), what the site is and the account at the foot. A modal
+  dialog, so focus, Escape and the inert page behind come from the browser.
 -->
 <script lang="ts">
   import { MediaQuery } from "svelte/reactivity";
@@ -36,12 +36,7 @@
 </script>
 
 {#snippet row(link: NavLink)}
-  <li>
-    <a href={link.href} aria-current={current === link.section ? "page" : undefined}>
-      <Icon name={link.icon} size={22} />
-      {link.label}
-    </a>
-  </li>
+  <li><a href={link.href} aria-current={current === link.section ? "page" : undefined}>{link.label}</a></li>
 {/snippet}
 
 <button
@@ -65,9 +60,9 @@
       <Icon name="close" size={24} />
     </button>
   </div>
+  <a class="search" href={searchPath()}><Icon name="search" size={18} />{m.search_placeholder()}</a>
   <nav aria-label={m.nav_label()}>
     <ul>
-      {@render row({ section: "search", href: searchPath(), label: m.nav_search(), icon: "search" })}
       {#each main as link (link.section)}{@render row(link)}{/each}
     </ul>
     <h2>{m.nav_library()}</h2>
@@ -75,30 +70,31 @@
       {#each library as link (link.section)}{@render row(link)}{/each}
     </ul>
   </nav>
-  <a class="article" href={ARTICLE_URL} target="_blank" rel="noreferrer">{m.nav_article()}</a>
-  <div class="account">
-    {#if viewer}
-      <span class="who">{viewer.userName}</span>
-      <ul>
-        {@render row({ section: "settings", href: settingsPath(), label: m.nav_settings(), icon: "settings" })}
-        <li>
-          <button
-            type="button"
-            class="action"
-            onclick={() => {
-              close();
-              onsignout();
-            }}
-          >
-            <Icon name="logout" size={22} />
-            {m.signout()}
-          </button>
-        </li>
-      </ul>
-    {:else}
-      <a class="signin" href={signIn}>{m.signin_submit()}</a>
-    {/if}
-  </div>
+  <footer>
+    <p class="about">
+      {m.nav_about()}
+      <a href={ARTICLE_URL} target="_blank" rel="noreferrer">{m.nav_article()}</a>
+    </p>
+    <div class="account">
+      {#if viewer}
+        <span class="avatar">{viewer.userName.charAt(0).toUpperCase()}</span>
+        <span class="who">{viewer.userName}</span>
+        <a class="quiet" href={settingsPath()}>{m.nav_settings()}</a>
+        <button
+          type="button"
+          class="quiet"
+          onclick={() => {
+            close();
+            onsignout();
+          }}
+        >
+          {m.signout()}
+        </button>
+      {:else}
+        <a class="signin" href={signIn}>{m.signin_submit()}</a>
+      {/if}
+    </div>
+  </footer>
 </dialog>
 
 <style>
@@ -145,79 +141,121 @@
       animation: none;
     }
   }
-  /* The close button lands where the burger was. */
+  /* The same bar as the page's: the name where it was, the close button where the burger was. */
   .bar {
     position: sticky;
+    z-index: 1;
     top: 0;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: space-between;
-    height: 52px;
+    height: var(--topbar);
     background: var(--bg);
   }
   .brand {
-    font-size: var(--text-lead);
+    font-size: var(--text-figure);
     font-weight: 800;
     letter-spacing: -0.04em;
   }
+  .search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    height: 44px;
+    margin: var(--space-3) 0 var(--space-5);
+    padding: 0 var(--space-4);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--muted);
+    font-size: var(--text-input);
+  }
   nav {
-    padding: var(--space-2) 0 var(--space-5);
+    padding-bottom: var(--space-6);
   }
   ul {
+    display: grid;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   h2 {
-    margin: var(--space-5) 0 var(--space-2);
+    margin: var(--space-5) 0 var(--space-1);
     color: var(--faint);
     font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: 400;
   }
-  li a,
-  .action {
+  /* The sections as large words: grey, the current one in ink. */
+  li a {
     display: flex;
     align-items: center;
+    min-height: 48px;
+    color: var(--faint);
+    font-size: var(--text-page);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  li a[aria-current="page"] {
+    color: var(--ink);
+  }
+  footer {
+    display: grid;
     gap: var(--space-4);
-    width: 100%;
-    height: 48px;
+    margin-top: auto;
+  }
+  .about {
+    color: var(--faint);
+    font-size: var(--text-s);
+    text-wrap: pretty;
+  }
+  .about a {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--overlay);
+    font-size: var(--text-m);
+    font-weight: 700;
+  }
+  .who {
+    flex: 1;
+    overflow: hidden;
+    font-size: var(--text-l);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .quiet {
+    display: grid;
+    place-items: center;
+    height: 44px;
     padding: 0;
     border: 0;
     background: none;
     color: var(--muted);
     font: inherit;
-    font-size: var(--text-lead);
-    font-weight: 600;
-    text-align: left;
-  }
-  li a[aria-current="page"] {
-    color: var(--ink);
-  }
-  li a[aria-current="page"] :global(svg) {
-    color: var(--accent);
-  }
-  .article {
-    align-self: flex-start;
-    margin-bottom: var(--space-5);
-    color: var(--muted);
     font-size: var(--text-m);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .account {
-    margin-top: auto;
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line);
-  }
-  .who {
-    color: var(--faint);
-    font-size: var(--text-s);
-    font-weight: 600;
+    font-weight: 500;
   }
   .signin {
     display: grid;
-    margin-top: var(--space-3);
+    flex: 1;
     place-items: center;
     height: 48px;
     border-radius: 999px;
