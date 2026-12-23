@@ -6,6 +6,7 @@ export {
   homePath,
   isYearListSlug,
   legacyPath,
+  lostPath,
   pageArtist,
   retrospectivePath,
   searchPath,

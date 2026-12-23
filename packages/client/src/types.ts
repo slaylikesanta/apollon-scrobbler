@@ -302,20 +302,24 @@ export interface Years {
   years: number[];
 }
 
+export interface LostArtist {
+  artist: string;
+  listenCount: number;
+  firstListenedAt: number;
+  firstTrack: string;
+  lastListenedAt: number;
+  lastTrack: string;
+}
+
 export interface LostArtists {
   /** Years without a listen, and fewest listens over all time. */
   years: number;
   minListens: number;
   /** Artists still waiting for an answer, `next` included. */
   remaining: number;
-  next: {
-    artist: string;
-    listenCount: number;
-    firstListenedAt: number;
-    firstTrack: string;
-    lastListenedAt: number;
-    lastTrack: string;
-  } | null;
+  next: LostArtist | null;
+  /** All of them, most played first. */
+  artists: LostArtist[];
 }
 
 export interface ArtistPage extends Ranged {

@@ -63,7 +63,10 @@ test("an artist's page names the first and last tracks of its range, joint credi
 
 describe("one artist at a time", () => {
   test("the most played first, with the first and last tracks heard", async () => {
-    expect(await get("/me/lost-artists")).toEqual({
+    const lost = await get("/me/lost-artists");
+    expect(lost.artists.map((a: { artist: string }) => a.artist)).toEqual(["Zorblax", "Dido"]);
+    expect(lost.artists[0]).toEqual(lost.next);
+    expect(lost).toMatchObject({
       years: LOST_AFTER_YEARS,
       minListens: LOST_MIN_LISTENS,
       remaining: 2,
@@ -86,7 +89,11 @@ describe("one artist at a time", () => {
     expect(await next()).toBe("Dido");
     expect((await get("/users/alice/artists/Zorblax")).listenCount).toBe(12);
     await api.json("/v1/me/artist-choices", send("PUT", { artist: "Dido", choice: "keep" }));
-    expect(await get("/me/lost-artists")).toMatchObject({ remaining: 0, next: null });
+    expect(await get("/me/lost-artists")).toMatchObject({
+      remaining: 0,
+      next: null,
+      artists: [],
+    });
     await api.json("/v1/me/artist-choices?artist=Dido", send("DELETE"));
     expect(await next()).toBe("Dido");
   });

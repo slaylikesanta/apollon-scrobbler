@@ -1,6 +1,6 @@
 /**
  * Artists lost sight of ("Perdus de vue"): played a fair amount once, not at all for years. The owner goes through
- * them one at a time and keeps each one or hides it everywhere.
+ * them, one at a time or from the whole list, and keeps each one or hides it everywhere.
  */
 import type { ArtistChoice, LostArtist, User } from "@scrobbler/types";
 import { ApiError } from "../errors/index.ts";
@@ -24,6 +24,8 @@ export interface LostArtists {
   remaining: number;
   /** The most played of them. */
   next: LostArtist | null;
+  /** All of them, most played first. */
+  artists: LostArtist[];
 }
 
 function artistName(value: unknown): string {
@@ -39,18 +41,19 @@ export class LostArtistsService {
     private readonly clock: Clock,
   ) {}
 
-  async next(user: User): Promise<LostArtists> {
+  async waiting(user: User): Promise<LostArtists> {
     // The choices are read fresh, the list is cached: an artist just answered for never comes back.
     const [lost, decided] = await Promise.all([
       this.insights.lostArtists(user, LOST_AFTER_YEARS, LOST_MIN_LISTENS),
       this.choices.all(user.id),
     ]);
-    const waiting = lost.filter((a) => !decided.has(a.artistName));
+    const artists = lost.filter((a) => !decided.has(a.artistName));
     return {
       years: LOST_AFTER_YEARS,
       minListens: LOST_MIN_LISTENS,
-      remaining: waiting.length,
-      next: waiting[0] ?? null,
+      remaining: artists.length,
+      next: artists[0] ?? null,
+      artists,
     };
   }
 

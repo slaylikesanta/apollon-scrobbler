@@ -1,6 +1,6 @@
 <!--
   "Perdus de vue": one artist not played for years, with the first and last tracks heard from them, and what to do:
-  keep them (never asked again) or stop showing them anywhere. The answer brings the next one.
+  keep them (never asked again) or stop showing them anywhere. The answer brings the next one; the count opens the whole list.
 -->
 <script lang="ts">
   import { Button } from "@ui-sdk/svelte/button";
@@ -10,10 +10,10 @@
   import { Cover } from "../../ui/cover/index.ts";
   import { Section } from "../../ui/kit/index.ts";
   import { FirstLast } from "../listens/index.ts";
-  import { explorerPath } from "../paths/index.ts";
+  import { explorerPath, lostPath } from "../paths/index.ts";
   import { hideArtist, keepArtist } from "./actions.ts";
 
-  let { lost }: { lost: LostArtists } = $props();
+  let { lost }: { lost: Omit<LostArtists, "artists"> } = $props();
 
   let busy = $state(false);
   async function answer(action: (artist: string) => Promise<void>, artist: string) {
@@ -30,8 +30,7 @@
 {#if lost.next}
   {@const a = lost.next}
   {@const href = explorerPath({ periode: "all_time", artiste: a.artist })}
-  <Section title={m.lost_title()}>
-    {#snippet aside()}<span class="left num">{m.lost_remaining({ count: lost.remaining })}</span>{/snippet}
+  <Section title={m.lost_title()} href={lostPath()} more={m.lost_all({ count: lost.remaining })}>
     <div class="card">
       <div class="who">
         <a class="photo" {href} tabindex="-1" aria-hidden="true"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></a>
@@ -50,10 +49,6 @@
 {/if}
 
 <style>
-  .left {
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
   .card {
     display: grid;
     gap: var(--space-4);

@@ -113,7 +113,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "nextLostArtist",
     tag: "Favourites",
     description:
-      "Artists you played at least `minListens` times but not once in the last `years` years, one at a time: the most played one you have not decided about yet, with the first and last tracks you heard from them. Decide with `PUT /me/artist-choices`, then ask again.",
+      "Artists you played at least `minListens` times but not once in the last `years` years, and have not decided about yet, most played first, with the first and last tracks you heard from them. `next` is the first of `artists`. Decide with `PUT /me/artist-choices`.",
   },
   "PUT /me/artist-choices": {
     operationId: "chooseArtist",

@@ -61,6 +61,8 @@ export const isYearListSlug = (s: string): s is YearListSlug => Object.hasOwn(YE
 export const yearListPath = (year: number, list: YearListSlug) => `/retrospective/${year}/${list}`;
 
 export const historyPath = (before?: number) => withQuery("/historique", { avant: before });
+/** Every artist lost sight of; the home shows the first one. */
+export const lostPath = () => "/perdus-de-vue";
 export const favouritesPath = () => "/favoris";
 export const searchPath = (q?: string) => withQuery("/recherche", { q });
 export const settingsPath = (section?: string) => (section ? `/reglages#${section}` : "/reglages");

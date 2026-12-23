@@ -894,10 +894,10 @@ const baseDocument = {
     },
     "/me/lost-artists": {
       get: {
-        summary: "Artists you lost sight of, one at a time",
+        summary: "Artists you lost sight of",
         security: secured,
         responses: {
-          "200": ok("The next artist to decide about", {
+          "200": ok("The artists to decide about", {
             type: "object",
             properties: {
               years: { type: "integer", description: "Years without a listen." },
@@ -916,6 +916,21 @@ const baseDocument = {
                   firstTrack: { type: "string" },
                   lastListenedAt: { type: "integer" },
                   lastTrack: { type: "string" },
+                },
+              },
+              artists: {
+                type: "array",
+                description: "All of them, most played first.",
+                items: {
+                  type: "object",
+                  properties: {
+                    artist: { type: "string" },
+                    listenCount: { type: "integer" },
+                    firstListenedAt: { type: "integer" },
+                    firstTrack: { type: "string" },
+                    lastListenedAt: { type: "integer" },
+                    lastTrack: { type: "string" },
+                  },
                 },
               },
             },
