@@ -12,15 +12,18 @@ describe("the full lists of a year", () => {
       ],
       "all_time",
     );
+    // Ranked by time: the time is the figure at the end, the listens go in the middle.
     expect(timed).toMatchObject({
       title: "JUL",
-      extra: "60 minutes",
+      detail: "60 minutes",
       href: "/explorer?periode=all_time&artiste=JUL",
       lookup: { kind: "artist", artist: "JUL" },
     });
-    expect(nbsp(timed?.detail)).toBe("1 200");
-    // No duration known: the column stays empty rather than repeating the listens.
-    expect(plain?.extra).toBe("");
+    expect(nbsp(timed?.extra)).toBe("1 200");
+    expect(nbsp(plain?.extra)).toBe("3");
+    // No duration anywhere: the listens are the figure, and the middle stays empty.
+    const [counted] = listItems([{ artistName: "SCH", listenCount: 3 }], "all_time");
+    expect(counted).toMatchObject({ detail: "3", extra: "" });
   });
 
   test("tracks and albums name their artist; a discovery carries its date", () => {

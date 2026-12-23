@@ -18,9 +18,12 @@
     round?: boolean;
   }
   let { items, title, extra, value, bare = false, round = false }: Props = $props();
+
+  // The last column is as wide as its longest figure (or its head), so a short count leaves the room to the titles.
+  const valueChars = $derived(Math.max(value.length, ...items.map((i) => (i.detail ?? "").length)));
 </script>
 
-<table class={{ bare, wide: Boolean(extra) }} style:--rank="{rankWidth(items.length)}px">
+<table class={{ bare, wide: Boolean(extra) }} style:--rank="{rankWidth(items.length)}px" style:--value="{valueChars}ch">
   <thead>
     <tr>
       <th class="n">#</th>
@@ -97,7 +100,8 @@
     text-align: right;
   }
   .value {
-    width: 110px;
+    /* The figure, and the cell's padding. */
+    width: calc(var(--value) + 20px);
     color: var(--muted);
     text-align: right;
     white-space: nowrap;

@@ -33,6 +33,7 @@
   // The explorer's periods are relative: only this year can be opened there.
   const items = $derived(listItems(rows, first.year === thisYear ? "this_year" : "all_time"));
   const found = $derived(list === "nouveaux-artistes" || list === "nouveaux-titres");
+  const timed = $derived(!found && isTimed(rows));
   const artists = $derived(list === "artistes" || list === "nouveaux-artistes");
 
   async function loadMore() {
@@ -81,8 +82,8 @@
       {items}
       round={artists}
       title={artists ? m.col_artist() : list === "albums" ? m.col_album() : m.col_title()}
-      extra={found ? m.col_found() : isTimed(first.items) ? m.col_time_listened() : undefined}
-      value={m.col_listens()}
+      extra={found ? m.col_found() : timed ? m.col_listens() : undefined}
+      value={timed ? m.col_time_listened() : m.col_listens()}
     />
   {/if}
 

@@ -37,18 +37,20 @@ export function listLead(page: Pick<YearList, "total" | "year" | "items">): stri
   return isTimed(page.items) ? m.retro_list_by_time(values) : m.retro_list_by_listens(values);
 }
 
-/** Rows of the table: the listens at the end; the listening time or the discovery date in the middle. */
+/**
+ * Rows of the table. The figure at the end is the one that orders the list, the only one a phone shows:
+ * the listening time in a list ranked by time (the listens then go in the middle), else the listens
+ * (with the discovery date in the middle, for discoveries).
+ */
 export function listItems(rows: Rows, periode: Period): Item[] {
+  // Discoveries are ordered by their date, whatever durations they carry.
+  const timed = isTimed(rows) && !rows.some((r) => r.firstListenedAt);
   return rows.map((r) => {
     const artist = r.artistName;
-    const row = {
-      detail: formatCount(r.listenCount),
-      extra: r.firstListenedAt
-        ? formatDate(r.firstListenedAt)
-        : r.listeningTimeMs
-          ? minutesOrPlays(r.listeningTimeMs, r.listenCount)
-          : "",
-    };
+    const listens = formatCount(r.listenCount);
+    const row = timed
+      ? { detail: minutesOrPlays(r.listeningTimeMs ?? 0, r.listenCount), extra: listens }
+      : { detail: listens, extra: r.firstListenedAt ? formatDate(r.firstListenedAt) : "" };
     const byArtist = { subtitle: artist, subtitleHref: explorerPath({ periode, artiste: artist }) };
     if (r.trackName)
       return {
