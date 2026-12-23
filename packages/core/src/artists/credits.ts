@@ -119,3 +119,10 @@ export function creditKey(credit: string): string | undefined {
   if (parts.length < 2) return undefined;
   return [...new Set(parts.map(artistKey))].sort().join("\u0000");
 }
+
+/** Whether `full` names every artist of `credit` and more: "Drake, Future & Molly Santana" over "Drake". */
+export function namesMore(full: string, credit: string): boolean {
+  const all = new Set(splitArtistCredit(full).map(artistKey));
+  const some = new Set(splitArtistCredit(credit).map(artistKey));
+  return all.size > some.size && [...some].every((a) => all.has(a));
+}

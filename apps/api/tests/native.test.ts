@@ -369,7 +369,9 @@ describe("more stats", () => {
       artist: "Air",
       listenCount: 3,
       trackCount: 2,
-      topTracks: [{ track: "Playground Love", album: "The Virgin Suicides", listenCount: 2 }],
+      topTracks: [
+        { artist: "Air", track: "Playground Love", album: "The Virgin Suicides", listenCount: 2 },
+      ],
     });
     expect(air.body.topTracks).toHaveLength(1);
     expect(air.body.albumCount).toBe(2);

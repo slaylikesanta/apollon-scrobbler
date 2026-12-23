@@ -588,6 +588,10 @@ const insightPaths = {
     {
       ...rangeProps,
       artist: { type: "string" },
+      credit: {
+        type: "string",
+        description: "The fullest credit of its listens, the artist whose album it is first.",
+      },
       album: { type: "string" },
       listenCount: { type: "integer" },
       firstListenedAt: { type: ["integer", "null"] },
@@ -618,6 +622,10 @@ const insightPaths = {
     {
       ...rangeProps,
       artist: { type: "string" },
+      credit: {
+        type: "string",
+        description: "The fullest credit of its listens, the artist whose track it is first.",
+      },
       track: { type: "string" },
       listenCount: { type: "integer" },
       firstListenedAt: { type: ["integer", "null"] },
@@ -1332,6 +1340,10 @@ const baseDocument = {
                 items: {
                   type: "object",
                   properties: {
+                    artist: {
+                      type: "string",
+                      description: "The artist whose album it is: another one on a guest's page.",
+                    },
                     album: { type: "string" },
                     releaseMbid: { type: ["string", "null"] },
                     listenCount: { type: "integer" },
@@ -1346,6 +1358,11 @@ const baseDocument = {
                 items: {
                   type: "object",
                   properties: {
+                    artist: {
+                      type: "string",
+                      description:
+                        "The track's fullest credit, the artist whose track it is first.",
+                    },
                     track: { type: "string" },
                     album: { type: ["string", "null"] },
                     recordingMbid: { type: ["string", "null"] },

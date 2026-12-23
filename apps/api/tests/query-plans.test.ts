@@ -36,6 +36,21 @@ test.skipIf(TEST_DB !== "d1")("no endpoint makes SQLite scan a whole table", asy
       listens: [{ listenedAt: NOW - 60, artist: "헤이즈 Heize", track: "Rain" }],
     }),
   });
+  // A title arriving with more capitals renames the one stored.
+  await api.request("/v1/listens", {
+    method: "POST",
+    headers: auth,
+    body: JSON.stringify({
+      listens: [{ listenedAt: NOW - 90, artist: "헤이즈 Heize", track: "RAIN" }],
+    }),
+  });
+  // A joint credit completes the earlier listens naming its lead artist alone.
+  for (const [i, artist] of ["Air", "Air & Beck"].entries())
+    await api.request("/v1/listens", {
+      method: "POST",
+      headers: auth,
+      body: JSON.stringify({ listens: [{ listenedAt: NOW - 100 - i, artist, track: "Vagabond" }] }),
+    });
   await api.request("/v1/now-playing", {
     method: "PUT",
     headers: auth,

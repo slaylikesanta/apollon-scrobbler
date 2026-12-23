@@ -311,6 +311,8 @@ export interface ArtistPage extends Ranged {
   firstListenedAt: number | null;
   lastListenedAt: number | null;
   albums: {
+    /** The artist whose album it is: another one on a guest's page. */
+    artist: string;
     album: string;
     releaseMbid?: string | null;
     listenCount: number;
@@ -319,6 +321,8 @@ export interface ArtistPage extends Ranged {
     lastListenedAt: number;
   }[];
   topTracks: {
+    /** The fullest credit, the artist whose track it is first. */
+    artist: string;
     track: string;
     album?: string | null;
     recordingMbid?: string | null;
@@ -334,6 +338,8 @@ export interface Timeline extends Ranged {
 
 export interface AlbumPage extends Ranged {
   artist: string;
+  /** The fullest credit of its listens, the artist whose it is first. */
+  credit: string;
   album: string;
   listenCount: number;
   firstListenedAt: number | null;
@@ -348,6 +354,8 @@ export interface AlbumPage extends Ranged {
 
 export interface TrackPage extends Ranged {
   artist: string;
+  /** The fullest credit of its listens, the artist whose it is first. */
+  credit: string;
   track: string;
   listenCount: number;
   firstListenedAt: number | null;

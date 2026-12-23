@@ -1,6 +1,12 @@
 export * from "./ports/index.ts";
 export { ApiError } from "./errors/index.ts";
-export { creditKey, creditPairs, KEEP_WHOLE, splitArtistCredit } from "./artists/credits.ts";
+export {
+  creditKey,
+  creditPairs,
+  namesMore,
+  KEEP_WHOLE,
+  splitArtistCredit,
+} from "./artists/credits.ts";
 export { sha256Hex, uuidV5, timingSafeEqual } from "./crypto/index.ts";
 export { LISTEN_LIMITS } from "./listens/limits.ts";
 export {
@@ -54,4 +60,5 @@ export {
   withoutAdvisory,
   withoutStoreSuffixes,
 } from "./albums/names.ts";
+export { isPlainTitle, outranksTrack, pickTrack, titleGuests, trackKey } from "./tracks/names.ts";
 export { SearchService } from "./search/service.ts";

@@ -1,7 +1,7 @@
 /** Minimal in-memory `Repositories` used to test services without a database. */
 import type { FavouriteTrack, PlayingNow, StoredListen, TopRow, User } from "@scrobbler/types";
-import type { InsightsRepository, Repositories, TokenVerifier } from "../src/index.ts";
-import { splitArtistCredit } from "../src/index.ts";
+import type { InsightsRepository, Repositories, TokenVerifier, TrackCredit } from "../src/index.ts";
+import { namesMore, splitArtistCredit } from "../src/index.ts";
 
 /** Raw token -> account id, standing in for the identity provider. */
 export function fakeVerifier(tokens: Map<string, string>): TokenVerifier {
@@ -15,6 +15,8 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
   const spellings = new Map<string, string>();
   const creditOrders = new Map<string, string>();
   const albumNames = new Map<string, string>();
+  const trackNames = new Map<string, string>();
+  const trackCredits = new Map<string, TrackCredit>();
   /** Bumped by every listen change, like users.data_version. */
   const version = { n: 0 };
   const listens: StoredListen[] = [];
@@ -277,6 +279,32 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           )
             l.releaseName = to;
       },
+      async renameTracks(userId, renames) {
+        for (const { key, artist, from, to } of renames) {
+          trackNames.set(key.join("\u0000"), to);
+          for (const l of listens)
+            if (
+              l.userId === userId &&
+              l.trackName === from &&
+              splitArtistCredit(l.artistName)[0] === artist
+            )
+              l.trackName = to;
+        }
+      },
+      // The guards (same album, no version kept apart) are SQL, tested in db-d1.
+      async learnCredits(userId, found) {
+        const out = new Map<string, TrackCredit>();
+        for (const { key, track, credit, albumKey } of found) {
+          const partial = listens.filter(
+            (l) => l.userId === userId && l.trackName === track && namesMore(credit, l.artistName),
+          );
+          for (const l of partial) l.artistName = credit;
+          const id = key.join("\u0000");
+          trackCredits.set(id, { credit, albumKey: partial.length ? null : albumKey });
+          out.set(id, trackCredits.get(id)!);
+        }
+        return out;
+      },
       async albumHasTrack(userId, artist, album, track) {
         return listens.some(
           (l) =>
@@ -286,7 +314,9 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
             (l.artistName === artist || splitArtistCredit(l.artistName).includes(artist)),
         );
       },
-      async names(artists, albums, credits = []) {
+      async names(artists, albums, credits = [], tracks = [], songs = []) {
+        for (const [a, k, name] of tracks)
+          if (!trackNames.has(`${a}\u0000${k}`)) trackNames.set(`${a}\u0000${k}`, name);
         for (const [k, c] of credits) if (!creditOrders.has(k)) creditOrders.set(k, c);
         for (const [k, a] of artists) if (!spellings.has(k)) spellings.set(k, a);
         for (const [a, k, name] of albums)
@@ -296,7 +326,17 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           albums: new Map(
             albums.map(([a, k]) => [`${a}\u0000${k}`, albumNames.get(`${a}\u0000${k}`)!]),
           ),
+          tracks: new Map(
+            tracks.map(([a, k]) => [`${a}\u0000${k}`, trackNames.get(`${a}\u0000${k}`)!]),
+          ),
           credits: new Map(credits.map(([k]) => [k, creditOrders.get(k)!])),
+          songs: new Map(
+            songs.flatMap(([a, k]) => {
+              const id = `${a}\u0000${k}`;
+              const c = trackCredits.get(id);
+              return c ? [[id, c] as const] : [];
+            }),
+          ),
         };
       },
       async albumsStartingWith(userId, name) {
@@ -377,6 +417,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
           firstListenedAt: Math.min(...mine.map((l) => l.listenedAt)),
           lastListenedAt: Math.max(...mine.map((l) => l.listenedAt)),
           topTracks: tracks.slice(0, limit).map(([trackName, listenCount]) => ({
+            creditName: artistName,
             trackName,
             releaseName: null,
             recordingMbid: null,

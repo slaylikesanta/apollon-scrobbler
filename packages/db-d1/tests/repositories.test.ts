@@ -408,6 +408,96 @@ describe("joint credits", () => {
     expect(found.albums.map((a) => [a.artistName, a.listenCount])).toEqual([["Yng Lvcas", 3]]);
   });
 
+  test("a guest's page names the artist whose track and album it is, and counts agree", async () => {
+    const song = { trackName: "Ran To Atlanta", releaseName: "ICEMAN" };
+    const credit = "Drake, Future & Molly Santana";
+    await repos.listens.insertMany(
+      userId,
+      [
+        listen(20, { artistName: "Drake", ...song }),
+        listen(21, { artistName: credit, ...song }),
+        // Another artist's track of the same name, where Drake is the guest.
+        listen(22, { artistName: "Zed & Drake", trackName: "Ran To Atlanta", releaseName: "Z" }),
+      ],
+      T0,
+    );
+    const page = (artistName: string) =>
+      repos.stats.artist({ userId, artistName, window: all, limit: 10 });
+    const guest = await page("Molly Santana");
+    expect(guest?.topTracks.map((t) => [t.creditName, t.listenCount])).toEqual([[credit, 1]]);
+    expect(guest?.albums.map((a) => [a.leadName, a.releaseName])).toEqual([["Drake", "ICEMAN"]]);
+    const drake = await page("Drake");
+    expect(drake?.topTracks.map((t) => [t.creditName, t.listenCount])).toEqual([
+      [credit, 2],
+      ["Zed & Drake", 1],
+    ]);
+    expect(drake?.trackCount).toBe(2);
+    for (const artistName of ["Drake", "Molly Santana"]) {
+      const key = { artistName, trackName: "Ran To Atlanta" };
+      const track = await repos.insights.entity({ userId, window: all, utcOffsetSeconds: 0, key });
+      expect(track?.credit).toBe(credit);
+    }
+    // The summary counts tracks as the tops list them.
+    const top = await repos.stats.top({
+      userId,
+      entity: "recordings",
+      window: all,
+      limit: 50,
+      offset: 0,
+    });
+    expect((await repos.stats.summary(userId, all)).recordingCount).toBe(top.total);
+  });
+
+  test("learnCredits completes earlier listens of the same track, and no other version", async () => {
+    const at = (t: number, artistName: string, trackName: string, releaseName: string | null) =>
+      listen(t, { artistName, trackName, releaseName });
+    await repos.listens.insertMany(
+      userId,
+      [
+        at(30, "Drake", "Atlanta", "ICEMAN"),
+        at(31, "Drake", "Atlanta", null),
+        at(32, "Drake & Future", "Atlanta", "ICEMAN"),
+        at(33, "Drake & Zed", "Atlanta", "ICEMAN"),
+        at(34, "Taylor Swift", "Karma", "Midnights"),
+        at(35, "Zara Larsson", "Midnight Sun", "Midnight Sun"),
+      ],
+      T0,
+    );
+    await repos.artists.names(
+      [],
+      [],
+      [],
+      [["taylor swift", "karma (feat. ice spice)", "Karma (feat. Ice Spice)"]],
+    );
+    const learn = (artistKey: string, track: string, credit: string, album: string | null) => ({
+      key: [artistKey, track.toLowerCase()] as [string, string],
+      track,
+      credit,
+      album,
+      albumKey: album?.toLowerCase() ?? "",
+    });
+    const full = "Drake, Future & Molly Santana";
+    db.roundTrips = 0;
+    const known = await repos.artists.learnCredits(userId, [
+      learn("drake", "Atlanta", full, "ICEMAN"),
+      learn("taylor swift", "Karma", "Taylor Swift, Ice Spice", "Midnights"),
+      learn("zara larsson", "Midnight Sun", "Zara Larsson & Muni Long", null),
+      learn("new", "Song", "New & Guest", "A"),
+    ]);
+    expect(db.roundTrips).toBe(1);
+    expect([...known.values()]).toEqual([
+      { credit: full, albumKey: null },
+      { credit: "New & Guest", albumKey: "a" },
+    ]);
+    const { listens } = await repos.listens.page({ userId, limit: 50 });
+    const credit = (t: string) => listens.filter((l) => l.trackName === t).map((l) => l.artistName);
+    expect(credit("Atlanta").sort()).toEqual([full, full, full, "Drake & Zed"].sort());
+    expect(credit("Karma")).toEqual(["Taylor Swift"]);
+    expect(credit("Midnight Sun")).toEqual(["Zara Larsson"]);
+    const songs = await repos.artists.names([], [], [], [], [["drake", "atlanta"]]);
+    expect([...songs.songs.values()]).toEqual([{ credit: full, albumKey: null }]);
+  });
+
   test("tracks keep the credit as written", async () => {
     const { rows } = await repos.stats.top({
       userId,
@@ -657,6 +747,45 @@ describe("artist names", () => {
       ]),
     );
     expect(db.roundTrips).toBe(1);
+  });
+
+  test("renameTracks moves listens and loved tracks credited first to the artist, in one round trip", async () => {
+    await repos.listens.insertMany(
+      userId,
+      [
+        listen(800, { artistName: "FUFU", trackName: "High" }),
+        listen(801, { artistName: "FUFU & Tale$", trackName: "High" }),
+        listen(802, { artistName: "Tale$ & FUFU", trackName: "High" }),
+        listen(803, { artistName: "Lana", trackName: "High" }),
+      ],
+      T0,
+    );
+    const loved = (trackName: string) => ({
+      artistName: "FUFU",
+      trackName,
+      releaseName: null,
+      recordingMbid: null,
+      releaseMbid: null,
+      at: T0,
+    });
+    await repos.favourites.love(userId, loved("High"));
+    await repos.favourites.love(userId, loved("HIGH"));
+    const key: [string, string] = ["fufu", "high"];
+    const first = await repos.artists.names([], [], [], [[...key, "High"]]);
+    expect(first.tracks).toEqual(new Map([["fufu\u0000high", "High"]]));
+    db.roundTrips = 0;
+    await repos.artists.renameTracks(userId, [{ key, artist: "FUFU", from: "High", to: "HIGH" }]);
+    expect(db.roundTrips).toBe(1);
+    const { results } = await db
+      .prepare("SELECT track_name FROM listens WHERE listened_at >= ?1 ORDER BY listened_at")
+      .bind(T0 + 800)
+      .all<{ track_name: string }>();
+    expect(results.map((r) => r.track_name)).toEqual(["HIGH", "HIGH", "High", "High"]);
+    expect((await repos.favourites.loved(userId, 10, 0)).items.map((t) => t.trackName)).toEqual([
+      "HIGH",
+    ]);
+    const after = await repos.artists.names([], [], [], [[...key, "High"]]);
+    expect(after.tracks.get("fufu\u0000high")).toBe("HIGH");
   });
 
   test("albumHasTrack looks at the artist's credit and its joint credits", async () => {

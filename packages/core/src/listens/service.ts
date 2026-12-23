@@ -5,6 +5,9 @@ import type {
   Clock,
   ListenRepository,
   PlayingNowRepository,
+  NewTrackCredit,
+  TrackCredit,
+  TrackRename,
 } from "../ports/index.ts";
 import {
   albumNamedAfter,
@@ -18,7 +21,8 @@ import {
   withoutServiceLabel,
 } from "../artists/names.ts";
 import { albumKey, isEdition, withoutStoreSuffixes } from "../albums/names.ts";
-import { creditKey, splitArtistCredit } from "../artists/credits.ts";
+import { outranksTrack, titleGuests, trackKey } from "../tracks/names.ts";
+import { creditKey, namesMore, splitArtistCredit } from "../artists/credits.ts";
 import { LISTEN_LIMITS } from "./limits.ts";
 import { toApiListen, toNewListen } from "./mapping.ts";
 import { validateSubmission } from "./validate.ts";
@@ -114,7 +118,7 @@ export class ListenService {
   }
 
   /**
-   * One spelling per artist and one name per album, in one round trip.
+   * One spelling per artist, one name per album and one spelling per track title, in one round trip.
    *
    * Artists: "Despo' Rutti" joins the "Despo Rutti" already stored (case, apostrophes, periods, dashes and spaces
    * ignored, see `artistKey`); the first spelling seen is the one kept. The artists of a joint credit are respelled
@@ -125,8 +129,16 @@ export class ListenService {
    * artist, so "Taylor Swift, Ice Spice" files "Midnights (The Til Dawn Edition)" with Taylor Swift's Midnights).
    * When a fuller edition arrives after the plain album, the album takes the edition's name (one more round trip,
    * once per album).
+   *
+   * Tracks: "High" joins the "HIGH" already stored for the credit's first artist (`trackKey`: case, quote style and
+   * spacing ignored). The spelling with the most capitals names the track, so when "HIGH" arrives after "High" the
+   * earlier listens take it (one more round trip, once per spelling).
    */
-  private async sameNames(user: User, listens: { trackMetadata: TrackMetadata }[]): Promise<void> {
+  private async sameNames(
+    user: User,
+    listens: { trackMetadata: TrackMetadata }[],
+    learn: boolean,
+  ): Promise<void> {
     const named = listens.filter((l) => l.trackMetadata.release_name);
     for (const l of named) {
       const album = withoutStoreSuffixes(l.trackMetadata.release_name!);
@@ -154,6 +166,20 @@ export class ListenService {
       if (!entries.has(a.id)) entries.set(a.id, [a.key[0], a.key[1], m.release_name!]);
     }
 
+    const trackOf = (m: TrackMetadata) => {
+      const artist = parts.get(m.artist_name)?.[0] ?? m.artist_name;
+      const key: [string, string] = [artistKey(artist), trackKey(m.track_name)];
+      return { artist, key, id: `${key[0]}\u0000${key[1]}` };
+    };
+    // The best spelling of each title in this request.
+    const titles = new Map<string, { artist: string; key: [string, string]; track: string }>();
+    for (const { trackMetadata: m } of listens) {
+      const { id, artist, key } = trackOf(m);
+      const best = titles.get(id);
+      if (!best || outranksTrack(m.track_name, best.track))
+        titles.set(id, { artist, key, track: m.track_name });
+    }
+
     // A joint credit in another order than the library's ("B & A" for "A & B") joins the stored order. The key
     // comes from spelling keys, so it does not depend on how each part is spelled.
     const orders = new Map<string, string>();
@@ -162,7 +188,18 @@ export class ListenService {
       if (key && !orders.has(key)) orders.set(key, n);
     }
 
-    const stored = await this.artists.names([...byKey], [...entries.values()], [...orders]);
+    const stored = await this.artists.names(
+      [...byKey],
+      [...entries.values()],
+      [...orders],
+      [...titles.values()].map((t) => [...t.key, t.track]),
+      // A title naming its guests may be stored under the plain one.
+      [...titles.values()].flatMap(({ key: [artist, key], track }) => {
+        const plain = titleGuests(track)?.title;
+        const keys = plain ? [key, trackKey(plain)] : [key];
+        return keys.map((k): [string, string] => [artist, k]);
+      }),
+    );
     const spelled = (n: string) => stored.artists.get(artistKey(n)) ?? byKey.get(artistKey(n)) ?? n;
     const respelled = new Map<string, string>();
     for (const n of names) {
@@ -178,10 +215,24 @@ export class ListenService {
       respelled.set(n, name);
     }
 
+    const renames: TrackRename[] = [];
+    for (const [id, { artist, key, track }] of titles) {
+      const from = stored.tracks.get(id);
+      // A title recorded under another one ("T (feat. X)" under "T", see dedupe-tracks) is not a spelling of it.
+      if (from === undefined || trackKey(from) !== key[1] || !outranksTrack(track, from)) continue;
+      renames.push({ key, artist: spelled(artist), from, to: track });
+      stored.tracks.set(id, track);
+    }
+    if (renames.length) await this.artists.renameTracks(user.id, renames);
+
     const upgraded = new Set<string>();
     for (const l of listens) {
       const m = l.trackMetadata;
-      let next = { ...m, artist_name: respelled.get(m.artist_name) ?? m.artist_name };
+      let next = {
+        ...m,
+        artist_name: respelled.get(m.artist_name) ?? m.artist_name,
+        track_name: stored.tracks.get(trackOf(m).id) ?? m.track_name,
+      };
       if (m.release_name) {
         const a = albumOf(m);
         let album = stored.albums.get(a.id) ?? m.release_name;
@@ -193,7 +244,12 @@ export class ListenService {
           m.release_name !== album &&
           !upgraded.has(a.id) &&
           (!isEdition(album) ||
-            !(await this.artists.albumHasTrack(user.id, spelled(a.artist), album, m.track_name)));
+            !(await this.artists.albumHasTrack(
+              user.id,
+              spelled(a.artist),
+              album,
+              next.track_name,
+            )));
         if (upgrade) {
           await this.artists.renameAlbum(user.id, a.key, spelled(a.artist), album, m.release_name);
           stored.albums.set(a.id, m.release_name);
@@ -202,8 +258,57 @@ export class ListenService {
         }
         next = { ...next, release_name: album };
       }
-      if (next.artist_name !== m.artist_name || next.release_name !== m.release_name)
+      if (
+        next.artist_name !== m.artist_name ||
+        next.track_name !== m.track_name ||
+        next.release_name !== m.release_name
+      )
         l.trackMetadata = next;
+    }
+    await this.fullCredits(user, listens, stored.songs, learn);
+  }
+
+  /**
+   * Many services only name a track's lead artist. A listen crediting fewer artists than its track's fullest known
+   * credit takes that credit, so it counts for the guests too; a fuller credit than the known one is learned first.
+   */
+  private async fullCredits(
+    user: User,
+    listens: { trackMetadata: TrackMetadata }[],
+    known: Map<string, TrackCredit>,
+    learn: boolean,
+  ): Promise<void> {
+    const songOf = (m: TrackMetadata): [string, string] => [
+      artistKey(splitArtistCredit(m.artist_name)[0] ?? m.artist_name),
+      trackKey(m.track_name),
+    ];
+    if (learn) {
+      const fuller = new Map<string, NewTrackCredit>();
+      for (const { trackMetadata: m } of listens) {
+        const key = songOf(m);
+        const id = key.join("\u0000");
+        const best = fuller.get(id)?.credit ?? known.get(id)?.credit;
+        if (best ? !namesMore(m.artist_name, best) : splitArtistCredit(m.artist_name).length < 2)
+          continue;
+        const album = m.release_name ?? null;
+        fuller.set(id, {
+          key,
+          track: m.track_name,
+          credit: m.artist_name,
+          album,
+          albumKey: album ? albumKey(album) : "",
+        });
+      }
+      if (fuller.size)
+        for (const [id, c] of await this.artists!.learnCredits(user.id, [...fuller.values()]))
+          known.set(id, c);
+    }
+    for (const l of listens) {
+      const m = l.trackMetadata;
+      const full = known.get(songOf(m).join("\u0000"));
+      if (!full || !namesMore(full.credit, m.artist_name)) continue;
+      if (full.albumKey === null || !m.release_name || albumKey(m.release_name) === full.albumKey)
+        l.trackMetadata = { ...m, artist_name: full.credit };
     }
   }
 
@@ -230,7 +335,7 @@ export class ListenService {
         submission.listens.map((l) => l.trackMetadata.artist_name),
       ),
     );
-    await this.sameNames(user, submission.listens);
+    await this.sameNames(user, submission.listens, submission.listenType !== "playing_now");
 
     if (submission.listenType === "playing_now") {
       const [listen] = submission.listens;

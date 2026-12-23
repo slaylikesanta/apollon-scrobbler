@@ -171,12 +171,14 @@ export const nativeRoutes = new Hono<AppEnv>()
       firstListenedAt: r.data.firstListenedAt,
       lastListenedAt: r.data.lastListenedAt,
       topTracks: r.data.topTracks.map((t) => ({
+        artist: t.creditName,
         track: t.trackName,
         album: t.releaseName,
         recordingMbid: t.recordingMbid,
         listenCount: t.listenCount,
       })),
       albums: r.data.albums.map((a) => ({
+        artist: a.leadName,
         album: a.releaseName,
         releaseMbid: a.releaseMbid,
         listenCount: a.listenCount,

@@ -1,5 +1,16 @@
-import type { ArtistRepository } from "@scrobbler/core";
+import { type ArtistRepository, creditPairs, splitArtistCredit } from "@scrobbler/core";
+import { INSERT_CREDITS_SQL } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
+
+const creditsByKey = (rows: unknown[] = []) =>
+  new Map(
+    (
+      rows as { artist_key: string; track_key: string; credit: string; album_key: string | null }[]
+    ).map((r) => [
+      `${r.artist_key}\u0000${r.track_key}`,
+      { credit: r.credit, albumKey: r.album_key },
+    ]),
+  );
 
 export function d1Artists(db: D1Like): ArtistRepository {
   return {
@@ -52,6 +63,77 @@ export function d1Artists(db: D1Like): ArtistRepository {
         db.prepare("UPDATE users SET data_version = data_version + 1 WHERE id = ?1").bind(userId),
       ]);
     },
+    async renameTracks(userId, renames) {
+      if (renames.length === 0) return;
+      // The artist's own credit and the joint credits it leads: each seeks (user_id, artist_name, ...).
+      const credits = `(SELECT ?2 UNION SELECT credit FROM artist_credits WHERE artist = ?2 AND pos = 0)`;
+      const where = `user_id = ?1 AND artist_name IN ${credits} AND track_name = ?3`;
+      await db.batch([
+        ...renames.flatMap(({ key: [artistKey], artist, from, to }) => [
+          // By name, not by key: titles recorded under this one ("T (feat. X)") follow it.
+          db
+            .prepare("UPDATE track_names SET track = ?3 WHERE artist_key = ?1 AND track = ?2")
+            .bind(artistKey, from, to),
+          ...["listens", "loved_tracks", "obsessions", "obsession_history"].map((t) =>
+            db
+              .prepare(`UPDATE OR IGNORE ${t} SET track_name = ?4 WHERE ${where}`)
+              .bind(userId, artist, from, to),
+          ),
+          // A track loved under both spellings stays loved once.
+          db.prepare(`DELETE FROM loved_tracks WHERE ${where}`).bind(userId, artist, from),
+        ]),
+        db.prepare("UPDATE users SET data_version = data_version + 1 WHERE id = ?1").bind(userId),
+      ]);
+    },
+    async learnCredits(userId, credits) {
+      if (credits.length === 0) return new Map();
+      // The credits led by the same artist that name fewer of its artists, the lead alone included.
+      const fewer = `(SELECT ?2 UNION SELECT c.credit FROM artist_credits AS c WHERE c.artist = ?2 AND c.pos = 0 AND c.credit <> ?4
+        AND NOT EXISTS (SELECT 1 FROM artist_credits AS x WHERE x.credit = c.credit AND x.artist NOT IN (SELECT value FROM json_each(?5))))`;
+      const partial = `user_id = ?1 AND artist_name IN ${fewer} AND track_name = ?3`;
+      const known =
+        "EXISTS (SELECT 1 FROM track_credits WHERE artist_key = ?6 AND track_key = ?7 AND credit = ?4)";
+      const results = await db.batch([
+        db
+          .prepare(INSERT_CREDITS_SQL)
+          .bind(JSON.stringify(creditPairs(credits.map((c) => c.credit)))),
+        ...credits.flatMap(({ key: [artistKey, trackKey], track, credit, album, albumKey }) => {
+          const artists = splitArtistCredit(credit);
+          const song = [userId, artists[0], track, credit, JSON.stringify(artists)];
+          return [
+            db
+              .prepare(
+                `INSERT INTO track_credits (artist_key, track_key, credit, album_key)
+                 SELECT ?6, ?7, ?4, CASE WHEN EXISTS (SELECT 1 FROM listens WHERE ${partial}) THEN NULL ELSE ?9 END
+                 WHERE NOT EXISTS (SELECT 1 FROM listens WHERE ${partial})
+                    OR ((EXISTS (SELECT 1 FROM listens WHERE ${partial} AND release_name = ?8)
+                         OR NOT EXISTS (SELECT 1 FROM listens WHERE ${partial} AND release_name IS NOT NULL))
+                        AND NOT EXISTS (SELECT 1 FROM track_names WHERE artist_key = ?6 AND track <> ?3
+                          AND substr(track_key, 1, length(?7) + 5) IN (?7 || ' (fea', ?7 || ' [fea', ?7 || ' (ft.', ?7 || ' [ft.')))
+                 ON CONFLICT (artist_key, track_key) DO UPDATE SET credit = excluded.credit, album_key = excluded.album_key`,
+              )
+              .bind(...song, artistKey, trackKey, album, albumKey),
+            ...["listens", "loved_tracks", "obsessions", "obsession_history"].map((t) =>
+              db
+                .prepare(`UPDATE OR IGNORE ${t} SET artist_name = ?4 WHERE ${partial} AND ${known}`)
+                .bind(...song, artistKey, trackKey),
+            ),
+            // A track loved under both credits stays loved once.
+            db
+              .prepare(`DELETE FROM loved_tracks WHERE ${partial} AND ${known}`)
+              .bind(...song, artistKey, trackKey),
+          ];
+        }),
+        db.prepare("UPDATE users SET data_version = data_version + 1 WHERE id = ?1").bind(userId),
+        db
+          .prepare(
+            `SELECT n.artist_key, n.track_key, n.credit, n.album_key FROM json_each(?1) AS e
+             JOIN track_credits AS n ON n.artist_key = json_extract(e.value, '$[0]') AND n.track_key = json_extract(e.value, '$[1]')`,
+          )
+          .bind(JSON.stringify(credits.map((c) => c.key))),
+      ]);
+      return creditsByKey(results.at(-1)?.results);
+    },
     async albumHasTrack(userId, artist, album, track) {
       // Seeks (user_id, artist_name, ...) for the artist and each of its joint credits.
       const row = await db
@@ -64,12 +146,23 @@ export function d1Artists(db: D1Like): ArtistRepository {
         .first();
       return row !== null;
     },
-    async names(artists, albums, credits = []) {
-      if (artists.length === 0 && albums.length === 0 && credits.length === 0)
-        return { artists: new Map(), albums: new Map(), credits: new Map() };
-      const [a, b, c] = [JSON.stringify(artists), JSON.stringify(albums), JSON.stringify(credits)];
+    async names(artists, albums, credits = [], tracks = [], songs = []) {
+      if (![artists, albums, credits, tracks, songs].some((l) => l.length > 0))
+        return {
+          artists: new Map(),
+          albums: new Map(),
+          credits: new Map(),
+          tracks: new Map(),
+          songs: new Map(),
+        };
+      const [a, b, c, t] = [
+        JSON.stringify(artists),
+        JSON.stringify(albums),
+        JSON.stringify(credits),
+        JSON.stringify(tracks),
+      ];
       // Record the new keys, then read every key back: one batch, so one round trip.
-      const [, readArtists, , readAlbums, , readCredits] = await db.batch([
+      const [, readArtists, , readAlbums, , readCredits, , readTracks, readSongs] = await db.batch([
         db
           .prepare(
             "INSERT OR IGNORE INTO artist_spellings (key, artist) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1)",
@@ -101,8 +194,35 @@ export function d1Artists(db: D1Like): ArtistRepository {
             "SELECT key, credit FROM credit_orders WHERE key IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))",
           )
           .bind(c),
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO track_names (artist_key, track_key, track) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?1)",
+          )
+          .bind(t),
+        db
+          .prepare(
+            `SELECT n.artist_key, n.track_key, n.track FROM json_each(?1) AS e
+             JOIN track_names AS n ON n.artist_key = json_extract(e.value, '$[0]') AND n.track_key = json_extract(e.value, '$[1]')`,
+          )
+          .bind(t),
+        db
+          .prepare(
+            `SELECT n.artist_key, n.track_key, n.credit, n.album_key FROM json_each(?1) AS e
+             JOIN track_credits AS n ON n.artist_key = json_extract(e.value, '$[0]') AND n.track_key = json_extract(e.value, '$[1]')`,
+          )
+          .bind(JSON.stringify(songs)),
       ]);
       return {
+        songs: creditsByKey(readSongs?.results),
+        tracks: new Map(
+          (
+            (readTracks?.results ?? []) as {
+              artist_key: string;
+              track_key: string;
+              track: string;
+            }[]
+          ).map((r) => [`${r.artist_key}\u0000${r.track_key}`, r.track]),
+        ),
         credits: new Map(
           ((readCredits?.results ?? []) as { key: string; credit: string }[]).map((r) => [
             r.key,

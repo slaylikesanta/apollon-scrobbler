@@ -120,6 +120,8 @@ export interface Summary {
 }
 
 export interface ArtistTrack {
+  /** The track's fullest credit: on a guest's page, it starts with the artist whose track it is. */
+  creditName: string;
   trackName: string;
   releaseName: string | null;
   recordingMbid: string | null;
@@ -127,6 +129,8 @@ export interface ArtistTrack {
 }
 
 export interface ArtistAlbum {
+  /** The artist whose album it is: another one on a guest's page. */
+  leadName: string;
   releaseName: string;
   releaseMbid: string | null;
   listenCount: number;

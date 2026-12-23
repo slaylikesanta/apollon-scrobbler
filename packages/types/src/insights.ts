@@ -58,6 +58,8 @@ export interface Trend extends EntityKey {
 }
 
 export interface EntityDetail {
+  /** The fullest credit of its listens, the artist whose album or track it is first. */
+  credit: string;
   listenCount: number;
   firstListenedAt: number | null;
   lastListenedAt: number | null;

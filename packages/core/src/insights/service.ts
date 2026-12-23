@@ -95,7 +95,7 @@ export class InsightsService {
     if (!cache) return compute();
     return versioned({
       cache,
-      key: `insights:v6:${user.id}:${name}:${JSON.stringify(params)}`,
+      key: `insights:v7:${user.id}:${name}:${JSON.stringify(params)}`,
       version: byListenCount ? user.dataVersion : "any",
       ttlSeconds: CACHE_TTL,
       compute,

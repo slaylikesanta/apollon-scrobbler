@@ -17,7 +17,7 @@
     Tabs,
     TrackTable,
   } from "../../ui/kit/index.ts";
-  import { explorerPath } from "../paths/index.ts";
+  import { explorerPath, pageArtist } from "../paths/index.ts";
   import Ranking from "./Ranking.svelte";
   import type { ExplorerData } from "./load.ts";
   import { albumGroups, periodOptions } from "./model.ts";
@@ -71,7 +71,7 @@
     {/key}
   </div>
 {:else if titre && artiste}
-  {@render trackStep(artiste, titre)}
+  {@render trackStep(titre)}
 {:else if album && artiste}
   {@render albumStep(artiste, album)}
 {:else if artiste}
@@ -107,10 +107,11 @@
               items={a.topTracks.map((t) => ({
                 title: t.track,
                 extra: t.album ?? "",
-                extraHref: t.album ? explorerPath({ periode, artiste: a.artist, album: t.album }) : undefined,
+                extraHref: t.album ? explorerPath({ periode, artiste: t.artist, album: t.album }) : undefined,
                 detail: formatCount(t.listenCount),
-                href: explorerPath({ periode, artiste: a.artist, titre: t.track }),
-                lookup: { kind: "album", artist: a.artist, album: t.album, track: t.track },
+                href: explorerPath({ periode, artiste: t.artist, titre: t.track }),
+                // The sleeve is under the artist whose track it is, not the guest whose page this is.
+                lookup: { kind: "album", artist: pageArtist(t.artist), album: t.album, track: t.track },
               }))}
             />
           </Section>
@@ -123,9 +124,9 @@
               items={group.items.map((al) => ({
                 title: al.album,
                 detail: formatPlays(al.listenCount),
-                href: explorerPath({ periode, artiste: a.artist, album: al.album }),
+                href: explorerPath({ periode, artiste: al.artist, album: al.album }),
                 mbid: al.releaseMbid,
-                lookup: { kind: "album", artist: a.artist, album: al.album },
+                lookup: { kind: "album", artist: al.artist, album: al.album },
               }))}
             />
           </Section>
@@ -142,7 +143,7 @@
     {@const al = data.album}
     <div class="page pad">
       <header class="sleeve-hero">
-        <span class="sleeve"><Cover lookup={{ kind: "album", artist: al.artist, album: al.album }} radius="var(--radius-s)" /></span>
+        <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
           <span class="overline num">{m.album_overline({ count: formatCount(al.tracks.length) })}</span>
           <h1>{al.album}</h1>
@@ -172,18 +173,18 @@
   {/if}
 {/snippet}
 
-{#snippet trackStep(artist: string, name: string)}
+{#snippet trackStep(name: string)}
   {#if data.track && data.track.listenCount > 0}
     {@const t = data.track}
     {@const peak = t.byMonth.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), t.byMonth[0])}
     <div class="page pad">
       <header class="sleeve-hero">
-        <span class="sleeve"><Cover lookup={{ kind: "album", artist: t.artist, track: t.track }} radius="var(--radius-s)" /></span>
+        <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), track: t.track }} radius="var(--radius-s)" /></span>
         <div class="hero-text">
           <span class="overline">{m.field_track()}</span>
           <h1>{t.track}</h1>
-          <a class="by" href={explorerPath({ periode, artiste: artist })}>
-            <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: t.artist }} /></span>{t.artist}
+          <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
+            <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
           </a>
         </div>
       </header>

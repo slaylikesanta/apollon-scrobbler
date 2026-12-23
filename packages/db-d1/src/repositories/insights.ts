@@ -347,12 +347,23 @@ export function d1Insights(db: D1Like): InsightsRepository {
     async entity({ userId, window, key }) {
       const params: unknown[] = [userId, window.fromTs, window.toTs];
       const filter = keyFilter(key, params);
-      const [row] = await all<{ n: number; first: number | null; last: number | null }>(
-        `SELECT count(*) AS n, min(listened_at) AS first, max(listened_at) AS last FROM listens WHERE ${WINDOW}${filter}`,
+      const [row] = await all<{
+        n: number;
+        credit: string;
+        first: number | null;
+        last: number | null;
+      }>(
+        // The credits this artist leads come first: a homonym they are only a guest of does not name the page.
+        `SELECT count(*) AS n, coalesce(max(CASE WHEN ${ALBUM_ARTIST} = ?4 THEN artist_name END), max(artist_name)) AS credit, min(listened_at) AS first, max(listened_at) AS last FROM ${ALBUM_LISTENS} WHERE ${WINDOW}${filter}`,
         ...params,
       );
       if (!row || row.n === 0) return null;
-      return { listenCount: row.n, firstListenedAt: row.first, lastListenedAt: row.last };
+      return {
+        credit: row.credit,
+        listenCount: row.n,
+        firstListenedAt: row.first,
+        lastListenedAt: row.last,
+      };
     },
 
     async albumTracks({ userId, window, key }) {

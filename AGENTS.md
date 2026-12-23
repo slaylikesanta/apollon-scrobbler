@@ -119,13 +119,22 @@ the container. Better Auth needs its own adapter for that database too.
 - Names are normalized at ingest (core `artists/names.ts`, `albums/names.ts`): a bilingual credit ("헤이즈 Heize") joins the
   artist the library already has and its other forms are learned in `artist_aliases`; content advisories ("[Clean]") are dropped
   and an edition ("(Deluxe)") joins the plain album when the library has it. Only names with a marker cost a lookup.
+  Track titles that only differ by case, quotes or spacing are one track per first credited artist (core `tracks/names.ts`,
+  `track_names`, 0017), under the spelling with the most capitals ("HIGH" over "High").
   A service's type label ("Song • STAYC") is stripped from artist names before anything else.
-  Existing duplicates: `vpx scripts/turso.ts merge-artist|merge-album` in apps/api.
+  `dedupe-tracks` also records "T (feat. X)" under "T" when listens of "T" credit those guests (`isPlainTitle`); other
+  featurings stay apart, some are other versions ("Anti-Hero (feat. Bleachers)").
+  Existing duplicates: `vpx scripts/turso.ts merge-artist|merge-album|dedupe-tracks` in apps/api.
 - Obsessions keep a history (`obsession_history`, 0011): setting a different track closes the open period and opens
   a new one; setting the same track again changes nothing.
 - Artist-level stats count a joint credit ("A & B", "A feat. B") for each artist: core's `splitArtistCredit` decides
   the split, `artist_credits` (0005) stores it for joint credits only, written in the insert batch; queries go through
-  `packages/db-d1/src/artists.ts`. Tracks and albums keep the credit as written. After changing the split rules,
+  `packages/db-d1/src/artists.ts`. Tracks and albums keep the credit as written, and count for their
+  first credited artist everywhere: a guest's page links to that artist's track, whose sleeve it shows.
+  A listen naming fewer artists than its track's fullest credit ("Drake" for "Drake, Future & Molly Santana") takes that
+  credit (`track_credits`, 0018, learned at ingest when a joint credit arrives), only when it is the same track: common
+  album, no "(feat. X)" title kept apart. Existing listens: `vpx scripts/turso.ts dedupe-guests` (`--also` for one it
+  leaves out). After changing the split rules,
   rerun `vp run db:backfill-credits` in apps/api and bump the stats cache key version.
 - Tests assert round trips through `SqliteD1.roundTrips`; keep hot paths at one round trip.
 

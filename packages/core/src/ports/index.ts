@@ -209,7 +209,30 @@ export interface InstanceRepository {
   owner(): Promise<{ id: UserId; name: string } | null>;
 }
 
+/** One track title taking another spelling, under its first credited artist. */
+export interface TrackRename {
+  key: [artistKey: string, trackKey: string];
+  artist: string;
+  from: string;
+  to: string;
+}
+
 /** Which artist names a library uses, and the aliases learned for names that arrive in several forms. */
+/** A track's fullest credit, and the album it was heard on ("" unknown, null: holds for any album). */
+export interface TrackCredit {
+  credit: string;
+  albumKey: string | null;
+}
+
+/** A joint credit heard for a track whose fullest credit is not known yet, or names fewer artists. */
+export interface NewTrackCredit {
+  key: [artistKey: string, trackKey: string];
+  track: string;
+  credit: string;
+  album: string | null;
+  albumKey: string;
+}
+
 export interface ArtistRepository {
   /** The subset of `names` that the user already has listens under. One indexed lookup per name, one round trip. */
   known(userId: UserId, names: string[]): Promise<Set<string>>;
@@ -229,18 +252,36 @@ export interface ArtistRepository {
   ): Promise<void>;
   /**
    * The name each artist spelling key (`artistKey`) and each album (`artistKey\u0000albumKey`) is stored under.
-   * and each joint credit (`creditKey`, its artists in any order) is stored under.
+   * and each joint credit (`creditKey`, its artists in any order) is stored under, and each track title
+   * (`artistKey\u0000trackKey`).
    * Keys not seen before are recorded with the name given; a key already recorded keeps its name. One round trip.
    */
   names(
     artists: [key: string, artist: string][],
     albums: [artistKey: string, albumKey: string, album: string][],
     credits?: [key: string, credit: string][],
+    tracks?: [artistKey: string, trackKey: string, track: string][],
+    /** Titles whose fullest credit is wanted; only read. */
+    songs?: [artistKey: string, trackKey: string][],
   ): Promise<{
     artists: Map<string, string>;
     albums: Map<string, string>;
     credits: Map<string, string>;
+    tracks: Map<string, string>;
+    songs: Map<string, TrackCredit>;
   }>;
+  /**
+   * Records joint credits as their track's fullest one, and gives them to the user's earlier listens naming fewer of
+   * its artists. When there are such listens, only if they are the same track: some share the album (or none has
+   * one), and no "Title (feat. X)" is kept apart ("Karma" and its Ice Spice remix). Returns the credits recorded,
+   * by `artistKey\u0000trackKey`. One round trip.
+   */
+  learnCredits(userId: UserId, credits: NewTrackCredit[]): Promise<Map<string, TrackCredit>>;
+  /**
+   * Better spellings arrived ("HIGH" after "High"): each title becomes `to`, for its key and for the user's listens,
+   * loved tracks and obsessions credited first to `artist`. Bumps the user's data version. One round trip.
+   */
+  renameTracks(userId: UserId, renames: TrackRename[]): Promise<void>;
   /** Whether the user has a listen of `track` on `album` by `artist` (its own credit or a joint credit naming it). */
   albumHasTrack(userId: UserId, artist: string, album: string, track: string): Promise<boolean>;
   /** (artist, album) pairs of the user's listens, other artists than `name`, whose album title starts with `name`. At most 20. */

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test";
 import {
   ApiError,
+  artistKey,
   MemoryCache,
   createServices,
   tokenFromHeader,
+  trackKey,
   type Services,
 } from "../src/index.ts";
 import { fakeRepositories, fakeVerifier } from "./fakes.ts";
@@ -374,6 +376,98 @@ describe("one name per artist", () => {
       ["GFRIEND", "유리구슬 (Glass Bead)"],
       ["아이유", "Love wins all"],
     ]);
+  });
+});
+
+describe("one spelling per track", () => {
+  const one = (artist: string, track: string, t: number) => ({
+    listen_type: "single",
+    payload: [{ listened_at: T0 + t, track_metadata: { artist_name: artist, track_name: track } }],
+  });
+
+  test("HIGH and High are one track, under the spelling with the most capitals", async () => {
+    const { user } = await signUp("alice");
+    await s.listens.submit(user, one("FUFU", "High", 1));
+    await s.listens.submit(user, one("FUFU & Tale$", "high", 2));
+    await s.listens.submit(user, one("Lana", "High", 3));
+    // The capitals arrive last: earlier listens take them, another artist's "High" does not.
+    await s.listens.submit(user, one("Fufu", "HIGH", 4));
+    await s.listens.submit(user, one("FUFU", "High", 5));
+    await s.listens.submit(user, one("FUFU", "High (Remix)", 6));
+    expect(repos._listens.map((l) => [l.artistName, l.trackName])).toEqual([
+      // One track, so one credit too: the fullest.
+      ["FUFU & Tale$", "HIGH"],
+      ["FUFU & Tale$", "HIGH"],
+      ["Lana", "High"],
+      ["FUFU & Tale$", "HIGH"],
+      ["FUFU & Tale$", "HIGH"],
+      ["FUFU", "High (Remix)"],
+    ]);
+  });
+
+  test("a title recorded under the plain one joins it, and never renames it", async () => {
+    const { user } = await signUp("alice");
+    const featured = "Ran To Atlanta (feat. Future & Molly Santana)";
+    await repos.artists!.names(
+      [],
+      [],
+      [],
+      [[artistKey("Drake"), trackKey(featured), "Ran To Atlanta"]],
+    );
+    await s.listens.submit(user, one("Drake, Future & Molly Santana", "Ran To Atlanta", 1));
+    await s.listens.submit(user, one("Drake", featured, 2));
+    expect(repos._listens.map((l) => l.trackName)).toEqual(["Ran To Atlanta", "Ran To Atlanta"]);
+  });
+
+  test("several spellings in one import, and the track playing now", async () => {
+    const { user } = await signUp("alice");
+    const spellings = ["Don’t stop", "DON'T STOP", "Don't  Stop"];
+    await s.listens.submit(user, {
+      listen_type: "import",
+      payload: spellings.map((track, i) => one("FUFU", track, i).payload[0]),
+    });
+    expect(repos._listens.map((l) => l.trackName)).toEqual(Array(3).fill("DON'T STOP"));
+    await s.listens.submit(user, {
+      listen_type: "playing_now",
+      payload: [{ track_metadata: { artist_name: "FUFU", track_name: "don't stop" } }],
+    });
+    expect((await s.listens.current(user))?.track_name).toBe("DON'T STOP");
+  });
+});
+
+describe("a track counts for all its artists", () => {
+  const FULL = "Drake, Future & Molly Santana";
+  const one = (artist: string, t: number, album?: string, type = "single") => ({
+    listen_type: type,
+    payload: [
+      {
+        ...(type === "single" && { listened_at: T0 + t }),
+        track_metadata: { artist_name: artist, track_name: "Ran To Atlanta", release_name: album },
+      },
+    ],
+  });
+  const credits = () => repos._listens.map((l) => l.artistName);
+
+  test("listens naming only the lead take the full credit, whichever comes first", async () => {
+    const { user } = await signUp("alice");
+    await s.listens.submit(user, one("Drake", 1, "ICEMAN"));
+    expect(credits()).toEqual(["Drake"]);
+    await s.listens.submit(user, one(FULL, 2, "ICEMAN"));
+    await s.listens.submit(user, one("Drake", 3));
+    await s.listens.submit(user, one("Drake & Future", 4, "Other"));
+    expect(credits()).toEqual([FULL, FULL, FULL, FULL]);
+    await s.listens.submit(user, one("Drake", 0, undefined, "playing_now"));
+    expect((await s.listens.current(user))?.artist_name).toBe(FULL);
+  });
+
+  test("a credit heard on one album only completes listens of that album, or without one", async () => {
+    const { user } = await signUp("alice");
+    await s.listens.submit(user, one(FULL, 1, "Remixes"));
+    await s.listens.submit(user, one("Drake", 2, "ICEMAN"));
+    await s.listens.submit(user, one("Drake", 3, "Remixes"));
+    await s.listens.submit(user, one("Drake", 4));
+    await s.listens.submit(user, one("Lana", 5));
+    expect(credits()).toEqual([FULL, "Drake", FULL, FULL, "Lana"]);
   });
 });
 

@@ -8,6 +8,7 @@
  *
  * Safe to run again: stored images and stored misses answer without any outside lookup.
  */
+import { splitArtistCredit } from "@scrobbler/core";
 import { artworkSources, type Lookup, youtubeId } from "../src/ui/cover/artwork.ts";
 
 const [base, user] = process.argv.slice(2);
@@ -73,13 +74,18 @@ const artistPages: Item[] = [];
 for (const a of artists) {
   try {
     const page = await getJson<{
-      topTracks?: { track: string; album: string | null; recordingMbid?: string | null }[];
-      albums?: { album: string; releaseMbid: string | null }[];
+      topTracks?: {
+        artist: string;
+        track: string;
+        album: string | null;
+        recordingMbid?: string | null;
+      }[];
+      albums?: { artist: string; album: string; releaseMbid: string | null }[];
     }>(`/v1/users/${encodeURIComponent(user!)}/artists/${encodeURIComponent(a.artist)}?limit=100`);
     for (const t of page.topTracks ?? [])
-      artistPages.push({ artist: a.artist, track: t.track, album: t.album });
+      artistPages.push({ artist: splitArtistCredit(t.artist)[0]!, track: t.track, album: t.album });
     for (const al of page.albums ?? [])
-      artistPages.push({ artist: a.artist, album: al.album, mbids: { release: al.releaseMbid } });
+      artistPages.push({ artist: al.artist, album: al.album, mbids: { release: al.releaseMbid } });
   } catch {
     // An artist page that cannot be read is skipped; its covers are warmed on first view.
   }

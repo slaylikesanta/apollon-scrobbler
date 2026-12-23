@@ -15,6 +15,13 @@
  *   vpx scripts/turso.ts dedupe-artists [--apply]         list (then, with --apply, merge) artists stored under
  *                                                          several names (featured artists of joint credits too),
  *                                                          and record every artist's spelling key
+ *   vpx scripts/turso.ts dedupe-tracks [--apply]          list (then, with --apply, merge) the capitalisations of
+ *                                                          each track title under the one with the most capitals, and
+ *                                                          record every title's spelling (track_names)
+ *   vpx scripts/turso.ts dedupe-guests [--apply] [--also "<credit> — <title>"]...
+ *                                                          list (then, with --apply, complete) listens naming fewer
+ *                                                          artists than their track's fullest credit, and record that
+ *                                                          credit (track_credits); --also takes one left out
  *   vpx scripts/turso.ts dedupe-credit-order [--apply]    list (then, with --apply, merge) joint credits stored in
  *                                                          several orders under the most-listened one, and record
  *                                                          every joint credit's order (credit_orders)
@@ -33,7 +40,12 @@ import {
   isLatinOnly,
   isNativeOnly,
   pickAlbum,
+  isPlainTitle,
+  namesMore,
+  pickTrack,
   splitArtistCredit,
+  titleGuests,
+  trackKey,
   type AlbumVariant,
 } from "@scrobbler/core";
 import { MIGRATIONS_DIR } from "@scrobbler/db-d1/testing";
@@ -609,6 +621,275 @@ async function dedupeCreditOrder(apply: boolean) {
   console.log(`joint credit orders recorded: ${out.at(-2)!.rowsAffected}`);
 }
 
+/**
+ * Every capitalisation of a track title ("High" / "HIGH") under one spelling: per first credited artist and per
+ * `trackKey`, listens, loved tracks and obsessions take `pickTrack`'s spelling, and every title is recorded in
+ * track_names so new listens join it. A title naming its guests ("T (feat. X)") joins the plain title when the
+ * listens show they are one track (core's isPlainTitle). Dry run unless `apply`; applying first writes every affected row to
+ * ~/stunning-winner-backups.
+ */
+async function dedupeTracks(apply: boolean) {
+  const TABLES = ["listens", "loved_tracks", "obsessions", "obsession_history"];
+  // Full scans: an occasional maintenance read, never in the API.
+  const rs = await db.execute(
+    `SELECT artist_name, track_name, sum(n) AS n FROM (
+       SELECT artist_name, track_name, count(*) AS n FROM listens GROUP BY artist_name, track_name
+       ${TABLES.slice(1)
+         .map((t) => `UNION ALL SELECT artist_name, track_name, 0 FROM ${t}`)
+         .join(" ")}
+     ) GROUP BY artist_name, track_name`,
+  );
+  type Row = { artist: string; track: string; n: number };
+  const groups = new Map<string, { key: [string, string]; rows: Row[] }>();
+  for (const r of rs.rows) {
+    const row = {
+      artist: r.artist_name as string,
+      track: r.track_name as string,
+      n: r.n as number,
+    };
+    const key: [string, string] = [
+      artistKey(splitArtistCredit(row.artist)[0] ?? row.artist),
+      trackKey(row.track),
+    ];
+    const id = key.join("\u0000");
+    const g = groups.get(id) ?? { key, rows: [] };
+    g.rows.push(row);
+    groups.set(id, g);
+  }
+  const moves: { artist: string; from: string; to: string; n: number }[] = [];
+  const names: [string, string, string][] = [];
+  let merged = 0;
+  for (const { key, rows } of groups.values()) {
+    const variants = new Map<string, number>();
+    for (const r of rows) variants.set(r.track, (variants.get(r.track) ?? 0) + r.n);
+    const to = pickTrack([...variants].map(([name, listens]) => ({ name, listens })));
+    names.push([...key, to]);
+    if (variants.size < 2) continue;
+    merged++;
+    const others = [...variants].filter(([n]) => n !== to).map(([n, c]) => `"${n}" (${c})`);
+    console.log(`${rows[0]!.artist} — ${to} (${variants.get(to)})  ⟵  ${others.join(", ")}`);
+    for (const r of rows)
+      if (r.track !== to) moves.push({ artist: r.artist, from: r.track, to, n: r.n });
+  }
+  const kept = new Map(names.map(([a, k, to]) => [`${a}\u0000${k}`, to]));
+  let featured = 0;
+  for (const name of names) {
+    const [lead, key, title] = name;
+    const plain = titleGuests(title);
+    const id = plain && `${lead}\u0000${trackKey(plain.title)}`;
+    const group = id ? groups.get(id) : undefined;
+    if (!plain || !id || !group) continue;
+    const rows = groups.get(`${lead}\u0000${key}`)!.rows;
+    const guests = plain.guests.map(artistKey);
+    const count = { joint: 0, solo: 0, featured: rows.reduce((n, r) => n + r.n, 0) };
+    for (const r of group.rows) {
+      const credited = splitArtistCredit(r.artist).map(artistKey);
+      count[guests.every((g) => credited.includes(g)) ? "joint" : "solo"] += r.n;
+    }
+    if (!isPlainTitle(count)) continue;
+    const to = kept.get(id)!;
+    featured++;
+    console.log(
+      `${rows[0]!.artist} — ${to} (${count.joint} with the guests, ${count.solo} without)  ⟵  "${title}" (${count.featured})`,
+    );
+    for (const r of rows) {
+      const move = moves.find((m) => m.artist === r.artist && m.from === r.track);
+      if (move) move.to = to;
+      else moves.push({ artist: r.artist, from: r.track, to, n: r.n });
+    }
+    name[2] = to;
+  }
+  const total = moves.reduce((n, m) => n + m.n, 0);
+  console.log(
+    `${featured} title(s) naming their guests join the plain title.\n${merged} track(s) to merge, ${total} listens to rename; ${names.length} titles to record.`,
+  );
+  if (!apply) return console.log("Dry run: add --apply.");
+
+  const backup = await db.batch(
+    TABLES.map((t) => ({
+      sql: `SELECT '${t}' AS _table, * FROM ${t} WHERE (artist_name, track_name) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1))`,
+      args: [JSON.stringify(moves.map((m) => [m.artist, m.from]))],
+    })),
+    "read",
+  );
+  const dir = join(homedir(), "stunning-winner-backups");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `tracks-dedupe-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(file, JSON.stringify({ moves, rows: backup.flatMap((b) => b.rows) }, null, 1));
+  console.log(`backup: ${file}`);
+
+  // Titles already recorded under a name that moves follow it.
+  const follow = moves.map((m) => [
+    artistKey(splitArtistCredit(m.artist)[0] ?? m.artist),
+    m.from,
+    m.to,
+  ]);
+  const PER_MOVE = TABLES.length + 1;
+  const out = await db.batch(
+    [
+      ...moves.flatMap((m) => [
+        ...TABLES.map((t) => ({
+          sql: `UPDATE OR IGNORE ${t} SET track_name = ?3 WHERE ${t === "listens" ? "user_id IN (SELECT id FROM users) AND " : ""}artist_name = ?1 AND track_name = ?2`,
+          args: [m.artist, m.from, m.to],
+        })),
+        // A track loved under both spellings stays loved once.
+        {
+          sql: "DELETE FROM loved_tracks WHERE artist_name = ?1 AND track_name = ?2",
+          args: [m.artist, m.from],
+        },
+      ]),
+      ...follow.map((args) => ({
+        sql: "UPDATE track_names SET track = ?3 WHERE artist_key = ?1 AND track = ?2",
+        args,
+      })),
+      {
+        sql: "INSERT OR REPLACE INTO track_names (artist_key, track_key, track) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?1)",
+        args: [JSON.stringify(names)],
+      },
+      "UPDATE users SET data_version = data_version + 1",
+    ],
+    "write",
+  );
+  const moved = moves.reduce((n, _, i) => n + out[i * PER_MOVE]!.rowsAffected, 0);
+  console.log(
+    `listens renamed: ${moved} of ${total}, titles recorded: ${out.at(-2)!.rowsAffected}`,
+  );
+}
+
+/**
+ * Listens naming fewer artists than another credit of the same track, led by the same artist ("Drake" / "Drake, Future
+ * & Molly Santana"), take the fullest one. Only when they are the same track: the credits share an album, or the
+ * listens to complete have none; no "Title (feat. guest)" is kept apart; one credit names all the artists. The others
+ * are listed, and joined with `also`. Every joint credit is recorded in track_credits for new listens. Dry run unless
+ * `apply`; applying first writes every affected row to ~/stunning-winner-backups.
+ */
+async function dedupeGuests(apply: boolean, also: string[]) {
+  const TABLES = ["listens", "loved_tracks", "obsessions", "obsession_history"];
+  // Full scan: an occasional maintenance read, never in the API.
+  const rs = await db.execute(
+    "SELECT artist_name, track_name, release_name, count(*) AS n FROM listens GROUP BY 1, 2, 3",
+  );
+  type Credit = { credit: string; n: number; albums: Map<string, number> };
+  type Song = { key: [string, string]; track: string; credits: Map<string, Credit> };
+  const songs = new Map<string, Song>();
+  const apart = new Set<string>();
+  for (const r of rs.rows) {
+    const [credit, track, n] = [r.artist_name as string, r.track_name as string, r.n as number];
+    const lead = artistKey(splitArtistCredit(credit)[0] ?? credit);
+    const key: [string, string] = [lead, trackKey(track)];
+    const id = key.join("\u0000");
+    const song = songs.get(id) ?? { key, track, credits: new Map<string, Credit>() };
+    songs.set(id, song);
+    const c = song.credits.get(credit) ?? { credit, n: 0, albums: new Map<string, number>() };
+    song.credits.set(credit, c);
+    c.n += n;
+    if (r.release_name) {
+      const album = albumKey(r.release_name as string);
+      c.albums.set(album, (c.albums.get(album) ?? 0) + n);
+    }
+    const named = titleGuests(track);
+    for (const g of named?.guests ?? [])
+      apart.add([lead, trackKey(named!.title), artistKey(g)].join("\u0000"));
+  }
+  const wanted = new Set(also);
+  const moves: { from: string; to: string; track: string; n: number }[] = [];
+  const records: [string, string, string, string | null][] = [];
+  const left: { n: number; line: string }[] = [];
+  for (const [id, { key, track, credits }] of songs) {
+    const all = [...credits.values()];
+    const chosen = all.find((c) => wanted.has(`${c.credit} — ${track}`));
+    if (chosen) wanted.delete(`${chosen.credit} — ${track}`);
+    const [full] = chosen
+      ? [chosen]
+      : all.sort(
+          (a, b) =>
+            splitArtistCredit(b.credit).length - splitArtistCredit(a.credit).length || b.n - a.n,
+        );
+    if (!full || splitArtistCredit(full.credit).length < 2) continue;
+    const partial = all.filter((c) => namesMore(full.credit, c.credit));
+    const others = all.some(
+      (c) => c !== full && !partial.includes(c) && creditKey(c.credit) !== creditKey(full.credit),
+    );
+    const version = splitArtistCredit(full.credit).some((a) =>
+      apart.has(`${id}\u0000${artistKey(a)}`),
+    );
+    const elsewhere = partial.some(
+      (c) => c.albums.size > 0 && ![...c.albums.keys()].some((a) => full.albums.has(a)),
+    );
+    const reason = others
+      ? "several guests"
+      : version
+        ? "a (feat.) title is apart"
+        : elsewhere
+          ? "no common album"
+          : undefined;
+    if (!chosen && reason) {
+      for (const c of partial)
+        left.push({
+          n: c.n,
+          line: `${full.credit} — ${track} (${full.n})  ⟵  "${c.credit}" (${c.n}): ${reason}`,
+        });
+      continue;
+    }
+    for (const c of partial) moves.push({ from: c.credit, to: full.credit, track, n: c.n });
+    const [album] = [...full.albums].sort((a, b) => b[1] - a[1])[0] ?? [""];
+    records.push([...key, full.credit, partial.length ? null : album]);
+  }
+  if (wanted.size)
+    throw new Error(`--also matches no credit and title: ${[...wanted].join(" | ")}`);
+  moves.sort((a, b) => b.n - a.n);
+  left.sort((a, b) => b.n - a.n);
+  for (const m of moves) console.log(`${m.to} — ${m.track}  ⟵  "${m.from}" (${m.n})`);
+  console.log("\nLeft as they are:");
+  for (const l of left) console.log(l.line);
+  const total = moves.reduce((n, m) => n + m.n, 0);
+  console.log(
+    `\n${moves.length} credit(s) to complete, ${total} listens; ${left.length} left out; ${records.length} credits to record.`,
+  );
+  if (!apply) return console.log("Dry run: add --apply.");
+
+  const backup = await db.batch(
+    TABLES.map((t) => ({
+      sql: `SELECT '${t}' AS _table, * FROM ${t} WHERE (artist_name, track_name) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?1))`,
+      args: [JSON.stringify(moves.map((m) => [m.from, m.track]))],
+    })),
+    "read",
+  );
+  const dir = join(homedir(), "stunning-winner-backups");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `guests-dedupe-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(file, JSON.stringify({ moves, rows: backup.flatMap((b) => b.rows) }, null, 1));
+  console.log(`backup: ${file}`);
+
+  const PER_MOVE = TABLES.length + 1;
+  const out = await db.batch(
+    [
+      ...moves.flatMap((m) => [
+        ...TABLES.map((t) => ({
+          sql: `UPDATE OR IGNORE ${t} SET artist_name = ?3 WHERE ${t === "listens" ? "user_id IN (SELECT id FROM users) AND " : ""}artist_name = ?1 AND track_name = ?2`,
+          args: [m.from, m.track, m.to],
+        })),
+        {
+          sql: "DELETE FROM loved_tracks WHERE artist_name = ?1 AND track_name = ?2",
+          args: [m.from, m.track],
+        },
+      ]),
+      {
+        sql: "INSERT OR REPLACE INTO track_credits (artist_key, track_key, credit, album_key) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]') FROM json_each(?1)",
+        args: [JSON.stringify(records)],
+      },
+      "UPDATE users SET data_version = data_version + 1",
+    ],
+    "write",
+  );
+  const moved = moves.reduce((n, _, i) => n + out[i * PER_MOVE]!.rowsAffected, 0);
+  console.log(`listens completed: ${moved} of ${total}`);
+}
+
+/** Forgets the full credits that a merge renamed: new listens would bring the old names back. */
+const forgetStaleCredits = () =>
+  db.execute("DELETE FROM track_credits WHERE credit NOT IN (SELECT artist_name FROM listens)");
+
 const [command, arg] = process.argv.slice(2);
 switch (command) {
   case "migrate":
@@ -628,6 +909,7 @@ switch (command) {
     const [from, to] = process.argv.slice(3);
     if (!from || !to) throw new Error("usage: merge-artist <from> <to>");
     await mergeArtist(from, to);
+    await forgetStaleCredits();
     break;
   }
   case "merge-album": {
@@ -641,9 +923,20 @@ switch (command) {
     break;
   case "dedupe-artists":
     await dedupeArtists(process.argv.includes("--apply"));
+    if (process.argv.includes("--apply")) await forgetStaleCredits();
+    break;
+  case "dedupe-tracks":
+    await dedupeTracks(process.argv.includes("--apply"));
+    break;
+  case "dedupe-guests":
+    await dedupeGuests(
+      process.argv.includes("--apply"),
+      process.argv.flatMap((a, i, all) => (all[i - 1] === "--also" ? [a] : [])),
+    );
     break;
   case "dedupe-credit-order":
     await dedupeCreditOrder(process.argv.includes("--apply"));
+    if (process.argv.includes("--apply")) await forgetStaleCredits();
     break;
   default:
     console.error(
