@@ -3,7 +3,7 @@
 <br />
 <div align="center">
   <a href="https://github.com/slaylikesanta/apollon-scrobbler">
-    <img src="docs/brand/apollon-lyre.svg" alt="Apollon logo, a lyre drawn in strokes" width="96" height="96">
+    <img src="docs/brand/apollon-mark.svg" alt="Apollon logo, the sun's sign, which is also a record" width="96" height="96">
   </a>
 
   <h1 align="center">Apollon</h1>
@@ -65,7 +65,7 @@
 
 ## About The Project
 
-[![Apollon profile overview in the dark theme: scrobbles, recent listens, current streak, laurels and listening reports][product-screenshot]](https://apollon.dereje.cc/)
+[![Apollon home page: last track played, the month in brief, top artists and top albums][product-screenshot]](https://apollon.dereje.cc/)
 
 **Apollon is a self-hosted, ListenBrainz-compatible music scrobbler you deploy on your own Cloudflare account.**
 Track every song you play, browse your listening history, and get detailed listening stats and a yearly
@@ -100,21 +100,17 @@ Why another scrobbler?
 
 Browse a real profile on the [live instance](https://apollon.dereje.cc/). These are the public pages a visitor sees.
 
-| Listening reports                                                                                                                                         | Laurels                                                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| ![Monthly listening report: scrobbles compared with the previous month, listens per day, top artists, albums and tracks](docs/screenshots/v2/reports.png) | ![Laurels page: earned badges such as First note, Centurion, Marathon and A full week](docs/screenshots/v2/laurels.png) |
+| Year in review                                                                                                                                                                         | Explore                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Year in review: minutes listened, listens, artists and tracks compared with the year before, and the top artists, with a tab for each year](docs/screenshots/v3/year-in-review.webp) | ![Explore: the ranking of artists this year with their number of plays; albums and tracks have their own tab](docs/screenshots/v3/explorer.webp) |
 
-| Artist page                                                                                                         | Album page                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| ![Artist page with scrobbles, first and last listen, top tracks and plays by month](docs/screenshots/v2/artist.png) | ![Album page with cover, first and last listen and the tracklist with play counts](docs/screenshots/v2/album.png) |
+| Artist page                                                                                                          | Album page                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ![Artist page: photo, number of plays, date of the first listen and the top tracks](docs/screenshots/v3/artist.webp) | ![Album page: cover, number of plays and the plays of each track](docs/screenshots/v3/album.webp) |
 
-| Library                                                                                                      | Year in review                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Library: every scrobble by day, search, go to a date and listens per day](docs/screenshots/v2/library.png) | ![Year in review: artist of the year, totals, longest streak, top artists, tracks and albums](docs/screenshots/v2/year-in-review.png) |
-
-| Light theme                                                                   | On a phone                                                                                                     |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| ![Profile overview in the light theme](docs/screenshots/v2/profile-light.png) | ![Profile, monthly report and artist page on a phone, with the bottom tab bar](docs/screenshots/v2/mobile.png) |
+| History                                                                                    | On a phone                                                                      |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| ![History: every listen by day, with its album and time](docs/screenshots/v3/history.webp) | ![Home, year in review and the menu on a phone](docs/screenshots/v3/phone.webp) |
 
 ### Built With
 
@@ -432,7 +428,7 @@ Live instance: [apollon.dereje.cc](https://apollon.dereje.cc/)
 
 <!-- MARKDOWN LINKS & IMAGES -->
 
-[product-screenshot]: docs/screenshots/v2/profile.png
+[product-screenshot]: docs/screenshots/v3/home.webp
 [Workers]: https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflareworkers&logoColor=white
 [Workers-url]: https://workers.cloudflare.com/
 [Turso]: https://img.shields.io/badge/Turso-4FF8D2?style=for-the-badge&logo=turso&logoColor=black
