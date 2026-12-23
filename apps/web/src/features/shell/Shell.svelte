@@ -1,11 +1,11 @@
 <!--
   The frame of every screen. On a computer: a sidebar (name, search, sections, account) beside the page, in one
-  centred column. On a phone: a top bar (the name or back, the search, the burger), everything else in the menu.
+  centred column. On a phone: the same top bar on every page (the name, the search, the burger), everything else in the menu.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/svelte/menu";
-  import { afterNavigate, goto } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { authClient } from "../../auth/index.ts";
   import type { Me } from "../../api/index.ts";
@@ -43,20 +43,6 @@
     { section: "favourites", href: favouritesPath(), label: m.nav_favourites(), icon: "heart" },
     { section: "lost", href: lostPath(), label: m.lost_title(), icon: "hourglass" },
   ]);
-  // On a phone the top bar offers back once the visitor has moved inside the app, except on a section's own page:
-  // count the entries pushed since the app opened (a back or forward moves by its delta).
-  let depth = $state(0);
-  afterNavigate((nav) => {
-    if (nav.type === "enter") depth = 0;
-    else if (nav.type === "popstate") depth = Math.max(0, depth + (nav.delta ?? 0));
-    else if (nav.type === "link" || nav.type === "goto") depth += 1;
-  });
-  const canGoBack = $derived(depth > 0);
-  const onSectionRoot = $derived(
-    page.url.search === "" &&
-      [...main.map((l) => l.href), ...library.map((l) => l.href)].includes(page.url.pathname),
-  );
-  const showBack = $derived(canGoBack && !onSectionRoot);
   async function account(value: string) {
     if (value === "settings") await goto(settingsPath());
     if (value === "signout") {
@@ -111,13 +97,7 @@
   </aside>
 
   <header class="topbar">
-    {#if showBack}
-      <button type="button" class="icon-button" aria-label={m.nav_back()} onclick={() => history.back()}>
-        <Icon name="back" size={24} />
-      </button>
-    {:else}
-      <a class="brand" href={homePath()}>Apollon</a>
-    {/if}
+    <a class="brand" href={homePath()}>Apollon</a>
     <a class="icon-link" href={searchPath()} aria-label={m.nav_search()} aria-current={current === "search" ? "page" : undefined}>
       <Icon name="search" size={22} />
     </a>
@@ -172,17 +152,6 @@
   }
   .icon-link[aria-current="page"] {
     color: var(--accent);
-  }
-  .icon-button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-left: -10px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ink);
   }
   main {
     width: 100%;

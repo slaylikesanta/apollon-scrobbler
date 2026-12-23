@@ -47,13 +47,15 @@
   aria-expanded={open}
   onclick={() => {
     dialog?.showModal();
+    // The browser would focus the first link (the name) and ring it: the menu itself takes the focus.
+    dialog?.focus();
     open = true;
   }}
 >
   <Icon name="menu" size={24} />
 </button>
 
-<dialog bind:this={dialog} aria-label={m.nav_menu()} onclose={() => (open = false)}>
+<dialog bind:this={dialog} tabindex="-1" aria-label={m.nav_menu()} onclose={() => (open = false)}>
   <div class="bar">
     <a class="brand" href={homePath()}>Apollon</a>
     <button type="button" class="toggle" aria-label={m.nav_menu_close()} onclick={close}>
@@ -121,6 +123,10 @@
     border: 0;
     background: var(--bg);
     color: var(--ink);
+  }
+  /* Opening focuses the menu itself, not its first link: no ring around the name. */
+  dialog:focus {
+    outline: none;
   }
   dialog[open] {
     display: flex;
