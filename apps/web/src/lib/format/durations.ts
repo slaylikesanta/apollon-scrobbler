@@ -21,3 +21,7 @@ export const formatDays = (n: number) =>
 /** "1 écoute", "2 799 écoutes". */
 export const formatPlays = (n: number) =>
   (n === 1 ? m.plays_one : m.plays)({ count: formatCount(n) });
+
+/** "1 titre", "412 titres". */
+export const formatTracks = (n: number) =>
+  (n === 1 ? m.tracks_one : m.tracks_many)({ count: formatCount(n) });

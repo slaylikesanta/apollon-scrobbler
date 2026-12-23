@@ -25,7 +25,7 @@
           mbid={item.mbid}
           youtube={item.youtube}
           {round}
-          radius="var(--radius-s)"
+          radius="var(--radius-m)"
         />
       </a>
       <a href={item.href} class="title">
@@ -57,11 +57,15 @@
   ol::-webkit-scrollbar {
     display: none;
   }
-  /* Six across on a computer; the rest scroll in from the edge. */
+  /* Five across on a computer; the rest scroll in from the edge. */
   @media (min-width: 1024px) {
     ol {
-      grid-auto-columns: calc((100% - 5 * 16px) / 6);
-      gap: 16px;
+      grid-auto-columns: calc((100% - 4 * var(--space-4)) / 5);
+      gap: var(--space-4);
+      /* The row ends with the column: what does not fit comes with the arrows. */
+      margin: 0;
+      padding: 0;
+      scroll-padding: 0;
     }
   }
   li {
@@ -71,7 +75,7 @@
     scroll-snap-align: start;
   }
   .art {
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
   }
   .art:hover {
     opacity: 0.85;
@@ -83,7 +87,7 @@
     white-space: nowrap;
   }
   .title {
-    font-size: var(--text-m);
+    font-size: var(--text-l);
     font-weight: 600;
     line-height: 1.35;
   }
@@ -101,12 +105,9 @@
     line-height: 1.4;
   }
   .detail {
-    margin-top: 3px;
+    margin-top: 2px;
     color: var(--faint);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: var(--text-s);
   }
   .round li {
     text-align: center;

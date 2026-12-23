@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { albumGroups, isPeriod, parseExplorerSearch } from "./model.ts";
+import { statementText } from "../../ui/kit/statement.ts";
+import { albumGroups, artistStatement, isPeriod, parseExplorerSearch } from "./model.ts";
 
 describe("explorer state", () => {
   test("reads only known periods, and an album or track only under an artist", () => {
@@ -38,4 +39,12 @@ test("an artist's releases: albums first, then singles and EPs; empty groups dro
     ["singles", ["S"]],
   ]);
   expect(albumGroups([{ album: "S", trackCount: 2 }]).map((g) => g.kind)).toEqual(["singles"]);
+});
+
+test("an artist's sentence: listens in the period, the tracks behind them", () => {
+  const text = statementText(artistStatement({ listenCount: 392, trackCount: 37 }, "this_year"));
+  expect(text.replace(/[\u202f\u00a0]/g, " ")).toBe("392 écoutes cette année, sur 37 titres.");
+  expect(statementText(artistStatement({ listenCount: 1, trackCount: 1 }, "all_time"))).toBe(
+    "1 écoute depuis toujours, sur 1 titre.",
+  );
 });

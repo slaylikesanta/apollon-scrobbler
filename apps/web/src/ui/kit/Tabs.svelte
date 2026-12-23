@@ -1,6 +1,6 @@
 <!--
-  A row of links to the views of one screen (rankings, years), as chips: the one shown is white, the others dark grey.
-  Wider than the page, the row scrolls, with the chip shown in sight.
+  A row of links to the views of one screen (rankings, years), as plain words: the one shown in ink, the others grey.
+  Wider than the page, the row scrolls, with the one shown in sight.
 -->
 <script lang="ts">
   import type { Tab } from "./items.ts";
@@ -27,32 +27,25 @@
   nav {
     position: relative;
     display: flex;
-    gap: var(--space-2);
+    gap: var(--space-5);
     margin: 0 calc(-1 * var(--page-x));
     padding: 0 var(--page-x);
     overflow-x: auto;
     scrollbar-width: none;
   }
   a {
-    display: inline-flex;
     flex: none;
-    align-items: center;
-    height: 32px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: var(--chip);
-    font-size: var(--text-m);
+    padding: var(--space-1) 0;
+    color: var(--faint);
+    font-size: var(--text-lead);
     font-weight: 600;
-    transition: background-color 120ms;
+    letter-spacing: -0.01em;
+    transition: color 120ms;
   }
   a:hover {
-    background: var(--chip-hover);
+    color: var(--muted);
   }
   a[aria-current="page"] {
-    background: var(--ink);
-    color: var(--on-ink);
-  }
-  a:focus-visible {
-    outline-offset: -2px;
+    color: var(--ink);
   }
 </style>

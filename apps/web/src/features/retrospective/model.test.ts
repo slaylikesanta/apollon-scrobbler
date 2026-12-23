@@ -8,11 +8,13 @@ import {
   parseYear,
   favourites,
   records,
-  yearHero,
+  yearStatement,
   weekdayNames,
   yearTabs,
   yearFigures,
 } from "./model.ts";
+
+import { statementText } from "../../ui/kit/statement.ts";
 
 const nbsp = (s: string | undefined) => s?.replace(/[\u202f\u00a0]/g, " ");
 
@@ -77,8 +79,9 @@ describe("retrospective", () => {
   });
 
   test("one big figure, its meaning in a grey line, then four columns that all have a grey line", () => {
-    expect(yearHero(wrapped)).toMatchObject({ value: "120", label: "minutes d'écoute en 2026" });
-    expect(nbsp(yearHero(wrapped).line)).toBe("Soit 1 jour de musique.");
+    expect(nbsp(statementText(yearStatement(wrapped)))).toMatch(
+      /^En 2026, tu as écouté 120 minutes de musique, soit 1 jour/,
+    );
     const figures = yearFigures(wrapped);
     expect(figures.map((f) => f.label)).toEqual([
       "Écoutes",
@@ -93,8 +96,9 @@ describe("retrospective", () => {
 
   test("listens make the big figure when no player reported durations", () => {
     const plain = { ...wrapped, listeningTimeMs: 0 };
-    expect(yearHero(plain)).toMatchObject({ value: "46", label: "écoutes en 2026" });
-    expect(nbsp(yearHero(plain).line)).toBe("Soit 0 écoutes par jour, +100 % par rapport à 2025.");
+    expect(nbsp(statementText(yearStatement(plain)))).toBe(
+      "En 2026, tu comptes 46 écoutes, soit 0 par jour, +100 % par rapport à 2025.",
+    );
     expect(yearFigures(plain)[0]?.label).toBe("Par jour");
   });
 

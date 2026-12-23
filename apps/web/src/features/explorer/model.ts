@@ -4,7 +4,10 @@
  * ?periode=this_month&artiste=Air&album=Moon%20Safari&titre=La%20femme%20d'argent
  */
 import type { Entity, Range } from "../../api/index.ts";
-import { rangeLabel } from "../../lib/ranges.ts";
+import { formatPlays, formatTracks } from "../../lib/format/index.ts";
+import { rangeLabel, rangeLead } from "../../lib/ranges.ts";
+import { m } from "../../paraglide/messages.js";
+import { strong } from "../../ui/kit/statement.ts";
 
 /** The only periods offered across the simplified screens (one picker, four choices). */
 export const PERIODS = [
@@ -79,3 +82,14 @@ export function albumGroups<T extends Release>(
   ];
   return groups.filter((g) => g.items.length > 0);
 }
+
+/**
+ * The sentence under an artist's name: their listens in the period and the tracks behind them,
+ * "392 écoutes ce mois-ci, sur 37 titres."
+ */
+export const artistStatement = (a: { listenCount: number; trackCount: number }, period: Period) =>
+  m.artist_statement({
+    plays: strong(formatPlays(a.listenCount)),
+    period: rangeLead(period).toLocaleLowerCase(),
+    tracks: strong(formatTracks(a.trackCount)),
+  });

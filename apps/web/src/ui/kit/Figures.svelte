@@ -1,6 +1,6 @@
 <!--
   Figures in equal columns across the width, every one built the same way and on the same lines: a
-  small uppercase label, the value, then one grey line (a change against the year before, or a note).
+  small grey label, the value, then one grey line (a change against the year before, or a note).
   An artist's photo sits small before its name without changing the line. Two per line on a phone.
 -->
 <script lang="ts">
@@ -39,7 +39,7 @@
   }
   .figure {
     display: grid;
-    grid-template-rows: auto 24px auto;
+    grid-template-rows: auto 28px auto;
     align-content: start;
     gap: 6px;
     min-width: 0;
@@ -57,11 +57,8 @@
   .label {
     overflow: hidden;
     color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: var(--text-s);
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
   }
   .value {
@@ -69,10 +66,10 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    height: 24px;
+    height: 28px;
   }
   .photo {
-    width: 22px;
+    width: 24px;
     flex: none;
   }
   .text {
@@ -80,7 +77,7 @@
     font-size: var(--text-figure);
     font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 24px;
+    line-height: 28px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

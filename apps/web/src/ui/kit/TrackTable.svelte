@@ -68,16 +68,18 @@
     padding: 0 10px;
     border-bottom: 1px solid var(--line-row);
     color: var(--faint);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-size: var(--text-s);
+    font-weight: 500;
     text-align: left;
-    text-transform: uppercase;
   }
   td {
-    height: 48px;
+    height: 60px;
     padding: 0 10px;
+    border-bottom: 1px solid var(--line-row);
     vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
   }
   tbody tr:hover td {
     background: var(--row-hover);
@@ -120,7 +122,7 @@
     min-width: 0;
   }
   .art {
-    width: 32px;
+    width: 40px;
     flex: none;
   }
   .text {
@@ -134,7 +136,7 @@
     white-space: nowrap;
   }
   .title {
-    font-size: var(--text-m);
+    font-size: var(--text-l);
     font-weight: 600;
   }
   .sub {

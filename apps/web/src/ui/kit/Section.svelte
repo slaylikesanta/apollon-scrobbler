@@ -79,7 +79,7 @@
 <style>
   section {
     display: grid;
-    gap: 14px;
+    gap: var(--space-5);
     min-width: 0;
   }
   header {
@@ -106,7 +106,7 @@
   h2 {
     font-size: var(--text-section);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     line-height: 1.2;
   }
   h2 a:hover {

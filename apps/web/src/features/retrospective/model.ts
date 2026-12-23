@@ -14,6 +14,7 @@ import {
 import { dateFormat } from "../../lib/locale.ts";
 import { m } from "../../paraglide/messages.js";
 import type { Bar, Fact, Figure, Highlight, Tab } from "../../ui/kit/items.ts";
+import { strong } from "../../ui/kit/statement.ts";
 import type { Period } from "../explorer/model.ts";
 import { explorerPath } from "../paths/index.ts";
 
@@ -43,39 +44,36 @@ function yearDays(w: Wrapped): number {
 }
 
 /**
- * The one big figure of the year: its minutes (its listens when no player reported durations), and a
- * grey line that says what it means: "Soit 67 jours de musique, −24 % par rapport à 2025."
+ * The sentence the year opens with: its minutes and the days they make (its listens and the daily
+ * average when no player reported durations), then the change against the year before.
+ * "En 2026, tu as écouté 99 634 minutes de musique, soit 69 jours, −21 % par rapport à 2025."
  */
-export function yearHero(w: Wrapped): { value: string; label: string; line: string } {
+export function yearStatement(w: Wrapped): string {
   const prev = w.previousYear;
   const minutes = minutesOf(w.listeningTimeMs);
   const delta = (p: number | null | undefined) =>
     p === null || p === undefined || !prev
       ? ""
-      : m.retro_hero_change({ change: formatChange(p), year: prev.year });
+      : m.retro_hero_change({ change: strong(formatChange(p)), year: prev.year });
   if (minutes > 0) {
-    return {
-      value: formatCount(minutes),
-      label: m.retro_hero_minutes({ year: w.year }),
-      line:
-        m.retro_hero_days({ days: formatDays(Math.max(1, Math.round(minutes / 1440))) }) +
-        delta(prev?.timeChange) +
-        ".",
-    };
+    return m.retro_statement_time({
+      year: w.year,
+      minutes: strong(m.count_minutes({ count: formatCount(minutes) })),
+      days: strong(formatDays(Math.max(1, Math.round(minutes / 1440)))),
+      change: delta(prev?.timeChange),
+    });
   }
-  return {
-    value: formatCount(w.listenCount),
-    label: m.retro_hero_listens({ year: w.year }),
-    line:
-      m.retro_hero_per_day({ count: formatCount(Math.round(w.averagePerDay)) }) +
-      delta(prev?.listenChange) +
-      ".",
-  };
+  return m.retro_statement_plays({
+    year: w.year,
+    listens: strong(formatPlays(w.listenCount)),
+    count: strong(formatCount(Math.round(w.averagePerDay))),
+    change: delta(prev?.listenChange),
+  });
 }
 
 /**
  * The figures under it, four equal columns each with a grey line: listens (or the daily average when
- * the hero is already listens), artists and tracks against the year before, days with a listen.
+ * the sentence already gives the listens), artists and tracks against the year before, days with a listen.
  */
 export function yearFigures(w: Wrapped): Figure[] {
   const prev = w.previousYear;

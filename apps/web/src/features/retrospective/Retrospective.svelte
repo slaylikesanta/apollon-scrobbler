@@ -1,5 +1,5 @@
 <!--
-  The year in review, from one request: the year and the others to go to, the year in figures, top
+  The year in review, from one request: the years to go to, the year in one sentence and four figures, top
   artists, albums and tracks, the rhythm (months, hours or weekdays in one chart), discoveries, records.
 -->
 <script lang="ts">
@@ -8,14 +8,15 @@
   import { m } from "../../paraglide/messages.js";
   import {
     Bars,
-    Empty,
     Facts,
     Figures,
     Highlights,
     type Item,
     PeriodSelect,
     Carousel,
+    Portraits,
     Section,
+    Statement,
     Tabs,
     TrackRows,
     TrackTable,
@@ -29,7 +30,7 @@
     monthChart,
     favourites,
     records,
-    yearHero,
+    yearStatement,
     yearFigures,
     yearTabs,
   } from "./model.ts";
@@ -103,7 +104,6 @@
     })),
   );
 
-  const hero = $derived(yearHero(w));
   const figures = $derived(yearFigures(w));
   const charts = $derived({ months: monthChart(w), hours: hourChart(w), days: dayChart(w) });
   let rhythm: "months" | "hours" | "days" = $state("months");
@@ -114,32 +114,25 @@
 
 <div class="page">
   <header class="head">
-    <h1 class="num">
-      {w.listenCount > 0 ? `${m.nav_retro()} ${w.year}` : m.retro_empty({ year: w.year })}
-    </h1>
     <div class="years">
+      <span class="kind">{m.nav_retro()}</span>
       <Tabs
         label={m.retro_years()}
         tabs={yearTabs(years, w.year, (y) => retrospectivePath(y === thisYear ? undefined : y))}
       />
     </div>
+    {#if w.listenCount > 0}
+      <Statement tag="h1" text={yearStatement(w)} />
+      <Figures figures={figures} />
+    {:else}
+      <Statement tag="h1" text={m.retro_empty({ year: w.year })} />
+    {/if}
   </header>
 
   {#if w.listenCount > 0}
-    <Section title={m.retro_in_brief()}>
-      <div class="brief">
-        <div class="hero-figure">
-          <strong class="num">{hero.value}</strong>
-          <span class="hero-label">{hero.label}</span>
-          <p class="hero-line num">{hero.line}</p>
-        </div>
-        <Figures figures={figures} />
-      </div>
-    </Section>
-
     {#if artists.length > 0}
       <Section title={m.top_artists()} arrows {...all("artistes", w.topCounts.artists, artists.length + moreArtists.length)}>
-        <Carousel items={[...artists, ...moreArtists]} round ranked />
+        <Portraits items={[...artists, ...moreArtists]} />
       </Section>
     {/if}
 
@@ -204,59 +197,38 @@
         <Facts facts={recordRows} />
       </Section>
     {/if}
-  {:else}
-    <Empty>{m.retro_empty({ year: w.year })}</Empty>
   {/if}
 </div>
 
 <style>
   .page {
     display: grid;
-    gap: var(--space-7);
-    padding: var(--space-4) var(--page-x) 0;
+    gap: var(--space-section);
+    padding: var(--space-5) var(--page-x) 0;
   }
   @media (min-width: 1024px) {
     .page {
-      padding-top: var(--space-5);
+      padding-top: var(--space-7);
     }
   }
+  /* The opening: the years, the sentence, its figures. */
   .head {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-6);
     min-width: 0;
+  }
+  .head :global(.figures) {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
   }
   .years {
+    display: grid;
+    gap: var(--space-2);
     min-width: 0;
   }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  .brief {
-    display: grid;
-    gap: var(--space-5);
-  }
-  .hero-figure {
-    display: grid;
-    gap: 2px;
-  }
-  .hero-figure strong {
-    font-size: var(--text-display);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1;
-  }
-  .hero-label {
-    color: var(--muted);
-    font-size: var(--text-lead);
-    font-weight: 500;
-  }
-  .hero-line {
-    margin-top: var(--space-2);
-    color: var(--muted);
-    font-size: var(--text-l);
+  .kind {
+    color: var(--faint);
+    font-size: var(--text-s);
   }
   .rhythm {
     display: grid;
@@ -273,7 +245,7 @@
 
   .habits {
     display: grid;
-    gap: var(--space-7);
+    gap: var(--space-section);
   }
   @media (min-width: 1100px) {
     .habits {

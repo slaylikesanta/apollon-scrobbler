@@ -1,15 +1,23 @@
 <!--
-  The home: what plays now (or played last), the period in brief (three figures), top artists (round
-  photos) and albums (square covers) in rows that scroll, top tracks, the last listens, an artist lost
-  sight of, and a card
-  leading to the year in review.
+  The home: the period in one sentence (with what plays now, or played last, on the line above it), three
+  figures, top artists as tall ranked photos, top albums as a row of sleeves, top tracks, the last
+  listens, an artist lost sight of, and the way to the year in review.
 -->
 <script lang="ts">
   import { formatAgo } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Button } from "@ui-sdk/svelte/button";
-  import { Carousel, Empty, type Figure, Figures, Icon, PeriodSelect, Section, TrackTable } from "../../ui/kit/index.ts";
+    import {
+    Carousel,
+    Empty,
+    Figures,
+    Icon,
+    PeriodSelect,
+    Portraits,
+    Section,
+    Statement,
+    TrackTable,
+  } from "../../ui/kit/index.ts";
   import { topItems } from "../explorer/items.ts";
   import { periodOptions } from "../explorer/model.ts";
   import { isLoved, lovedSet } from "../favourites/index.ts";
@@ -17,14 +25,14 @@
   import { LostArtists } from "../lost/index.ts";
   import { explorerPath, historyPath, homePath, retrospectivePath } from "../paths/index.ts";
   import type { HomeData } from "./load.ts";
-  import { summaryBand } from "./model.ts";
+  import { homeFigures, homeStatement } from "./model.ts";
 
   let { data, owner }: { data: HomeData; owner: boolean } = $props();
 
   const periode = $derived(data.period);
   const year = new Date().getUTCFullYear();
 
-  const artists = $derived(topItems("artistes", data.artists, periode));
+  const artists = $derived(topItems("artistes", data.artists, periode).slice(0, 5));
   const albums = $derived(topItems("albums", data.albums, periode));
   const tracks = $derived(topItems("titres", data.tracks, periode));
   const loved = $derived(lovedSet(data.loved));
@@ -40,60 +48,63 @@
   const t = $derived(latest?.track);
   const sleeve = $derived(t && { kind: "album" as const, artist: t.artist, album: t.album, track: t.track });
   const isFav = $derived(t ? isLoved(loved, t) : false);
-  const band: Figure[] = $derived(summaryBand(data, periode));
+  const trackHref = $derived(t && explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track }));
 </script>
 
 <div class="page">
-  {#if latest && t && sleeve}
-    <header class="now">
-      <a class="sleeve" href={explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track })} tabindex="-1" aria-hidden="true">
-        <Cover mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} radius="var(--radius-s)" />
-      </a>
-      <div class="now-text">
-        <span class={["overline", { live: latest.live }]}>
-          {#if latest.live}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{m.now_playing()}
-          {:else}{m.home_last_played({ when: formatAgo(latest.at ?? 0) })}{/if}
-        </span>
-        <h1><a href={explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track })}>{t.track}</a></h1>
-        <p class="by">
-          <a href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>{#if t.album}<span class="sep">·</span><a href={explorerPath({ periode: "all_time", artiste: t.artist, album: t.album })}>{t.album}</a>{/if}
-        </p>
-        {#if owner}
-          <div class="actions">
-            <Button type="button" data-variant="quiet" aria-pressed={isFav} onclick={() => (isFav ? unlove(t) : love(t))}>
-              <Icon name="heart" size={16} filled={isFav} />{isFav ? m.unlove() : m.love()}
-            </Button>
-          </div>
-        {/if}
-      </div>
-    </header>
-  {/if}
-
-  <Section title={m.home_summary()}>
-    {#snippet aside()}
+  <header class="lead">
+    <div class="context">
       <PeriodSelect
         label={m.period_label()}
         value={periode}
         options={periodOptions()}
         href={(v) => homePath(v as typeof periode)}
       />
-    {/snippet}
+      {#if latest && t && sleeve}
+        <div class="latest">
+          <a class="sleeve" href={trackHref} tabindex="-1" aria-hidden="true">
+            <Cover small mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} />
+          </a>
+          <div class="latest-text">
+            <span class={["when", { live: latest.live }]}>
+              {#if latest.live}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{m.now_playing()}
+              {:else}{m.home_last_played({ when: formatAgo(latest.at ?? 0) })}{/if}
+            </span>
+            <span class="what">
+              <a href={trackHref}>{t.track}</a><span class="sep">·</span><a class="who" href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>
+            </span>
+          </div>
+          {#if owner}
+            <button
+              type="button"
+              class="love"
+              aria-label={isFav ? m.unlove() : m.love()}
+              aria-pressed={isFav}
+              onclick={() => (isFav ? unlove(t) : love(t))}
+            >
+              <Icon name="heart" size={18} filled={isFav} />
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
     {#if empty}
-      <Empty>{m.period_empty()}</Empty>
+      <Statement tag="h1" text={m.period_empty()} />
     {:else}
-      <Figures figures={band} />
+      <Statement tag="h1" text={homeStatement(data, periode)} />
+      <Figures figures={homeFigures(data)} />
     {/if}
-  </Section>
+  </header>
 
   {#if artists.length > 0}
     <Section title={m.top_artists()} href={explorerPath({ periode })} arrows>
-      <Carousel items={artists} round />
+      <Portraits items={artists} />
     </Section>
   {/if}
 
   {#if albums.length > 0}
     <Section title={m.top_albums()} href={explorerPath({ periode, vue: "albums" })} arrows>
-      <Carousel items={albums} />
+      <Carousel items={albums} ranked />
     </Section>
   {/if}
 
@@ -114,86 +125,108 @@
   <LostArtists lost={data.lost} canEdit={owner} />
 
   <a class="retro" href={retrospectivePath()}>
-    <span class="retro-text">
-      <span class="overline">{m.nav_retro()}</span>
-      <strong>{m.home_retro({ year })}</strong>
-      <span class="retro-lead">{m.home_retro_lead()}</span>
-    </span>
-    <span class="retro-go">{m.home_retro_open({ year })}</span>
+    <span class="retro-over">{m.nav_retro()}</span>
+    <strong>{m.home_retro({ year })}</strong>
+    <span class="retro-lead">{m.home_retro_lead()}</span>
+    <span class="retro-go">{m.home_retro_open({ year })}<Icon name="chevron" size={16} /></span>
   </a>
 </div>
 
 <style>
-  /* One rhythm: 40px between sections at every size. */
   .page {
     display: grid;
-    gap: 40px;
+    gap: var(--space-section);
     padding: var(--space-5) var(--page-x) 0;
   }
-  /* What plays now (or played last): its sleeve and title, straight on the black page. */
-  .now {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-5);
+  @media (min-width: 1024px) {
+    .page {
+      padding-top: var(--space-7);
+    }
   }
-  .sleeve {
-    width: clamp(112px, 18vw, 220px);
-    flex: none;
-  }
-  .now-text {
+  /* The opening: the period and the last listen on one line, the sentence, its figures. */
+  .lead {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-6);
     min-width: 0;
   }
-  .overline {
+  .lead :global(.figures) {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+  .context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  /* What plays now (or played last): a small sleeve and two short lines. */
+  .latest {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sleeve {
+    width: 40px;
+    flex: none;
+  }
+  .latest-text {
+    display: grid;
+    min-width: 0;
+  }
+  .when {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    color: var(--faint);
+    font-size: var(--text-s);
   }
-  h1 {
+  .when.live {
+    color: var(--accent);
+  }
+  .what {
     overflow: hidden;
-    font-size: var(--text-display);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
+    font-size: var(--text-m);
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  h1 a:hover,
-  .by a:hover {
+  .what a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .by {
-    overflow: hidden;
+  .who,
+  .sep {
     color: var(--muted);
-    font-size: var(--text-l);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .by a:first-child {
-    color: var(--ink);
-    font-weight: 600;
+    font-weight: 500;
   }
   .sep {
     margin: 0 6px;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+  .love {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    transition:
+      background-color 120ms,
+      color 120ms;
   }
-  .actions :global([data-slot="button"]) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 14px;
-    font-size: var(--text-m);
+  .love:hover,
+  .love[aria-pressed="true"] {
+    color: var(--ink);
   }
-  .live {
-    color: var(--accent);
+  .love:hover {
+    background: var(--raised);
   }
   /* A small equalizer while a track plays; still when motion is reduced. */
   .eq {
@@ -206,6 +239,7 @@
     width: 2px;
     height: 100%;
     background: currentColor;
+    transform-origin: bottom;
     animation: eq 900ms ease-in-out infinite alternate;
   }
   .eq i:nth-child(2) {
@@ -222,66 +256,43 @@
       transform: scaleY(1);
     }
   }
-  .eq i {
-    transform-origin: bottom;
-  }
   @media (prefers-reduced-motion: reduce) {
     .eq i {
       animation: none;
     }
   }
-  @media (max-width: 599px) {
-    .now {
-      gap: var(--space-4);
-    }
-    h1 {
-      font-size: var(--text-section);
-      white-space: normal;
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-    }
-  }
-  /* The way to the year in review: one card, the whole of it a link, with its button on the right. */
+  /* The way to the year in review: a second sentence at the foot of the page, the whole of it a link. */
   .retro {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    border-radius: var(--radius-l);
-    background: var(--chip);
-    transition: background-color 120ms;
-  }
-  .retro:hover {
-    background: var(--field-hover);
-  }
-  .retro-text {
     display: grid;
-    gap: 4px;
+    justify-items: start;
+    gap: var(--space-2);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
   }
-  .retro-text strong {
-    font-size: var(--text-section);
+  .retro-over {
+    color: var(--faint);
+    font-size: var(--text-s);
+  }
+  .retro strong {
+    font-size: var(--text-statement);
     font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
   }
   .retro-lead {
     color: var(--muted);
-    font-size: var(--text-l);
+    font-size: var(--text-lead);
   }
   .retro-go {
     display: inline-flex;
     align-items: center;
-    height: 36px;
-    padding: 0 18px;
-    border-radius: 999px;
-    background: var(--ink);
-    color: var(--on-ink);
+    gap: 4px;
+    margin-top: var(--space-3);
     font-size: var(--text-m);
     font-weight: 600;
   }
   .retro:hover .retro-go {
-    background: var(--ink-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>

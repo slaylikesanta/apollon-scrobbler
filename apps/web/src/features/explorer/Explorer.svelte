@@ -1,6 +1,6 @@
 <!--
-  Explore one period. First its ranking of artists, albums or tracks (tabs); then an artist as a full page (photo, name, figures,
-  top tracks table, albums), an album (cover, tracks table) or a track (month by month, all time).
+  Explore one period. First its ranking of artists, albums or tracks (tabs); then an artist as a full page (photo, the name
+  large, a sentence with their figures, top tracks table, albums), an album (cover, tracks table) or a track (month by month, all time).
 -->
 <script lang="ts">
   import { formatCount, formatDate, formatPeriodMonth, formatPlays } from "../../lib/format/index.ts";
@@ -14,6 +14,7 @@
     Figures,
     PeriodSelect,
     Section,
+    Statement,
     Tabs,
     TrackTable,
   } from "../../ui/kit/index.ts";
@@ -21,7 +22,7 @@
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import Ranking from "./Ranking.svelte";
   import type { ExplorerData } from "./load.ts";
-  import { albumGroups, periodOptions } from "./model.ts";
+  import { albumGroups, artistStatement, periodOptions } from "./model.ts";
 
   let { data, owner }: { data: ExplorerData; owner: string } = $props();
 
@@ -84,23 +85,18 @@
     {@const a = data.artist}
     <div class="page">
       <div class="pad artist-head">
-        {#if a.topTracks.length === 0}<div class="topline">{@render picker()}</div>{/if}
-        <header class="sleeve-hero">
-          <span class="sleeve"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
-          <div class="hero-text">
-            <span class="overline num">{m.artist_overline({ count: formatCount(a.trackCount) })}</span>
-            <h1>{a.artist}</h1>
-            <p class="meta num">
-              {formatPlays(a.listenCount)} · {rangeLabel(periode)}
-            </p>
-          </div>
+        <div class="topline"><span class="kind">{m.field_artist()}</span>{@render picker()}</div>
+        <header class="artist">
+          <span class="photo"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
+          <h1>{a.artist}</h1>
         </header>
+        <Statement text={artistStatement(a, periode)} />
         {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
       </div>
 
       <div class="pad stack">
         {#if a.topTracks.length > 0}
-          <Section title={m.top_tracks()} aside={picker}>
+          <Section title={m.top_tracks()}>
             <TrackTable
               title={m.col_title()}
               extra={m.col_album()}
@@ -138,10 +134,10 @@
     <!-- Not heard in the period: who it is and when they were heard, then the way to all time. -->
     <div class="page">
       <div class="pad artist-head">
-        <div class="topline">{@render picker()}</div>
-        <header class="sleeve-hero">
-          <span class="sleeve"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
-          <div class="hero-text"><h1>{data.artistEver.artist}</h1></div>
+        <div class="topline"><span class="kind">{m.field_artist()}</span>{@render picker()}</div>
+        <header class="artist">
+          <span class="photo"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
+          <h1>{data.artistEver.artist}</h1>
         </header>
         <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
       </div>
@@ -233,14 +229,19 @@
 <style>
   .page {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-section);
   }
   .pad {
-    padding: var(--space-4) var(--page-x) 0;
+    padding: var(--space-5) var(--page-x) 0;
+  }
+  @media (min-width: 1024px) {
+    .pad {
+      padding-top: var(--space-7);
+    }
   }
   .stack {
     display: grid;
-    gap: var(--space-7);
+    gap: var(--space-section);
     padding-top: 0;
   }
   .plain {
@@ -252,11 +253,11 @@
   .plain h1 {
     font-size: var(--text-page);
     line-height: 1.15;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
   }
   .tabs {
     min-width: 0;
-    margin-top: calc(-1 * var(--space-3));
+    margin-top: calc(-1 * var(--space-5));
   }
   .topline {
     display: flex;
@@ -264,14 +265,12 @@
     justify-content: space-between;
     gap: var(--space-3);
   }
-  .topline > :global(:last-child) {
-    margin-left: auto;
+  .kind {
+    color: var(--faint);
+    font-size: var(--text-s);
   }
   h1 {
-    font-size: var(--text-display);
     font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
     overflow-wrap: anywhere;
   }
   .meta {
@@ -286,6 +285,31 @@
     text-decoration: underline;
   }
 
+  /* An artist: the round photo, the name as large as the page allows, then their sentence. */
+  .artist-head {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .artist {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5) var(--space-6);
+  }
+  .photo {
+    width: clamp(96px, 16vw, 184px);
+    flex: none;
+  }
+  .artist h1 {
+    flex: 1 1 280px;
+    min-width: 0;
+    font-size: var(--text-display);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  /* An album or a track: its sleeve, then the title and its lines beside it. */
   .hero-text {
     position: relative;
     display: grid;
@@ -293,23 +317,23 @@
     gap: var(--space-2);
     min-width: 0;
   }
-  .artist-head {
-    display: grid;
-    gap: var(--space-5);
-    padding-bottom: var(--space-3);
-  }
   .sleeve-hero {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: var(--space-5);
+    gap: var(--space-5) var(--space-6);
   }
   .sleeve {
-    width: clamp(140px, 30vw, 220px);
+    width: clamp(140px, 30vw, 240px);
     flex: none;
   }
   .sleeve-hero .hero-text {
     flex: 1 1 260px;
+  }
+  .sleeve-hero h1 {
+    font-size: var(--text-statement);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
   }
   .by {
     display: inline-flex;

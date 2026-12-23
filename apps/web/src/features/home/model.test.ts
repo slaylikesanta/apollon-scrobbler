@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { percent, share, summaryBand } from "./model.ts";
+import { statementText } from "../../ui/kit/statement.ts";
+import { homeFigures, homeStatement, percent, share } from "./model.ts";
 
 const nbsp = (s: string | undefined) => s?.replace(/[\u202f\u00a0]/g, " ");
 
@@ -14,32 +15,32 @@ const input = {
   streaks: { current: { days: 5 }, longest: { days: 21 } },
 };
 
-test("the band: time, listens, leading artist with their share, streak with the record", () => {
-  const [time, listens, artist, streak] = summaryBand(input, "this_month");
-  expect(nbsp(time?.value)).toBe("3 834 minutes");
-  expect(nbsp(time?.note)).toBe("soit 64 heures");
-  expect(nbsp(listens?.value)).toBe("1 204");
-  expect(nbsp(listens?.note)).toBe("412 titres · 87 artistes");
-  expect(artist?.value).toBe("JUL");
-  expect(nbsp(artist?.note)).toBe("25 % de tes écoutes");
-  expect(artist?.lookup).toEqual({ kind: "artist", artist: "JUL" });
-  expect(artist?.href).toContain("artiste=JUL");
-  expect(streak?.value).toBe("5 jours");
-  expect(nbsp(streak?.note)).toBe("Record : 21 jours");
+test("the statement: the period, minutes and listens, then the leading artist as a link with their share", () => {
+  const sentence = homeStatement(input, "this_month");
+  expect(nbsp(statementText(sentence))).toBe(
+    "Ce mois-ci, tu as écouté 3 834 minutes de musique en 1 204 écoutes. JUL en tête, avec 25 % de tes écoutes.",
+  );
+  expect(sentence).toContain("artiste=JUL");
 });
 
-test("listens instead of minutes when no player reported durations; no artist on an empty top", () => {
-  const band = summaryBand(
+test("listens alone when no player reported durations; no artist on an empty top", () => {
+  const sentence = homeStatement(
     {
       ...input,
       summary: { ...input.summary, listeningTime: { totalMs: 0, listensWithDuration: 0 } },
       artists: [],
     },
-    "all_time",
+    "this_year",
   );
-  expect(band).toHaveLength(2);
-  expect(nbsp(band[0]?.value)).toBe("1 204");
-  expect(band[0]?.label).toBe("Écoutes");
+  expect(nbsp(statementText(sentence))).toBe("Cette année, tu comptes 1 204 écoutes.");
+});
+
+test("the figures: tracks, artists, the streak with the record", () => {
+  const [tracks, artists, streak] = homeFigures(input);
+  expect(tracks?.value).toBe("412");
+  expect(artists?.value).toBe("87");
+  expect(streak?.value).toBe("5 jours");
+  expect(nbsp(streak?.note)).toBe("Record : 21 jours");
 });
 
 test("a share of the listens is capped and safe on an empty period", () => {

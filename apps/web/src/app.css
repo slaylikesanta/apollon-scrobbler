@@ -4,89 +4,97 @@
 @import "@fontsource-variable/inter-tight";
 
 /*
- * Apollon: flat black, bold tight sans-serif, square covers and round artist photos doing the
- * visual work. One accent (cyan), used sparingly: active tab, bars, progress. No gradients, no glow.
- * Colours and spacing are custom properties; components style themselves in their own <style> blocks.
+ * Apollon: an editorial dark page. Each screen opens with a sentence whose figures stand out; photos
+ * and sleeves do the rest. Black page, one centred column, generous space, one accent (cyan) used
+ * sparingly: what plays now, the bar under the pointer.
+ * Colours, type and spacing are custom properties; components style themselves in their own <style> blocks.
  *
  * Dark only. Every colour is a token here; components never hard-code one.
  */
 :root {
   color-scheme: dark;
+
+  /* Surfaces, from the page up: the page, a block on it, a control, what floats above. */
   --bg: #000;
-  --surface: #0b0b0c;
+  --surface: #0e0e0f;
   --raised: #1a1a1c;
-  --hover: #242427;
-  --line: rgb(255 255 255 / 8%);
-  --line-strong: rgb(255 255 255 / 16%);
-  /* Hairlines between rows, and along the sidebar. */
-  --line-row: #1c1c1c;
-  --line-edge: #161616;
-  /* Three text levels: ink, grey, dim grey. --ink-soft: a second column that still reads as text. */
+  --overlay: #252527;
+  /* Text: ink, a second column that still reads as text, grey, dim grey. */
   --ink: #fff;
-  --ink-soft: #e0e0e0;
-  --muted: #a0a0a0;
-  --faint: #6b6b6b;
-  --placeholder: #7a7a7a;
-  /* Filled with ink: primary buttons, chosen chips. Their text, and their hover and pressed fills. */
-  --on-ink: #000;
-  --ink-hover: #e2e2e2;
-  --ink-active: #c8c8c8;
+  --ink-soft: #e0e0e2;
+  --muted: #9a9a9f;
+  --faint: #66666b;
+  /* Hairlines. */
+  --line: rgb(255 255 255 / 9%);
+  --line-strong: rgb(255 255 255 / 18%);
   --accent: #33ffee;
   --accent-ink: #000;
   --accent-soft: rgb(51 255 238 / 12%);
-  --up: #33ffee;
-  --down: #ff6b6b;
-  /* Form errors: a magenta red, as a thin line and small helper text. */
   --danger: #ff3d71;
   --danger-soft: rgb(255 61 113 / 12%);
-  /* Filled controls: rest, hover, focus. */
-  --field: #1f1f1f;
-  --field-hover: #262626;
-  --field-focus: #303030;
-  --chip: #1f1f1f;
-  --chip-hover: #2a2a2a;
-  --chip-active: #333;
-  --row-hover: #121212;
+  /* Over a photo: the shade behind a rank (top) and a name (foot). */
+  --scrim:
+    linear-gradient(to top, rgb(0 0 0 / 82%), rgb(0 0 0 / 0%) 50%),
+    linear-gradient(to bottom, rgb(0 0 0 / 55%), rgb(0 0 0 / 0%) 34%);
+
+  /*
+   * Names from the first design, kept until every screen is redone on the set above: each one is
+   * now one of those surfaces or texts. New code uses the set above.
+   */
+  --hover: var(--overlay);
+  --line-row: var(--line);
+  --line-edge: var(--line);
+  --placeholder: var(--faint);
+  --on-ink: #000;
+  --ink-hover: #e2e2e2;
+  --ink-active: #c8c8c8;
+  --up: var(--accent);
+  --down: #ff6b6b;
+  --field: var(--raised);
+  --field-hover: var(--overlay);
+  --field-focus: #303032;
+  --chip: var(--raised);
+  --chip-hover: var(--overlay);
+  --chip-active: #303032;
+  --row-hover: var(--surface);
   --veil: rgb(255 255 255 / 10%);
   --disabled: #3a3a3a;
   --disabled-ink: #8a8a8a;
-  /* Charts: a bar, and the one under the pointer. --bar-thin: the thin bars of ranked rows. */
-  --bar: #2e2e2e;
-  --bar-on: #6b6b6b;
-  --bar-thin: #3a3a3a;
-  /* Switches and check boxes, off. */
-  --track: #3a3a3a;
-  --track-hover: #474747;
-  --box: #6b6b6b;
-  /* Above the page: menus and toasts. */
-  --menu: #242424;
-  --menu-lit: #333;
-  --toast: #2a2a2a;
+  --bar: #2e2e30;
+  --bar-on: var(--faint);
+  --bar-thin: #3a3a3c;
+  --track: #3a3a3c;
+  --track-hover: #47474a;
+  --box: var(--faint);
+  --menu: var(--overlay);
+  --menu-lit: #343437;
+  --toast: var(--overlay);
   --shadow-menu: 0 12px 32px rgb(0 0 0 / 55%);
   --shadow-toast: 0 8px 24px rgb(0 0 0 / 50%);
-  --bg-veil: rgb(0 0 0 / 92%);
+  --bg-veil: rgb(0 0 0 / 88%);
   --focus-ring: rgb(255 255 255 / 70%);
 
   --font: "Inter Tight Variable", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
   /*
    * The one type scale. Nothing else sets a font size.
-   * label: tiny uppercase grey labels · s, m: meta and secondary lines · l: body · lead: emphasised line
-   * figure: a secondary figure · section: a section title · hero: the one big figure of a section
-   * page: a page title · display: a page title over a photo (artist, album, year).
+   * label: small grey labels · s, m: meta and secondary lines · l: body · lead: emphasised line
+   * figure: a secondary figure · section: a section title · hero: a rank on a photo
+   * page: a page title · statement: the sentence a page opens with · display: a name over a page (artist, album).
    */
-  --text-label: 11px;
-  --text-s: 12px;
-  --text-m: 13px;
-  --text-l: 14px;
-  --text-lead: 16px;
-  --text-figure: 20px;
-  --text-section: 20px;
+  --text-label: 12px;
+  --text-s: 13px;
+  --text-m: 14px;
+  --text-l: 15px;
+  --text-lead: 17px;
+  --text-figure: 22px;
+  --text-section: 22px;
   --text-hero: 40px;
   --text-page: 32px;
-  --text-display: clamp(32px, 4vw, 48px);
-  --radius-s: 2px;
-  --radius-m: 6px;
-  --radius-l: 8px;
+  --text-statement: clamp(26px, 3.6vw, 46px);
+  --text-display: clamp(40px, 6.4vw, 84px);
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 14px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -94,9 +102,11 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --page-x: 16px;
-  --sidebar: 232px;
-  --content-max: 1480px;
+  /* Between the sections of a page. */
+  --space-section: 56px;
+  --page-x: 20px;
+  --topbar: 56px;
+  --content-max: 1200px;
 }
 
 /* Tiny uppercase letter-spaced labels: overlines, metadata badges. */
@@ -121,12 +131,14 @@
 
 @media (min-width: 768px) {
   :root {
-    --page-x: 24px;
+    --page-x: 32px;
   }
 }
 @media (min-width: 1024px) {
   :root {
-    --page-x: 40px;
+    --page-x: 48px;
+    --space-section: 80px;
+    --topbar: 64px;
   }
 }
 
@@ -143,7 +155,7 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--text-l);
-  line-height: 1.4;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }

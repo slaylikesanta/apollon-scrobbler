@@ -39,6 +39,8 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: var(--space-4) var(--space-6);
     margin: 0;
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
   }
   div {
     display: grid;
@@ -48,16 +50,13 @@
   }
   dt {
     color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--text-s);
   }
   dd {
     margin: 0;
   }
   .track {
-    font-size: var(--text-l);
+    font-size: var(--text-lead);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
