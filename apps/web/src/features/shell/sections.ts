@@ -7,6 +7,7 @@ export type Section =
   | "retrospective"
   | "history"
   | "favourites"
+  | "lost"
   | "search"
   | "settings";
 
@@ -23,6 +24,7 @@ const BY_PREFIX: [string, Section][] = [
   ["/retrospective", "retrospective"],
   ["/historique", "history"],
   ["/favoris", "favourites"],
+  ["/perdus-de-vue", "lost"],
   ["/recherche", "search"],
   ["/reglages", "settings"],
 ];

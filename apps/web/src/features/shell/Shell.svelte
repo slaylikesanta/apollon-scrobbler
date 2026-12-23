@@ -16,6 +16,7 @@
     favouritesPath,
     historyPath,
     homePath,
+    lostPath,
     retrospectivePath,
     settingsPath,
   } from "../paths/index.ts";
@@ -39,6 +40,7 @@
   const library: NavLink[] = $derived([
     { section: "history", href: historyPath(), label: m.nav_history(), icon: "history" },
     { section: "favourites", href: favouritesPath(), label: m.nav_favourites(), icon: "heart" },
+    { section: "lost", href: lostPath(), label: m.lost_title(), icon: "hourglass" },
   ]);
   // On a phone the top bar offers back once the visitor has moved inside the app, except on a section's own page:
   // count the entries pushed since the app opened (a back or forward moves by its delta).
