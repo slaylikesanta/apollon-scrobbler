@@ -1,11 +1,14 @@
-<!-- Every listen, newest first, under a heading per day; older ones load as the end comes near. -->
+<!--
+  Every listen, newest first: the count in one sentence, then a block per day, its date beside its listens
+  on a wide screen (staying in sight while they scroll) and above them on a phone. Older ones load as the end comes near.
+-->
 <script lang="ts">
   import { tick } from "svelte";
   import { snapshot } from "$app/navigation";
   import { api, type Listen } from "../../api/index.ts";
-  import { formatCount, formatDayStringWithYear } from "../../lib/format/index.ts";
+  import { formatDayStringWithYear, formatPlays, formatWeekday } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty, More, PageHead } from "../../ui/kit/index.ts";
+  import { Empty, More, Statement, strong } from "../../ui/kit/index.ts";
   import { ListenList, olderCursor, PAGE_SIZE } from "../listens/index.ts";
   import { byDay } from "./model.ts";
 
@@ -59,72 +62,103 @@
 </script>
 
 <div class="page">
-  <PageHead title={m.history_title()} lead={m.history_lead({ count: formatCount(total) })} />
-
-  <div class="heads" aria-hidden="true">
-    <span>{m.col_title()}</span><span class="h-album">{m.col_album()}</span><span class="h-time">{m.col_time()}</span>
-  </div>
-
+  <header>
+    <span class="kind">{m.history_title()}</span>
+    <Statement tag="h1" text={m.history_lead({ count: strong(formatPlays(total)) })} />
+  </header>
   {#if days.length === 0}
     <Empty>{m.home_empty()}</Empty>
   {/if}
-
-  {#each days as [day, listens] (day)}
-    <section>
-      <h2>{formatDayStringWithYear(day)} <span class="num">· {formatCount(listens.length)}</span></h2>
-      <ListenList {listens} {loved} owner={canEdit} timeOnly albums />
-    </section>
-  {/each}
-
+  <div class="days">
+    {#each days as [day, listens] (day)}
+      <section>
+        <h2>
+          <span class="weekday">{formatWeekday(day)}</span>
+          <span class="date">{formatDayStringWithYear(day)}</span>
+          <span class="count num">{formatPlays(listens.length)}</span>
+        </h2>
+        <ListenList {listens} {loved} owner={canEdit} timeOnly albums />
+      </section>
+    {/each}
+  </div>
   {#if cursor !== null}<More {loading} {failed} onmore={loadOlder} />{/if}
 </div>
 
 <style>
   .page {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-7);
     padding: var(--page-top) var(--page-x) 0;
+  }
+  header {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .kind {
+    color: var(--faint);
+    font-size: var(--text-s);
+  }
+  .days {
+    display: grid;
   }
   section {
     display: grid;
-    gap: 0;
+    align-items: start;
+    min-width: 0;
+    padding: var(--space-3) 0 var(--space-5);
+    border-top: 1px solid var(--line);
   }
-  .heads {
-    display: none;
-  }
-  @media (min-width: 900px) {
-    .heads {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 120px;
-      gap: 12px;
-      height: 32px;
-      align-items: center;
-      margin-bottom: calc(-1 * var(--space-4));
-      /* Past the covers: 32px and the gap. */
-      padding-left: 44px;
-      border-bottom: 1px solid var(--line-row);
-      color: var(--faint);
-      font-size: var(--text-s);
-    }
-    .h-time {
-      text-align: right;
-    }
-  }
+  /* On a phone the day stays under the top bar while its listens scroll: the date, then the count at the end. */
   h2 {
     position: sticky;
     z-index: 2;
     top: var(--topbar);
-    padding: var(--space-3) 0 var(--space-2);
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
     background: var(--bg);
+    font-size: var(--text-lead);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .weekday {
     color: var(--muted);
-    font-size: var(--text-s);
+    font-weight: 500;
   }
-  h2 span {
+  .weekday::first-letter {
+    text-transform: uppercase;
+  }
+  .count {
+    margin-left: auto;
     color: var(--faint);
+    font-size: var(--text-s);
+    font-weight: 500;
+    letter-spacing: 0;
   }
-  @media (min-width: 1024px) {
+  /* On a wide screen the day is a column of its own, in sight beside its listens. */
+  @media (min-width: 900px) {
+    section {
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: var(--space-5);
+      padding: var(--space-5) 0 var(--space-6);
+    }
     h2 {
-      top: 0;
+      top: var(--space-5);
+      display: grid;
+      gap: 2px;
+      padding: var(--space-2) 0 0;
+      background: none;
+      font-size: var(--text-figure);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .weekday {
+      font-size: var(--text-s);
+      letter-spacing: 0;
+    }
+    .count {
+      margin: var(--space-1) 0 0;
     }
   }
 </style>

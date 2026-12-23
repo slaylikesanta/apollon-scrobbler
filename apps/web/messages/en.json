@@ -73,7 +73,7 @@
   "field_track": "Track",
   "field_username": "Username",
   "field_username_placeholder": "e.g. jules",
-  "history_lead": "{count} listens, newest first.",
+  "history_lead": "{count}, newest first.",
   "history_title": "History",
   "home_empty": "No listens yet.",
   "home_fact_record": "Record: {days}",

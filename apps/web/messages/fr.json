@@ -73,7 +73,7 @@
   "field_track": "Titre",
   "field_username": "Nom d'utilisateur",
   "field_username_placeholder": "ex. jules",
-  "history_lead": "{count} écoutes, de la plus récente à la plus ancienne.",
+  "history_lead": "{count}, de la plus récente à la plus ancienne.",
   "history_title": "Historique",
   "home_empty": "Aucune écoute pour l'instant.",
   "home_fact_record": "Record : {days}",

@@ -116,10 +116,10 @@
   }
   li {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    min-height: 48px;
+    gap: var(--space-3);
+    min-height: 60px;
     padding: 0 var(--space-2);
     border-radius: var(--radius-m);
   }
@@ -131,7 +131,7 @@
   }
   @media (min-width: 900px) {
     .albums li {
-      grid-template-columns: 32px minmax(0, 1fr) minmax(0, 0.8fr) 120px;
+      grid-template-columns: 40px minmax(0, 1fr) minmax(0, 0.8fr) 120px;
     }
     .album {
       display: block;
@@ -146,7 +146,7 @@
     }
   }
   .art {
-    width: 32px;
+    width: 40px;
   }
   .text {
     display: grid;
@@ -159,7 +159,7 @@
     white-space: nowrap;
   }
   .title {
-    font-size: var(--text-m);
+    font-size: var(--text-l);
     font-weight: 600;
   }
   .sub {
