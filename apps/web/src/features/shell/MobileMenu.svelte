@@ -1,6 +1,6 @@
 <!--
-  The whole navigation on a phone: a burger in the top bar opens it over the screen. The way to the search first (its field is on that page, where typing keeps the focus), then
-  the sections as large words (the current one in ink), what the site is and the account at the foot. A modal
+  The whole navigation on a phone: a burger in the top bar opens it over the screen. The sections as large words,
+  the search first (the current one in ink), what the site is and the account at the foot. A modal
   dialog, so focus, Escape and the inert page behind come from the browser.
 -->
 <script lang="ts">
@@ -62,9 +62,9 @@
       <Icon name="close" size={24} />
     </button>
   </div>
-  <a class="search" href={searchPath()}><Icon name="search" size={18} />{m.search_placeholder()}</a>
   <nav aria-label={m.nav_label()}>
     <ul>
+      {@render row({ section: "search", href: searchPath(), label: m.nav_search(), icon: "search" })}
       {#each main as link (link.section)}{@render row(link)}{/each}
     </ul>
     <h2>{m.nav_library()}</h2>
@@ -164,21 +164,8 @@
     font-weight: 800;
     letter-spacing: -0.04em;
   }
-  .search {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    height: 44px;
-    margin: var(--space-3) 0 var(--space-5);
-    padding: 0 var(--space-4);
-    border-radius: 999px;
-    background: var(--raised);
-    color: var(--muted);
-    font-size: var(--text-input);
-  }
   nav {
-    padding-bottom: var(--space-6);
+    padding: var(--space-4) 0 var(--space-6);
   }
   ul {
     display: grid;
