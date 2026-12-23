@@ -18,7 +18,7 @@ const send = (method: string, body?: unknown, key = token): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 });
 const get = async (path: string) => (await api.json(`/v1${path}`, send("GET"))).body;
-const next = async () => (await get("/me/lost-artists")).next?.artist ?? null;
+const next = async () => (await get("/users/alice/lost-artists")).next?.artist ?? null;
 
 const plays = (artist: string, from: string, count: number, track = "Song") =>
   Array.from({ length: count }, (_, i) => ({
@@ -63,7 +63,7 @@ test("an artist's page names the first and last tracks of its range, joint credi
 
 describe("one artist at a time", () => {
   test("the most played first, with the first and last tracks heard", async () => {
-    const lost = await get("/me/lost-artists");
+    const lost = await get("/users/alice/lost-artists");
     expect(lost.artists.map((a: { artist: string }) => a.artist)).toEqual(["Zorblax", "Dido"]);
     expect(lost.artists[0]).toEqual(lost.next);
     expect(lost).toMatchObject({
@@ -89,7 +89,7 @@ describe("one artist at a time", () => {
     expect(await next()).toBe("Dido");
     expect((await get("/users/alice/artists/Zorblax")).listenCount).toBe(12);
     await api.json("/v1/me/artist-choices", send("PUT", { artist: "Dido", choice: "keep" }));
-    expect(await get("/me/lost-artists")).toMatchObject({
+    expect(await get("/users/alice/lost-artists")).toMatchObject({
       remaining: 0,
       next: null,
       artists: [],
@@ -100,11 +100,23 @@ describe("one artist at a time", () => {
 
   test("hiding goes on to the next one too", async () => {
     await api.json("/v1/me/artist-choices", send("PUT", { artist: "Zorblax", choice: "hide" }));
-    expect(await get("/me/lost-artists")).toMatchObject({ remaining: 1, next: { artist: "Dido" } });
+    expect(await get("/users/alice/lost-artists")).toMatchObject({
+      remaining: 1,
+      next: { artist: "Dido" },
+    });
   });
 
-  test("only the signed-in user; wrong input is refused", async () => {
-    expect((await api.json("/v1/me/lost-artists")).status).toBe(401);
+  test("anyone reads the list, unless the profile is private", async () => {
+    const path = "/v1/users/alice/lost-artists";
+    expect((await api.json(path)).body).toMatchObject({ userName: "alice", remaining: 2 });
+    await api.json("/v1/me", send("PATCH", { private: true }));
+    expect((await api.json(path)).status).toBe(404);
+    expect((await api.json(path, send("GET"))).status).toBe(200);
+  });
+
+  test("only the signed-in user decides; wrong input is refused", async () => {
+    for (const method of ["PUT", "DELETE"])
+      expect((await api.json("/v1/me/artist-choices?artist=Zorblax", { method })).status).toBe(401);
     for (const body of [
       {},
       { artist: "Air" },

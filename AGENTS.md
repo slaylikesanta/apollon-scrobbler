@@ -140,7 +140,7 @@ the container. Better Auth needs its own adapter for that database too.
 
 - Lost artists ("Perdus de vue", core `lost/service.ts`): no listen for `LOST_AFTER_YEARS` and at least `LOST_MIN_LISTENS`
   of them, one at a time on the owner's home,
-  all of them on `/perdus-de-vue`. The answer goes to `artist_choices` (0019): `kept` or `hidden`.
+  all of them on `/perdus-de-vue`; visitors see both without the buttons. The answer goes to `artist_choices` (0019): `kept` or `hidden`.
   Hiding never touches listens: every read that names an artist, album or track carries `VISIBLE`
   (`packages/db-d1/src/artists.ts`), which leaves out the artist and the joint credits naming them; a new read must too
   (`apps/api/tests/lost.test.ts` checks every documented one). Plain totals (listens, time, streaks, clock) keep counting them.

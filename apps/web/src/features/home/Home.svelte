@@ -1,7 +1,7 @@
 <!--
   The home: what plays now (or played last), the period in brief (three figures), top artists (round
   photos) and albums (square covers) in rows that scroll, top tracks, the last listens, an artist lost
-  sight of (the owner only), and a card
+  sight of, and a card
   leading to the year in review.
 -->
 <script lang="ts">
@@ -111,7 +111,7 @@
     {/if}
   </Section>
 
-  {#if owner && data.lost}<LostArtists lost={data.lost} />{/if}
+  <LostArtists lost={data.lost} canEdit={owner} />
 
   <a class="retro" href={retrospectivePath()}>
     <span class="retro-text">

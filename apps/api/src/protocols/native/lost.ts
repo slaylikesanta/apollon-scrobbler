@@ -1,9 +1,9 @@
-/** Artists the signed-in user lost sight of, and what they decide about each (see core's lost/service.ts). */
+/** Artists a user lost sight of, readable like the rest of the profile, and what they decide about each (see core's lost/service.ts). */
 import type { LostArtist } from "@scrobbler/types";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env.ts";
 import { jsonBody } from "../../http/errors.ts";
-import { requireUserOrSession } from "../../http/require-user.ts";
+import { readableUser, requireUserOrSession } from "../../http/require-user.ts";
 
 const toWire = (a: LostArtist) => ({
   artist: a.artistName,
@@ -15,10 +15,11 @@ const toWire = (a: LostArtist) => ({
 });
 
 export const lostRoutes = new Hono<AppEnv>()
-  .get("/me/lost-artists", async (c) => {
-    const user = await requireUserOrSession(c);
+  .get("/users/:userName/lost-artists", async (c) => {
+    const user = await readableUser(c, c.req.param("userName"));
     const { years, minListens, remaining, next, artists } = await c.var.services.lost.waiting(user);
     return c.json({
+      userName: user.name,
       years,
       minListens,
       remaining,

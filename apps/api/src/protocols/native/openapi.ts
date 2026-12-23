@@ -892,14 +892,15 @@ const baseDocument = {
         },
       },
     },
-    "/me/lost-artists": {
+    "/users/{userName}/lost-artists": {
       get: {
-        summary: "Artists you lost sight of",
-        security: secured,
+        summary: "Artists a user lost sight of",
+        parameters: [userName],
         responses: {
           "200": ok("The artists to decide about", {
             type: "object",
             properties: {
+              userName: { type: "string" },
               years: { type: "integer", description: "Years without a listen." },
               minListens: { type: "integer", description: "Fewest listens over all time." },
               remaining: {
@@ -935,7 +936,7 @@ const baseDocument = {
               },
             },
           }),
-          "401": errors["401"],
+          "404": errors["404"],
         },
       },
     },

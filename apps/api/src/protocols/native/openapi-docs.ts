@@ -109,17 +109,17 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     description:
       "Removes one past or current period from your obsession history (`id` from `GET /users/{userName}/obsessions`). It does not clear the current obsession itself. 404 when you have no period with that id.",
   },
-  "GET /me/lost-artists": {
-    operationId: "nextLostArtist",
+  "GET /users/{userName}/lost-artists": {
+    operationId: "listLostArtists",
     tag: "Favourites",
     description:
-      "Artists you played at least `minListens` times but not once in the last `years` years, and have not decided about yet, most played first, with the first and last tracks you heard from them. `next` is the first of `artists`. Decide with `PUT /me/artist-choices`.",
+      "Artists the user played at least `minListens` times but not once in the last `years` years, and has not decided about yet, most played first, with the first and last tracks heard from them. `next` is the first of `artists`. The user decides with `PUT /me/artist-choices`.",
   },
   "PUT /me/artist-choices": {
     operationId: "chooseArtist",
     tag: "Favourites",
     description:
-      '`keep`: the artist never comes back in `GET /me/lost-artists`. `hide`: the artist, and every joint credit naming them ("X & Y"), no longer appears anywhere: tops, pages, history, search, favourites. No listen is deleted, and plain totals (listen counts, listening time, streaks) still count them.',
+      '`keep`: the artist never comes back in `GET /users/{userName}/lost-artists`. `hide`: the artist, and every joint credit naming them ("X & Y"), no longer appears anywhere: tops, pages, history, search, favourites. No listen is deleted, and plain totals (listen counts, listening time, streaks) still count them.',
     requestExample: { artist: "Dido", choice: "keep" },
   },
   "DELETE /me/artist-choices": {

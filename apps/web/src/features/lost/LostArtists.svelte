@@ -1,6 +1,7 @@
 <!--
   "Perdus de vue": one artist not played for years, with the first and last tracks heard from them, and what to do:
   keep them (never asked again) or stop showing them anywhere. The answer brings the next one; the count opens the whole list.
+  Visitors see the artist without the buttons.
 -->
 <script lang="ts">
   import { Button } from "@ui-sdk/svelte/button";
@@ -13,7 +14,11 @@
   import { explorerPath, lostPath } from "../paths/index.ts";
   import { hideArtist, keepArtist } from "./actions.ts";
 
-  let { lost }: { lost: Omit<LostArtists, "artists"> } = $props();
+  interface Props {
+    lost: Pick<LostArtists, "years" | "remaining" | "next">;
+    canEdit: boolean;
+  }
+  let { lost, canEdit }: Props = $props();
 
   let busy = $state(false);
   async function answer(action: (artist: string) => Promise<void>, artist: string) {
@@ -40,10 +45,12 @@
         </div>
       </div>
       <FirstLast artist={a.artist} listens={a} />
-      <div class="actions">
-        <Button type="button" disabled={busy} onclick={() => answer(keepArtist, a.artist)}>{m.lost_keep()}</Button>
-        <Button type="button" data-variant="quiet" disabled={busy} onclick={() => answer(hideArtist, a.artist)}>{m.lost_hide()}</Button>
-      </div>
+      {#if canEdit}
+        <div class="actions">
+          <Button type="button" disabled={busy} onclick={() => answer(keepArtist, a.artist)}>{m.lost_keep()}</Button>
+          <Button type="button" data-variant="quiet" disabled={busy} onclick={() => answer(hideArtist, a.artist)}>{m.lost_hide()}</Button>
+        </div>
+      {/if}
     </div>
   </Section>
 {/if}
