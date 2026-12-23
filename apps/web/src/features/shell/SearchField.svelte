@@ -1,4 +1,4 @@
-<!-- Searches the library as you type (after a short pause), on the search page. -->
+<!-- Searches the library as you type (after a short pause), on the search page, whose address keeps the query. -->
 <script lang="ts">
   import { Input, InputClear, InputGroup } from "@ui-sdk/svelte/input";
   import { goto } from "$app/navigation";
@@ -13,9 +13,15 @@
   let value = $state(page.url.searchParams.get("q") ?? "");
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  // Leaving the search page empties the field; coming back fills it from the address.
+  let form: HTMLFormElement | undefined = $state();
+
+  // The address follows the field, not the other way round: while someone types here, an answer coming back
+  // (trimmed, or already a few letters behind) must not rewrite what they typed. The field takes the address
+  // only when it is not being typed in (back, forward, a link, the other field), and empties off the search page.
   $effect(() => {
-    value = onSearchPage ? (page.url.searchParams.get("q") ?? "") : "";
+    const q = page.url.searchParams.get("q") ?? "";
+    if (!onSearchPage) value = "";
+    else if (!form?.contains(document.activeElement)) value = q;
   });
 
   function search(q: string) {
@@ -26,7 +32,7 @@
   }
 </script>
 
-<form role="search" onsubmit={(e) => (e.preventDefault(), search(value))}>
+<form bind:this={form} role="search" onsubmit={(e) => (e.preventDefault(), search(value))}>
   <InputGroup>
     <span class="icon"><Icon name="search" size={18} /></span>
     <Input
