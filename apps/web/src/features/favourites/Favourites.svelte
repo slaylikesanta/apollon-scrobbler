@@ -1,12 +1,16 @@
-<!-- The obsession of the moment in large, the ones before it, then every loved track (the next ones load as the end comes near). -->
+<!--
+  The obsession of the moment in one sentence, its sleeve large beside it; the ones before it; then every
+  loved track (the next ones load as the end comes near).
+-->
 <script lang="ts">
   import { api, type Favourite, type ObsessionPeriod } from "../../api/index.ts";
-  import { formatCount, formatDate } from "../../lib/format/index.ts";
+  import { formatDate } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Empty, Icon, type Item, More, PageHead, Section, TrackRows } from "../../ui/kit/index.ts";
+  import { Empty, Icon, type Item, More, Section, Statement, TrackRows } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { clearObsession, removeObsessionPeriod, unloveTrack } from "./actions.ts";
+  import { obsessionStatement } from "./model.ts";
 
   interface Props {
     owner: string;
@@ -58,43 +62,36 @@
   });
   const o = $derived(obsession);
   const earlier = $derived(past.filter((p) => p.until !== null));
-  /** "Depuis le 5 déc. 2026 · 16 jours": the date and how long it has lasted, in whole days. */
-  const sinceLine = (since: number) => {
-    const days = Math.max(1, Math.floor((Date.now() / 1000 - since) / 86400));
-    return `${m.obsession_since({ date: formatDate(since) })} · ${m.unit_days({ count: formatCount(days) })}`;
-  };
 </script>
 
 <div class="page">
-  <PageHead title={m.favourites_title()} lead={m.favourites_lead()} />
-
-  <Section title={m.obsession_now()}>
+  <header class="lead">
+    <div class="opening">
+      <span class="kind">{m.favourites_title()}</span>
+      <Statement
+        tag="h1"
+        text={o ? obsessionStatement(o) : canEdit ? m.obsession_none_owner() : m.obsession_none()}
+      />
+      {#if o && canEdit}
+        <button class="quiet" onclick={clearObsession}>{m.obsession_clear()}</button>
+      {/if}
+    </div>
     {#if o}
-      <div class="obsession">
-        <a class="art" href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })} tabindex="-1" aria-hidden="true">
+      <div class="sleeve">
+        <a href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })} tabindex="-1" aria-hidden="true">
           <Cover
-            radius="var(--radius-s)"
+            radius="var(--radius-l)"
             mbid={o.mbids.release}
             lookup={{ kind: "album", artist: o.artist, album: o.album, track: o.track }}
           />
         </a>
-        <div class="text">
-          <a class="title" href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })}>{o.track}</a>
-          <p class="by">
-            <a href={explorerPath({ periode: "all_time", artiste: o.artist })}>{o.artist}</a>{#if o.album}<span class="sep">·</span><a
-                href={explorerPath({ periode: "all_time", artiste: o.artist, album: o.album })}>{o.album}</a
-              >{/if}
-          </p>
-          {#if o.since}<p class="since num">{sinceLine(o.since)}</p>{/if}
-        </div>
-        {#if canEdit}
-          <button class="quiet" onclick={clearObsession}>{m.obsession_clear()}</button>
-        {/if}
+        <p class="note num">
+          {#if o.album}<a href={explorerPath({ periode: "all_time", artiste: o.artist, album: o.album })}>{o.album}</a>{/if}
+          {#if o.since}<span>{m.obsession_since({ date: formatDate(o.since) })}</span>{/if}
+        </p>
       </div>
-    {:else}
-      <Empty>{canEdit ? m.obsession_none_owner() : m.obsession_none()}</Empty>
     {/if}
-  </Section>
+  </header>
 
   {#if earlier.length > 0}
     <Section title={m.obsession_past()}>
@@ -138,70 +135,76 @@
     gap: var(--space-section);
     padding: var(--page-top) var(--page-x) 0;
   }
-  .obsession {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-4);
-  }
-  @media (max-width: 599px) {
-    .art {
-      width: 88px;
-    }
-    .text {
-      flex-basis: calc(100% - 88px - var(--space-4));
-    }
-  }
-  .art {
-    width: 112px;
-    flex: none;
-  }
-  .text {
+  /* The opening: the sentence, and beside it the obsession's sleeve with its album and its date. */
+  .lead {
     display: grid;
-    flex: 1;
-    gap: var(--space-1);
+    gap: var(--space-5);
     min-width: 0;
   }
-  .title {
-    overflow: hidden;
-    font-size: var(--text-section);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .opening {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
   }
-  .by {
-    overflow: hidden;
+  .kind {
+    color: var(--faint);
+    font-size: var(--text-s);
+  }
+  .sleeve {
+    display: grid;
+    gap: var(--space-3);
+    width: min(100%, 248px);
+  }
+  .sleeve a:hover :global(.cover) {
+    opacity: 0.85;
+  }
+  .note {
+    display: grid;
+    gap: 2px;
     color: var(--muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: var(--text-m);
   }
-  .by a:first-child {
+  .note a {
+    overflow: hidden;
     color: var(--ink);
     font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .title:hover,
-  .by a:hover {
+  .note a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .sep {
-    margin: 0 6px;
+  .note span::first-letter {
+    text-transform: uppercase;
   }
-  .since {
-    color: var(--muted);
-    font-size: var(--text-m);
+  @media (max-width: 899px) {
+    .sleeve {
+      width: 144px;
+    }
+  }
+  @media (min-width: 900px) {
+    .lead {
+      grid-template-columns: minmax(0, 1fr) 248px;
+      column-gap: var(--space-7);
+    }
   }
   .quiet {
-    flex: none;
-    height: 32px;
-    padding: 0 14px;
-    font-size: var(--text-m);
+    height: 36px;
+    margin-top: var(--space-3);
+    padding: 0 var(--space-4);
     border: 0;
     border-radius: 999px;
     background: var(--raised);
-    color: var(--muted);
+    color: var(--ink);
+    font-size: var(--text-m);
     font-weight: 600;
+    transition: background-color 120ms;
+  }
+  .quiet:hover {
+    background: var(--overlay);
   }
   .icon {
     display: flex;
