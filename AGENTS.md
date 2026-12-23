@@ -55,8 +55,8 @@ packages/
 - Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the
   rest in each component's scoped `<style>`. The font (Inter Tight) is self-hosted through `@fontsource-variable`. The look is an
   editorial dark one: black page, one centred column, each screen opening with a sentence whose figures stand out, photos and
-  sleeves doing the rest, one cyan accent used sparingly. Every screen but settings and the sign-in pages is on it; those two, and parts of
-  the kit, still use the first design's token names (aliased in `src/app.css`).
+  sleeves doing the rest, one cyan accent used sparingly. Every screen is on it; settings, the sign-in pages and parts of
+  the kit still use some of the first design's token names (aliased in `src/app.css`).
 - Dark only: every colour is a token in `src/app.css`; components never hard-code one.
 - Covers: every image goes through `/covers` (`src/edge/covers.ts`): resolved once (Cover Art Archive by MBID, else Deezer by name with
   strict name checks, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket

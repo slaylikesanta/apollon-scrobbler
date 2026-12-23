@@ -28,7 +28,7 @@
     gap: var(--space-4);
     min-height: 64px;
     padding: 14px 0;
-    border-bottom: 1px solid var(--line-row);
+    border-bottom: 1px solid var(--line);
   }
   .stacked {
     display: grid;

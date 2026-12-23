@@ -42,14 +42,30 @@
 {/if}
 
 <style>
+  /* What the client may do: two lines between hairlines. */
   ul {
     display: grid;
-    gap: var(--space-2);
-    padding-left: 1.2em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  li {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-l);
+  }
+  li::first-letter {
+    text-transform: uppercase;
   }
   .actions {
-    display: flex;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
+    padding-top: var(--space-2);
+  }
+  .actions :global([data-slot="button"]) {
+    height: 48px;
+    font-size: var(--text-l);
   }
 </style>

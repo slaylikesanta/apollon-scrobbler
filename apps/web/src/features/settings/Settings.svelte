@@ -1,5 +1,5 @@
 <!--
-  The owner's settings on one page, in sections with their own anchor (#profil, #lecteurs, #ecoute, #import,
+  The owner's settings on one page, opening with a sentence (since when, how many listens), in sections with their own anchor (#profil, #lecteurs, #ecoute, #import,
   #instance): profile and language, ListenBrainz players (server address and tokens), a listen by hand,
   Last.fm import and JSON export, sign-up on the instance, sign out.
 -->
@@ -13,7 +13,7 @@
   import { api, type ApiKey, type InstanceSettings, type Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
-  import { Icon, type IconName, PeriodSelect } from "../../ui/kit/index.ts";
+  import { Icon, PeriodSelect, Statement } from "../../ui/kit/index.ts";
   import { settingsPath } from "../paths/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { getLocale, locales, setLocale } from "../../paraglide/runtime.js";
@@ -21,7 +21,7 @@
   import { validateScrobble, type FieldErrors } from "../scrobble/index.ts";
   import { keyName, keyPreview } from "../tokens/index.ts";
   import Copy from "./Copy.svelte";
-  import { serverAddress, splitWhen } from "./model.ts";
+  import { serverAddress, settingsStatement, splitWhen } from "./model.ts";
   import Row from "./Row.svelte";
   import { collectListens, exportFileName, sendInBatches } from "./transfer.ts";
 
@@ -33,12 +33,12 @@
   }
   let { me, keys, instance, origin }: Props = $props();
 
-  const sections: { id: string; label: string; icon: IconName }[] = $derived([
-    { id: "profil", label: m.settings_profile(), icon: "user" },
-    { id: "lecteurs", label: m.settings_players(), icon: "devices" },
-    { id: "ecoute", label: m.settings_add_listen(), icon: "plus" },
-    { id: "import", label: m.settings_import_export(), icon: "transfer" },
-    ...(instance ? [{ id: "instance", label: m.settings_instance(), icon: "server" as const }] : []),
+  const sections: { id: string; label: string }[] = $derived([
+    { id: "profil", label: m.settings_profile() },
+    { id: "lecteurs", label: m.settings_players() },
+    { id: "ecoute", label: m.settings_add_listen() },
+    { id: "import", label: m.settings_import_export() },
+    ...(instance ? [{ id: "instance", label: m.settings_instance() }] : []),
   ]);
 
   // One section at a time, named by the address's #fragment. On a computer the first one shows when
@@ -186,27 +186,23 @@
 </script>
 
 <div class={["page", { open }]}>
+  <header class="head">
+    <span class="kind">{m.nav_settings()}</span>
+    <Statement tag="h1" text={settingsStatement(me)} />
+  </header>
   <aside class="menu">
-    <h1>{m.nav_settings()}</h1>
-    <p class="lead num">
-      {m.settings_member({ date: formatDate(me.createdAt), count: formatCount(me.listenCount) })}
-    </p>
     <nav aria-label={m.nav_settings()}>
       <ul>
         {#each sections as s (s.id)}
           <li>
             <a href="#{s.id}" aria-current={active === s.id ? "page" : undefined}>
-              <Icon name={s.icon} size={18} />
               <span>{s.label}</span>
               <span class="go"><Icon name="chevron" size={16} /></span>
             </a>
           </li>
         {/each}
         <li>
-          <button type="button" class="signout" onclick={signOut}>
-            <Icon name="logout" size={18} />
-            <span>{m.signout()}</span>
-          </button>
+          <button type="button" class="signout" onclick={signOut}>{m.signout()}</button>
         </li>
       </ul>
     </nav>
@@ -353,23 +349,76 @@
 </div>
 
 <style>
-  /* Phone: the list of sections, or one open section with a way back. Computer: both side by side. */
+  /*
+    Phone: the sentence and the sections as large words, or one open section with a way back.
+    Computer: the sentence across, then the sections as a column of words beside the open one.
+  */
   .page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
-    padding: var(--space-4) var(--page-x) 64px;
+    padding: var(--page-top) var(--page-x) 0;
   }
+  .page.open .head,
   .page.open .menu,
   .page:not(.open) .panel {
     display: none;
   }
+  .head {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .kind {
+    color: var(--faint);
+    font-size: var(--text-s);
+  }
+  nav ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  nav a,
+  .signout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 60px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-figure);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  .go {
+    display: flex;
+    color: var(--faint);
+  }
+  .signout {
+    border-bottom: 0;
+    color: var(--danger);
+    font-size: var(--text-l);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
   @media (min-width: 1024px) {
     .page {
-      grid-template-columns: 260px minmax(0, 720px);
-      gap: 56px;
+      grid-template-columns: 220px minmax(0, 720px);
+      gap: var(--space-7) var(--space-7);
       align-items: start;
-      padding-top: var(--space-5);
+    }
+    .page.open .head,
+    .page:not(.open) .head {
+      display: grid;
+      grid-column: 1 / -1;
     }
     .page.open .menu,
     .page:not(.open) .panel {
@@ -377,90 +426,39 @@
     }
     .menu {
       position: sticky;
-      top: 84px;
+      top: var(--space-5);
     }
     .back,
     .go {
       display: none !important;
     }
-  }
-  .menu {
-    display: grid;
-    align-content: start;
-    gap: 4px;
-  }
-  h1 {
-    font-size: var(--text-page);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  .lead {
-    margin-bottom: var(--space-4);
-    color: var(--muted);
-    font-size: var(--text-m);
-  }
-  nav ul {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  nav li:last-child {
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--line);
-  }
-  nav a,
-  .signout {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    height: 44px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius-m);
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: var(--text-l);
-    font-weight: 500;
-    text-align: left;
-    transition:
-      background-color 120ms,
-      color 120ms;
-  }
-  nav a span:not(.go) {
-    flex: 1;
-  }
-  nav a:hover,
-  .signout:hover {
-    background: var(--chip);
-    color: var(--ink);
-  }
-  nav a[aria-current="page"] {
-    background: var(--chip);
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .signout {
-    color: var(--danger);
-  }
-  .signout:hover {
-    color: var(--danger);
-  }
-  .go {
-    display: flex;
-    color: var(--faint);
-  }
-  /* On a phone the open section is not marked: the list is a plain list. */
-  @media (max-width: 1023px) {
+    /* A column of words: grey, the open section in ink. */
+    nav ul {
+      gap: var(--space-1);
+      border-top: 0;
+    }
+    nav a,
+    .signout {
+      min-height: 36px;
+      border-bottom: 0;
+      color: var(--faint);
+      font-size: var(--text-lead);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      transition: color 120ms;
+    }
+    nav a:hover,
     nav a[aria-current="page"] {
-      background: none;
-      color: var(--muted);
-      font-weight: 500;
+      color: var(--ink);
+    }
+    nav li:last-child {
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--line);
+    }
+    .signout {
+      color: var(--danger);
+      font-size: var(--text-m);
     }
   }
   .panel {
@@ -492,11 +490,11 @@
     display: none;
   }
   h2 {
-    padding-bottom: 12px;
+    padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--line);
     font-size: var(--text-section);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
   .intro,
   .empty {
@@ -527,7 +525,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-height: 56px;
-    border-bottom: 1px solid var(--line-row);
+    border-bottom: 1px solid var(--line);
   }
   .key-text {
     display: grid;
@@ -576,13 +574,13 @@
     height: 36px;
     padding: 0 18px;
     border-radius: 999px;
-    background: var(--chip);
+    background: var(--raised);
     font-size: var(--text-m);
     font-weight: 600;
     cursor: pointer;
   }
   .file:hover {
-    background: var(--chip-hover);
+    background: var(--overlay);
   }
   .file:has(input:focus-visible) {
     outline: 1px solid var(--focus-ring);

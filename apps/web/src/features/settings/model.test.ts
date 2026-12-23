@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { serverAddress, splitWhen } from "./model.ts";
+import { statementText } from "../../ui/kit/statement.ts";
+import { serverAddress, settingsStatement, splitWhen } from "./model.ts";
 
 describe("settings model", () => {
   it("gives the origin as the server address", () => {
@@ -19,5 +20,12 @@ describe("settings model", () => {
       date: "2026-12-21",
       time: "14:30",
     });
+  });
+
+  it("opens with how long the account has been here and its listens", () => {
+    const text = statementText(settingsStatement({ createdAt: 1_614_729_600, listenCount: 1204 }));
+    expect(text.replace(/[\u202f\u00a0]/g, " ")).toBe(
+      "Membre depuis le 3 mars 2021, 1 204 écoutes plus tard.",
+    );
   });
 });
