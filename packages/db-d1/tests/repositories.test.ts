@@ -836,6 +836,22 @@ describe("artist names", () => {
     ).toBe(false);
   });
 
+  test("lovedAt says when a track was loved, in one round trip", async () => {
+    const track = {
+      artistName: "FUFU",
+      trackName: "FLAKKA",
+      releaseName: null,
+      recordingMbid: null,
+      releaseMbid: null,
+      at: T0 + 5,
+    };
+    await repos.favourites.love(userId, track);
+    db.roundTrips = 0;
+    expect(await repos.favourites.lovedAt(userId, "FUFU", "FLAKKA")).toBe(T0 + 5);
+    expect(db.roundTrips).toBe(1);
+    expect(await repos.favourites.lovedAt(userId, "FUFU", "Playboy")).toBeNull();
+  });
+
   test("albumsOf gives the album of the titles heard on exactly one, in one round trip", async () => {
     const of = (i: number, trackName: string, releaseName: string | null) =>
       listen(i, { artistName: "Molly Santana", trackName, releaseName });

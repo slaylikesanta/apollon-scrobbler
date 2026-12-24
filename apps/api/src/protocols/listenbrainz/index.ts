@@ -5,6 +5,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AppEnv } from "../../env.ts";
+import { favouriteRoutes } from "./favourites.ts";
 import { importRoutes } from "./imports.ts";
 import { listensRoutes } from "./listens.ts";
 import { statsRoutes } from "./stats.ts";
@@ -16,10 +17,11 @@ export const listenBrainzApi = new Hono<AppEnv>()
     cors({
       origin: "*",
       allowHeaders: ["Authorization", "Content-Type"],
-      allowMethods: ["GET", "POST", "OPTIONS"],
+      allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
     }),
   )
   .route("/", tokenRoutes)
   .route("/", listensRoutes)
   .route("/", importRoutes)
+  .route("/", favouriteRoutes)
   .route("/", statsRoutes);

@@ -187,6 +187,8 @@ export interface FavouriteRepository {
   /** Adds or refreshes a loved track. */
   love(userId: UserId, track: FavouriteTrack): Promise<void>;
   unlove(userId: UserId, artistName: string, trackName: string): Promise<void>;
+  /** When the track was loved, or null when it is not. One indexed read. */
+  lovedAt(userId: UserId, artistName: string, trackName: string): Promise<number | null>;
   /** Newest first. */
   loved(
     userId: UserId,

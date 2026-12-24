@@ -167,6 +167,80 @@ describe("submit-listens", () => {
   });
 });
 
+describe("loved tracks and the obsession, for ListenBrainz clients", () => {
+  const meta = { artist_name: "FUFU", track_name: "FLAKKA", release_name: "Bad 2 Da Bone" };
+  const get = (path: string) => api.json(path, { headers: { authorization: `Token ${token}` } });
+  const state = () =>
+    get("/1/feedback/user/Alice/get-feedback-for-recording?artist_name=FUFU&track_name=FLAKKA");
+
+  test("a score of 1 loves the track named by its metadata, 0 removes it", async () => {
+    expect(
+      (await api.json("/1/feedback/recording-feedback", post({ track_metadata: meta, score: 1 })))
+        .status,
+    ).toBe(401);
+    expect((await state()).body.feedback[0]).toMatchObject({ score: 0, created: null });
+    expect(
+      await api.json(
+        "/1/feedback/recording-feedback",
+        post({ track_metadata: meta, score: 1 }, token),
+      ),
+    ).toEqual({ status: 200, body: { status: "ok" } });
+    expect((await state()).body.feedback[0].score).toBe(1);
+
+    const list = await get("/1/feedback/user/Alice/get-feedback");
+    expect(list.body).toMatchObject({ count: 1, total_count: 1, offset: 0 });
+    expect(list.body.feedback[0]).toMatchObject({
+      score: 1,
+      user_id: "Alice",
+      track_metadata: meta,
+    });
+
+    await api.json(
+      "/1/feedback/recording-feedback",
+      post({ track_metadata: meta, score: 0 }, token),
+    );
+    expect((await state()).body.feedback[0].score).toBe(0);
+    expect((await get("/1/feedback/user/Alice/get-feedback")).body.total_count).toBe(0);
+  });
+
+  test("a track is named, not given by MSID; hate is not a score", async () => {
+    const byId = await api.json(
+      "/1/feedback/recording-feedback",
+      post({ recording_msid: "d23f4719-9212-49f0-ad08-ddbfbfc50d6f", score: 1 }, token),
+    );
+    expect(byId.status).toBe(400);
+    expect(byId.body.error).toContain("track_metadata.artist_name");
+    expect(
+      (
+        await api.json(
+          "/1/feedback/recording-feedback",
+          post({ track_metadata: meta, score: -1 }, token),
+        )
+      ).status,
+    ).toBe(400);
+  });
+
+  test("the obsession is read, set and cleared at /1/obsession", async () => {
+    expect((await api.json("/1/obsession")).status).toBe(401);
+    expect((await get("/1/obsession")).body.payload).toEqual({ user_id: "Alice", obsession: null });
+    expect(await api.json("/1/obsession", post({ track_metadata: meta }, token))).toEqual({
+      status: 200,
+      body: { status: "ok" },
+    });
+    expect((await get("/1/obsession")).body.payload.obsession.track_metadata).toEqual(meta);
+    expect((await api.json("/v1/users/Alice/obsession")).body.obsession).toMatchObject({
+      artist: "FUFU",
+      track: "FLAKKA",
+    });
+    const cleared = await api.json("/1/obsession", {
+      method: "DELETE",
+      headers: { authorization: `Token ${token}` },
+    });
+    expect(cleared.status).toBe(200);
+    expect((await get("/1/obsession")).body.payload.obsession).toBeNull();
+  });
+});
+
 describe("latest-import", () => {
   test("round-trips per service", async () => {
     expect((await api.json("/1/latest-import?user_name=alice")).body).toEqual({

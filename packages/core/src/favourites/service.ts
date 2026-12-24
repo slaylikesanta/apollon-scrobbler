@@ -62,6 +62,11 @@ export class FavouriteService {
     return this.favourites.unlove(user.id, name(artist, "artist"), name(track, "track"));
   }
 
+  /** When the user loved this track (Unix seconds), or null when they have not. */
+  lovedAt(user: User, artist: unknown, track: unknown): Promise<number | null> {
+    return this.favourites.lovedAt(user.id, name(artist, "artist"), name(track, "track"));
+  }
+
   loved(user: User, query: { limit?: unknown; offset?: unknown } = {}) {
     const limit = Math.min(Math.max(Number(query.limit ?? 50) || 50, 1), MAX_LOVED_PAGE);
     const offset = Math.max(Number(query.offset ?? 0) || 0, 0);

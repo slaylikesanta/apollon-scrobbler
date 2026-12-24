@@ -60,6 +60,17 @@ export function d1Favourites(db: D1Like): FavouriteRepository {
         .run();
     },
 
+    async lovedAt(userId, artistName, trackName) {
+      // The primary key (user_id, artist_name, track_name).
+      const row = await db
+        .prepare(
+          "SELECT loved_at FROM loved_tracks WHERE user_id = ?1 AND artist_name = ?2 AND track_name = ?3",
+        )
+        .bind(userId, artistName, trackName)
+        .first<{ loved_at: number }>();
+      return row?.loved_at ?? null;
+    },
+
     async loved(userId, limit, offset) {
       // One round trip: the page (index on user_id, loved_at) and the total (primary key prefix).
       const [rows, total] = await db.batch([

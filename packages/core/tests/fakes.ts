@@ -46,6 +46,9 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
       async unlove(userId, artist, track) {
         loved.delete(lovedKey(userId, artist, track));
       },
+      async lovedAt(userId, artist, track) {
+        return loved.get(lovedKey(userId, artist, track))?.at ?? null;
+      },
       async loved(userId, limit, offset) {
         const mine = [...loved.entries()]
           .filter(([k]) => k.startsWith(`${userId}\u0000`))
