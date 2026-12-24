@@ -3,9 +3,11 @@
  *
  * Loved tracks follow ListenBrainz's feedback API (POST /1/feedback/recording-feedback, GET
  * /1/feedback/user/<name>/get-feedback, .../get-feedback-for-recording), with one difference: this server knows a
- * track by its artist and title, not by a recording MSID or MBID, so a request names it with `track_metadata`
- * (`artist_name`, `track_name`, optional `release_name`), as a submitted listen does. Score 1 loves, 0 removes it;
- * there is no "hate" (-1). The obsession has no ListenBrainz equivalent: /1/obsession is this server's own.
+ * track by its artist and title, not by a recording MSID or MBID, so a request names it: `artist_name`,
+ * `track_name` and optionally `release_name`, either in the body itself or in a `track_metadata` object as a
+ * submitted listen has; a `recording_msid` sent along is ignored. Score 1 loves, 0 removes it; there is no "hate"
+ * (-1). The obsession has no ListenBrainz equivalent: /1/obsession is this server's own (POST sets it, or clears
+ * it with `"active": false`; DELETE clears it too).
  */
 import { ApiError, type TrackRef } from "@scrobbler/core";
 import type { FavouriteTrack } from "@scrobbler/types";
@@ -17,12 +19,13 @@ import { readableUser, requireUser } from "../../http/require-user.ts";
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
 
-/** `track_metadata` of a request (or the same names as query parameters) as core's track reference. */
+/** The track a request names, in its `track_metadata` or in the request itself, as core's track reference. */
 function trackRef(source: unknown): TrackRef {
-  const meta = record(source);
+  const body = record(source);
+  const meta = body.track_metadata === undefined ? body : record(body.track_metadata);
   if (meta.artist_name === undefined || meta.track_name === undefined)
     throw ApiError.badRequest(
-      "track_metadata.artist_name and track_metadata.track_name are required: this server knows a track by its names, not by a recording MSID or MBID.",
+      "artist_name and track_name are required: this server knows a track by its names, not by a recording MSID or MBID.",
     );
   const info = record(meta.additional_info);
   return {
@@ -43,7 +46,7 @@ export const favouriteRoutes = new Hono<AppEnv>()
   .post("/feedback/recording-feedback", async (c) => {
     const user = await requireUser(c);
     const body = record(await jsonBody(c));
-    const ref = trackRef(body.track_metadata);
+    const ref = trackRef(body);
     if (body.score === 1) await c.var.services.favourites.love(user, ref);
     else if (body.score === 0) await c.var.services.favourites.unlove(user, ref.artist, ref.track);
     else throw ApiError.badRequest("score must be 1 (love) or 0 (remove).");
@@ -102,7 +105,8 @@ export const favouriteRoutes = new Hono<AppEnv>()
   .post("/obsession", async (c) => {
     const user = await requireUser(c);
     const body = record(await jsonBody(c));
-    await c.var.services.favourites.setObsession(user, trackRef(body.track_metadata));
+    if (body.active === false) await c.var.services.favourites.clearObsession(user);
+    else await c.var.services.favourites.setObsession(user, trackRef(body));
     return c.json({ status: "ok" });
   })
   .delete("/obsession", async (c) => {

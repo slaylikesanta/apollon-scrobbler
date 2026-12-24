@@ -209,7 +209,7 @@ describe("loved tracks and the obsession, for ListenBrainz clients", () => {
       post({ recording_msid: "d23f4719-9212-49f0-ad08-ddbfbfc50d6f", score: 1 }, token),
     );
     expect(byId.status).toBe(400);
-    expect(byId.body.error).toContain("track_metadata.artist_name");
+    expect(byId.body.error).toContain("artist_name and track_name are required");
     expect(
       (
         await api.json(
@@ -218,6 +218,20 @@ describe("loved tracks and the obsession, for ListenBrainz clients", () => {
         )
       ).status,
     ).toBe(400);
+  });
+
+  test("a player may send the names beside the score, and clear the obsession with active: false", async () => {
+    const flat = { ...meta, recording_msid: "d23f4719-9212-49f0-ad08-ddbfbfc50d6f" };
+    await api.json("/1/feedback/recording-feedback", post({ ...flat, score: 1 }, token));
+    expect((await state()).body.feedback[0].score).toBe(1);
+    await api.json("/1/feedback/recording-feedback", post({ ...flat, score: 0 }, token));
+    expect((await state()).body.feedback[0].score).toBe(0);
+
+    await api.json("/1/obsession", post({ ...flat, active: true }, token));
+    expect((await get("/1/obsession")).body.payload.obsession.track_metadata).toEqual(meta);
+    const off = await api.json("/1/obsession", post({ ...flat, active: false }, token));
+    expect(off.status).toBe(200);
+    expect((await get("/1/obsession")).body.payload.obsession).toBeNull();
   });
 
   test("the obsession is read, set and cleared at /1/obsession", async () => {

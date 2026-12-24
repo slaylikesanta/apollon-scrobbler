@@ -158,8 +158,8 @@ the container. Better Auth needs its own adapter for that database too.
 - Accounts, sessions and API keys are Better Auth's (`user`, `session`, `account`, `verification`, `apikey`), plus the OAuth
   provider's tables for MCP clients (`oauth*`, `jwks`, migration 0008).
 - A ListenBrainz user token is a Better Auth API key, sent as `Authorization: Token <key>`.
-- Players love tracks through `/1/feedback/*` (ListenBrainz's feedback API, the track named by `track_metadata` since
-  this server has no MSID lookup) and set the obsession through `/1/obsession` (GET, POST, DELETE; this server's own).
+- Players love tracks through `/1/feedback/*` (ListenBrainz's feedback API, the track named by `artist_name` and `track_name` since
+  this server has no MSID lookup) and set the obsession through `/1/obsession` (GET, POST, DELETE, or POST with `active: false`; this server's own).
 - The scrobbler profile (`users` row) is created by the `user.create.after` hook; its `name` is the username.
 - Private profiles (`users.is_private`): every read of a user's data goes through `readableUser()` (apps/api/src/http/require-user.ts), which 404s for anyone but the owner. New read routes must use it.
 - Token checks are cached per isolate for 60 s (`AUTH_CACHE_TTL`), so a revoked key keeps working up to that long.
