@@ -97,6 +97,8 @@ export function createEndpoints(http: Http) {
       ) => http.get<T.Activity>(`${user(name)}/stats/activity`, q),
       clock: (name: string, q: { range?: T.Range; utcOffset?: number }) =>
         http.get<T.Clock>(`${user(name)}/stats/clock`, q),
+      sources: (name: string, q: { range?: T.Range; utcOffset?: number }) =>
+        http.get<T.Sources>(`${user(name)}/stats/sources`, q),
       streaks: (name: string, q: { utcOffset?: number }) =>
         http.get<T.Streaks>(`${user(name)}/stats/streaks`, q),
       discoveries: (name: string, q: { range?: T.Range; limit?: number }) =>

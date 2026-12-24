@@ -15,6 +15,7 @@ import { ApiError } from "../errors/index.ts";
 import type { Cache, Clock, InsightsRepository, StatsRepository } from "../ports/index.ts";
 import { DEFAULT_CACHE_MIN_LISTENS } from "../cache/policy.ts";
 import { type Defer, versioned } from "../cache/versioned.ts";
+import { clientName, platformName } from "../sources/names.ts";
 import { parseRange, rangeWindow } from "../stats/range.ts";
 import * as p from "./params.ts";
 import { assembleWrapped } from "./wrapped.ts";
@@ -643,6 +644,60 @@ export class InsightsService {
           previous: { summary: previousSummary, durationMs: previousDuration.totalMs },
         }),
         lastUpdated: this.clock(),
+      };
+    });
+  }
+
+  /**
+   * Where the window's listens were played (platforms) and what sent them (clients), most listens first, and the
+   * platforms year by year. Listens that say nothing of their origin count under null.
+   */
+  async sources(user: User, q: Params) {
+    const r = this.ranged(q.range);
+    const offset = p.utcOffset(q.utcOffset);
+    return this.cached(user, "sources", [r.from, offset], async () => {
+      const rows = await this.insights.sources({
+        userId: user.id,
+        window: r.window,
+        utcOffsetSeconds: offset,
+      });
+      const add = (counts: Map<string | null, number>, key: string | null, n: number) =>
+        counts.set(key, (counts.get(key) ?? 0) + n);
+      const ranked = <K extends string>(counts: Map<string | null, number>, field: K) =>
+        [...counts]
+          // Most listens first; at equal counts by name, the listens that name nothing last.
+          .sort(
+            (a, b) =>
+              b[1] - a[1] ||
+              Number(a[0] === null) - Number(b[0] === null) ||
+              String(a[0]).localeCompare(String(b[0])),
+          )
+          .map(([name, listenCount]) => ({ [field]: name, listenCount })) as ({
+          [key in K]: string | null;
+        } & { listenCount: number })[];
+      const platforms = new Map<string | null, number>();
+      const clients = new Map<string | null, number>();
+      const years = new Map<string, Map<string | null, number>>();
+      let total = 0;
+      for (const row of rows) {
+        const platform = platformName(row.service, row.serviceName, row.player);
+        total += row.listenCount;
+        add(platforms, platform, row.listenCount);
+        add(clients, clientName(row.client), row.listenCount);
+        if (!years.has(row.year)) years.set(row.year, new Map());
+        add(years.get(row.year)!, platform, row.listenCount);
+      }
+      return {
+        ...this.meta(r),
+        utcOffset: offset / 60,
+        total,
+        platforms: ranked(platforms, "platform"),
+        clients: ranked(clients, "client"),
+        years: [...years].map(([year, counts]) => ({
+          year: Number(year),
+          listenCount: [...counts.values()].reduce((a, b) => a + b, 0),
+          platforms: ranked(counts, "platform"),
+        })),
       };
     });
   }

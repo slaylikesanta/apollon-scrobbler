@@ -163,6 +163,38 @@ export function d1Insights(db: D1Like): InsightsRepository {
       return rows.map((r) => ({ key: r.key, listenCount: r.listen_count }));
     },
 
+    async sources({ userId, window, utcOffsetSeconds }) {
+      // A plain total: hidden artists count, as in the other totals.
+      const rows = await all<{
+        year: string;
+        service: string | null;
+        service_name: string | null;
+        player: string | null;
+        client: string | null;
+        listen_count: number;
+      }>(
+        `SELECT ${bucketExpr("year", local(4))} AS year,
+                json_extract(additional_info, '$.music_service') AS service,
+                json_extract(additional_info, '$.music_service_name') AS service_name,
+                json_extract(additional_info, '$.media_player') AS player,
+                json_extract(additional_info, '$.submission_client') AS client,
+                count(*) AS listen_count
+         FROM listens WHERE ${WINDOW} GROUP BY 1, 2, 3, 4, 5 ORDER BY 1`,
+        userId,
+        window.fromTs,
+        window.toTs,
+        utcOffsetSeconds,
+      );
+      return rows.map((r) => ({
+        year: String(r.year),
+        service: r.service,
+        serviceName: r.service_name,
+        player: r.player,
+        client: r.client,
+        listenCount: r.listen_count,
+      }));
+    },
+
     async listeningDays({ userId, window, utcOffsetSeconds }) {
       const rows = await all<{ d: number }>(
         `SELECT DISTINCT ${local(4)} / 86400 AS d FROM listens WHERE ${WINDOW} ORDER BY d`,

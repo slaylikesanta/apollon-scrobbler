@@ -49,6 +49,10 @@ function senderOf(extra: Record<string, unknown>, imported: string): string | nu
   return SENDERS[client] ?? client;
 }
 
+/** A sender's short name, as rows and the sources screen show it; the API's "import" is every import. */
+export const senderName = (client: string, imported: string) =>
+  client === "import" ? imported : (SENDERS[client] ?? client);
+
 /** Null when the listen says neither. `imported` is the word for an import, in the reader's language. */
 export function listenSource(
   extra: Record<string, unknown> | undefined,

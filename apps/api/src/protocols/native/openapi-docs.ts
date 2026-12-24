@@ -342,6 +342,12 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     description:
       "The calendar years (local time with `utcOffset`) in which the user listened to something, newest first: the years that have a review. Years without a listen are left out.",
   },
+  "GET /users/{userName}/stats/sources": {
+    operationId: "getSources",
+    tag: "Insights",
+    description:
+      'Where the listens of the range were played and what sent them, from what clients leave in a listen\'s `extra`: `platforms` ("Spotify", "YouTube Music"; a platform sent under its domain or its name counts once), `clients` (the sender as it names itself, every import of an export file counted as `import`), both with most listens first, and `years`: the platforms of each calendar year (local time with `utcOffset`), oldest first. Listens that name no platform or no client count under `null`, so each list adds up to `total`.',
+  },
   "GET /users/{userName}/stats/milestones": {
     operationId: "getMilestones",
     tag: "Insights",

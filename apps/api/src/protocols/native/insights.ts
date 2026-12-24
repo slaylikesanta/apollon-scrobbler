@@ -27,6 +27,7 @@ const STATS: Record<string, Simple> = {
   repeats: (s, u, q) => s.repeats(u, q),
   wrapped: (s, u, q) => s.wrapped(u, q),
   years: (s, u, q) => s.years(u, q),
+  sources: (s, u, q) => s.sources(u, q),
   milestones: (s, u) => s.milestones(u),
   "on-this-day": (s, u, q) => s.onThisDay(u, q),
 };

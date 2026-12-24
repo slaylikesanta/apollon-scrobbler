@@ -24,6 +24,8 @@
   --ink-soft: #e0e0e2;
   --muted: #9a9a9f;
   --faint: #66666b;
+  /* The darkest grey that still reads as a filled shape (the fifth tone of a split bar). */
+  --tone-low: #3d3d42;
   /* Hairlines. */
   --line: rgb(255 255 255 / 9%);
   --line-strong: rgb(255 255 255 / 18%);

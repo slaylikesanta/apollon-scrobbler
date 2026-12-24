@@ -67,6 +67,10 @@ packages/
 - `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: the sidebar on computers (name, search, sections, account), a burger menu holding the same links on phones),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.
+- The explorer's "Sources" tab (`?view=sources`, `features/explorer/sources.ts`) says where the period's listens were played
+  and what sent them, from `/v1/users/{u}/stats/sources`: platforms and clients come from what players leave in a listen's
+  `extra` (core `sources/names.ts` makes one platform of its domain and its name). Each listen's row shows the same
+  (`features/listens/source.ts`): a new platform's domain goes in both lists.
 - The retrospective shows the start of each list; `/retrospective/<year>/<list>` (`YEAR_LIST_SLUGS` in `features/paths`) shows it in
   full, page by page, from `/v1/users/{u}/stats/wrapped/{list}` (computed and cached in blocks of 500 rows). The years (tabs
   at the top of the review and of the full lists) come from `/stats/years`.

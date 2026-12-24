@@ -30,10 +30,13 @@ export const VIEWS = {
   albums: "releases",
   tracks: "recordings",
 } as const satisfies Record<string, Entity>;
-export type View = keyof typeof VIEWS;
-export const DEFAULT_VIEW: View = "artists";
+export type RankedView = keyof typeof VIEWS;
+/** A ranking, or where the period's listens come from (`?view=sources`). */
+export type View = RankedView | "sources";
+export const DEFAULT_VIEW: RankedView = "artists";
 
-export const isView = (v: unknown): v is View => typeof v === "string" && Object.hasOwn(VIEWS, v);
+export const isView = (v: unknown): v is View =>
+  typeof v === "string" && (v === "sources" || Object.hasOwn(VIEWS, v));
 
 export interface ExplorerSearch {
   periode?: Period;

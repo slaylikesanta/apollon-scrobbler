@@ -120,3 +120,13 @@ export interface AlbumRun {
   startedAt: number;
   endedAt: number;
 }
+
+/** Listens of one local year sharing what they say of their origin, as clients sent it (null when absent). */
+export interface SourceCount {
+  year: string;
+  service: string | null;
+  serviceName: string | null;
+  player: string | null;
+  client: string | null;
+  listenCount: number;
+}

@@ -3,7 +3,7 @@ import type { TopItem } from "../../api/index.ts";
 import { barWidth, formatCount, formatPlays } from "../../lib/format/index.ts";
 import type { Item } from "../../ui/kit/items.ts";
 import { explorerPath } from "../paths/index.ts";
-import type { Period, View } from "./model.ts";
+import type { Period, RankedView } from "./model.ts";
 
 const artistItem = (a: TopItem, periode: Period): Item => ({
   title: a.artist,
@@ -37,7 +37,7 @@ const trackItem = (t: TopItem, periode: Period): Item => ({
 
 const BUILDERS = { artists: artistItem, albums: albumItem, tracks: trackItem } as const;
 
-export const topItems = (view: View, items: TopItem[], periode: Period): Item[] =>
+export const topItems = (view: RankedView, items: TopItem[], periode: Period): Item[] =>
   items.map((item) => ({
     ...BUILDERS[view](item, periode),
     bar: barWidth(item.listenCount, items[0]?.listenCount ?? 0),

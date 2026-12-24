@@ -3,8 +3,8 @@ import { orEmpty } from "../../api/or-empty.ts";
 import { DEFAULT_PERIOD, DEFAULT_VIEW, type ExplorerSearch, VIEWS } from "./model.ts";
 
 /**
- * Everything one explorer view shows, in parallel: the period's ranking of artists, albums or tracks, or the
- * chosen artist, album and track. An artist, album or track with no listen in the period is empty, not an error.
+ * Everything one explorer view shows, in parallel: the period's ranking of artists, albums or tracks, where its
+ * listens come from, or the chosen artist, album and track. An artist, album or track with no listen in the period is empty, not an error.
  */
 export async function loadExplorer(
   api: Api,
@@ -25,8 +25,11 @@ export async function loadExplorer(
       api.library.track(userName, artiste ?? "", titre ?? "", { range: r, utcOffset }),
       () => null,
     );
-  const [top, artist, ever, albumPage, track, trackEver] = await Promise.all([
-    artiste ? null : api.stats.top(userName, VIEWS[view], { range, limit: 50 }),
+  const [top, sources, artist, ever, albumPage, track, trackEver] = await Promise.all([
+    artiste || view === "sources"
+      ? null
+      : api.stats.top(userName, VIEWS[view], { range, limit: 50 }),
+    !artiste && view === "sources" ? api.stats.sources(userName, { range, utcOffset }) : null,
     artiste ? artistPage(range, 30) : null,
     // The artist's page always shows the first and last listens of all time, whatever the period.
     artiste && !album && !titre && range !== "all_time" ? artistPage("all_time", 1) : null,
@@ -45,6 +48,7 @@ export async function loadExplorer(
     view,
     search,
     top: top ?? { items: [], total: 0 },
+    sources,
     artist,
     /** The artist over all time, for their first and last listens. */
     artistEver: ever ?? artist,

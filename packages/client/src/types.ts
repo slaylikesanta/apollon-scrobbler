@@ -297,6 +297,22 @@ export interface YearList {
   items: (EntityRow & { listeningTimeMs?: number; firstListenedAt?: number })[];
 }
 
+export interface PlatformCount {
+  /** Null: the listens name no platform. */
+  platform: string | null;
+  listenCount: number;
+}
+
+/** GET /v1/users/{u}/stats/sources: where the listens were played and what sent them. */
+export interface Sources extends Ranged {
+  total: number;
+  platforms: PlatformCount[];
+  /** `import` for every import of an export file; null: the listens name no client. */
+  clients: { client: string | null; listenCount: number }[];
+  /** Oldest first. */
+  years: { year: number; listenCount: number; platforms: PlatformCount[] }[];
+}
+
 export interface Years {
   /** Years with at least one listen, newest first. */
   years: number[];

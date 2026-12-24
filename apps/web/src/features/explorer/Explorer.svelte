@@ -1,5 +1,5 @@
 <!--
-  Explore one period. First its ranking of artists, albums or tracks (tabs); then an artist as a full page (photo, the name
+  Explore one period. First its ranking of artists, albums or tracks, or where its listens come from (tabs); then an artist as a full page (photo, the name
   large, a sentence with their figures, top tracks table, albums), an album (cover, tracks table) or a track (month by month, all time).
 -->
 <script lang="ts">
@@ -22,6 +22,7 @@
   import { FirstLast } from "../listens/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import Ranking from "./Ranking.svelte";
+  import Sources from "./Sources.svelte";
   import type { ExplorerData } from "./load.ts";
   import {
     albumGroups,
@@ -43,6 +44,7 @@
         ["artists", m.stat_artists()],
         ["albums", m.stat_albums()],
         ["tracks", m.stat_tracks()],
+        ["sources", m.sources_title()],
       ] as const
     ).map(([vue, label]) => ({ label, href: explorerPath({ periode, vue }), current: vue === data.view })),
   );
@@ -73,9 +75,13 @@
   <div class="page pad">
     <PageHead kind={m.explore_views()} title={m.explore_title()} aside={picker} />
     <div class="tabs"><Tabs label={m.explore_views()} tabs={views} /></div>
-    {#key `${data.view} ${periode}`}
-      <Ranking {owner} view={data.view} {periode} first={data.top} />
-    {/key}
+    {#if data.view === "sources"}
+      {#if data.sources}<Sources sources={data.sources} />{/if}
+    {:else}
+      {#key `${data.view} ${periode}`}
+        <Ranking {owner} view={data.view} {periode} first={data.top} />
+      {/key}
+    {/if}
   </div>
 {:else if titre && artiste}
   {@render trackStep(titre)}

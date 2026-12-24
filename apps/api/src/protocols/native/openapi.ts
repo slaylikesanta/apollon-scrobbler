@@ -530,6 +530,54 @@ const insightPaths = {
     [utcOffsetParam],
     { utcOffset: { type: "integer" }, years: { type: "array", items: { type: "integer" } } },
   ),
+  "/users/{userName}/stats/sources": insight(
+    "Where the listens were played and what sent them",
+    "Listens per platform and per client, and the platforms year by year.",
+    [range, utcOffsetParam],
+    (() => {
+      const platforms = {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            platform: { type: ["string", "null"], description: "Null: the listens name none." },
+            listenCount: { type: "integer" },
+          },
+        },
+      };
+      return {
+        ...rangeProps,
+        utcOffset: { type: "integer" },
+        total: { type: "integer", description: "Listens in the window." },
+        platforms,
+        clients: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              client: {
+                type: ["string", "null"],
+                description:
+                  "`import` for every import of an export file; null: the listens name none.",
+              },
+              listenCount: { type: "integer" },
+            },
+          },
+        },
+        years: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              year: { type: "integer" },
+              listenCount: { type: "integer" },
+              platforms,
+            },
+          },
+        },
+      };
+    })(),
+  ),
   "/users/{userName}/stats/milestones": insight(
     "The 1st, 10th, 100th, 1000th... listen",
     "Milestones reached so far, and the next one.",

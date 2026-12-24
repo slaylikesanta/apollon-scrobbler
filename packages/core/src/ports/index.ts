@@ -12,6 +12,7 @@ import type {
   AlbumTrack,
   Bucket,
   BucketCount,
+  SourceCount,
   ChartEntry,
   Discovery,
   Diversity,
@@ -95,6 +96,8 @@ export interface InsightsRepository {
   listeningYears(query: { userId: UserId; utcOffsetSeconds: number }): Promise<number[]>;
   /** Listen counts per time bucket, buckets without listens omitted, sorted by key. */
   histogram(query: InsightQuery & { bucket: Bucket }): Promise<BucketCount[]>;
+  /** Listens of the window per local year and per origin as clients wrote it (platform, player, sender). */
+  sources(query: InsightQuery): Promise<SourceCount[]>;
   /** Distinct local days (days since 1970) with at least one listen, ascending. */
   listeningDays(query: InsightQuery): Promise<number[]>;
   /** Sum of `duration_ms` sent by clients, and how many listens carried one. */
