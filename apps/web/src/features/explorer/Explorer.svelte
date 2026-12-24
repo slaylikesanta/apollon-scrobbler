@@ -203,7 +203,7 @@
       <div class="pad detail-head">
         <div class="topline"><span class="kind">{m.field_track()}</span>{@render picker()}</div>
         <header class="sleeve-hero">
-          <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), track: t.track }} radius="var(--radius-l)" /></span>
+          <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--radius-l)" /></span>
           <div class="hero-text">
             <h1>{t.track}</h1>
             <a class="by" href={explorerPath({ periode, artiste: t.credit })}>

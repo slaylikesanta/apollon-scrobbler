@@ -393,7 +393,7 @@ export class InsightsService {
         this.insights.albumTracks(query),
       ]);
       return detail
-        ? { ...this.meta(r), artist: artistName, album: releaseName, ...detail, tracks }
+        ? { ...this.meta(r), artist: artistName, ...detail, album: releaseName, tracks }
         : null;
     });
     if (!result)

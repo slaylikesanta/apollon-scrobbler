@@ -380,6 +380,8 @@ export interface TrackPage extends Ranged {
   /** The fullest credit of its listens, the artist whose it is first. */
   credit: string;
   track: string;
+  /** The album its listens name, as the rankings give it; null when none does. */
+  album: string | null;
   listenCount: number;
   firstListenedAt: number | null;
   lastListenedAt: number | null;

@@ -63,6 +63,8 @@ export interface EntityDetail {
   listenCount: number;
   firstListenedAt: number | null;
   lastListenedAt: number | null;
+  /** The album its listens name (the last by name when they name several); null when none does. */
+  album: string | null;
 }
 
 export interface AlbumTrack {

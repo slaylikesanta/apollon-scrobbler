@@ -627,6 +627,10 @@ const insightPaths = {
         description: "The fullest credit of its listens, the artist whose track it is first.",
       },
       track: { type: "string" },
+      album: {
+        type: ["string", "null"],
+        description: "The album its listens name, as the rankings give it; null when none does.",
+      },
       listenCount: { type: "integer" },
       firstListenedAt: { type: ["integer", "null"] },
       lastListenedAt: { type: ["integer", "null"] },

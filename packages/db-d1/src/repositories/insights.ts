@@ -394,16 +394,18 @@ export function d1Insights(db: D1Like): InsightsRepository {
       const [row] = await all<{
         n: number;
         credit: string;
+        album: string | null;
         first: number | null;
         last: number | null;
       }>(
         // The credits this artist leads come first: a homonym they are only a guest of does not name the page.
-        `SELECT count(*) AS n, coalesce(max(CASE WHEN ${ALBUM_ARTIST} = ?4 THEN artist_name END), max(artist_name)) AS credit, min(listened_at) AS first, max(listened_at) AS last FROM ${ALBUM_LISTENS} WHERE ${NAMED}${filter}`,
+        `SELECT count(*) AS n, coalesce(max(CASE WHEN ${ALBUM_ARTIST} = ?4 THEN artist_name END), max(artist_name)) AS credit, max(release_name) AS album, min(listened_at) AS first, max(listened_at) AS last FROM ${ALBUM_LISTENS} WHERE ${NAMED}${filter}`,
         ...params,
       );
       if (!row || row.n === 0) return null;
       return {
         credit: row.credit,
+        album: row.album,
         listenCount: row.n,
         firstListenedAt: row.first,
         lastListenedAt: row.last,

@@ -247,6 +247,7 @@ describe("pages and evolution (17-26)", () => {
   test("18 track page (+11 first listen)", async () => {
     const t = await get(`/tracks/Air/${encodeURIComponent("Playground Love")}`);
     expect(t).toMatchObject({
+      album: "The Virgin Suicides",
       listenCount: 5,
       firstListenedAt: at("2026-11-10T09:00:00Z"),
       byMonth: [{ period: "2026-11", listenCount: 5 }],
