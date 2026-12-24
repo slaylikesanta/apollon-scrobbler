@@ -1,6 +1,6 @@
 <!--
-  Listens, newest first: cover, title (to the explorer), artists (each to the explorer), when, a heart when
-  loved. The owner gets a menu on each row: love or unlove, make it the obsession, delete.
+  Listens, newest first: cover, title (to the explorer), artists (each to the explorer), when, under it where it
+  was played and what sent it ("YouTube Music · iPhone"), a heart when loved. The owner gets a menu on each row: love or unlove, make it the obsession, delete.
 -->
 <script lang="ts">
   import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/svelte/menu";
@@ -13,6 +13,7 @@
   import { explorerPath } from "../paths/index.ts";
   import { deleteListen, love, makeObsession, unlove } from "./actions.ts";
   import { creditParts } from "./credits.ts";
+  import { listenSource } from "./source.ts";
 
   interface Props {
     listens: Listen[];
@@ -52,6 +53,7 @@
 {/snippet}
 
 {#snippet row(t: Track, listen: Listen | null)}
+  {@const source = listenSource(t.extra, m.source_import())}
   <span class="art">
     <Cover
       small
@@ -73,11 +75,18 @@
   {/if}
   <span class="end">
     {#if isLoved(loved, t)}<span class="heart" title={m.loved()}><Icon name="heart" size={16} filled /></span>{/if}
-    {#if listen}
-      <span class="when num">{time(listen)}</span>
-    {:else}
-      <span class="live"><span class="dot"></span>{m.now_playing()}</span>
-    {/if}
+    <span class="stamp">
+      {#if listen}
+        <span class="when num">{time(listen)}</span>
+      {:else}
+        <span class="live"><span class="dot"></span>{m.now_playing()}</span>
+      {/if}
+      {#if source}
+        <span class="source" title={source.detail}
+          >{[source.platform, source.sender].filter(Boolean).join(" · ")}</span
+        >
+      {/if}
+    </span>
     {#if owner && listen}
       <Menu onAction={(value: string) => choose(listen, value)}>
         <MenuTrigger aria-label={m.listen_actions({ track: t.track })} class="more">
@@ -131,7 +140,7 @@
   }
   @media (min-width: 900px) {
     .albums li {
-      grid-template-columns: 40px minmax(0, 1fr) minmax(0, 0.8fr) 120px;
+      grid-template-columns: 40px minmax(0, 1fr) minmax(0, 0.8fr) 200px;
     }
     .album {
       display: block;
@@ -181,8 +190,20 @@
     display: flex;
     color: var(--accent);
   }
-  .when {
+  .stamp {
+    display: grid;
+    justify-items: end;
     min-width: 44px;
+  }
+  .source {
+    overflow: hidden;
+    max-width: 150px;
+    color: var(--faint);
+    font-size: var(--text-label);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .when {
     font-size: var(--text-m);
     color: var(--muted);
     text-align: right;
