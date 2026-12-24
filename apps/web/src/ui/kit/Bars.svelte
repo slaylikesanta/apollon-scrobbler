@@ -1,6 +1,6 @@
 <!--
   The one chart of the site: a column per value, the highest in the accent, the others grey.
-  Above it, the value of the column under the pointer or the finger (the highest one at rest).
+  Above it, the value of the column under the mouse, or of the one last clicked or tapped (the highest one at rest).
   Labels under every `labelEvery`-th column, centred and cut to its width; with `ticks`, the labels the
   caller left are written in full from their column's left edge, like the marks of an axis (the last
   column's ends at the chart's right edge), over a baseline that shows the empty columns; its columns
@@ -26,30 +26,40 @@
     scroller.scrollLeft = (peak + 0.5) * (COLUMN + GAP) - scroller.clientWidth / 2;
   });
   const max = $derived(Math.max(1, ...bars.map((b) => b.value)));
-  let active: number | null = $state(null);
-  /** The column under the pointer or the finger. */
-  function point(event: PointerEvent) {
+  /** The column under the mouse, and the one chosen by a click or a tap: it stays until another is, or itself again. */
+  let hovered: number | null = $state(null);
+  let chosen: number | null = $state(null);
+  const active = $derived(hovered ?? chosen);
+  const column = (event: Event) => {
     const col = (event.target as Element).closest<HTMLElement>("[data-index]");
-    if (col) active = Number(col.dataset["index"]);
+    return col ? Number(col.dataset["index"]) : null;
+  };
+  /** Only a mouse hovers: a finger passing over the chart is scrolling. */
+  function hover(event: PointerEvent) {
+    if (event.pointerType === "mouse") hovered = column(event);
   }
-  const shown = $derived(
-    active !== null ? bars[active] : bars.find((b) => b.highlight),
-  );
+  function choose(event: MouseEvent) {
+    const i = column(event);
+    if (i !== null) chosen = chosen === i ? null : i;
+  }
+  const shown = $derived(active !== null ? bars[active] : bars.find((b) => b.highlight));
 </script>
 
 <div class={["chart", { ticks }]}>
   <p class="readout num" aria-live="polite">{shown?.title ?? " "}</p>
   <div class="scroll" bind:this={scroller}>
   <div class="track" style:min-width="{minWidth}px">
+  <!-- A pointer's shortcut: the same values are read out in the label. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div
     class="bars"
     role="img"
     aria-label={bars.map((b) => b.title ?? `${b.label} ${b.value}`).join(", ")}
     style:height="{height}px"
     style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))"
-    onpointermove={point}
-    onpointerdown={point}
-    onpointerleave={() => (active = null)}
+    onpointermove={hover}
+    onpointerleave={() => (hovered = null)}
+    onclick={choose}
   >
     {#each bars as bar, i (i)}
       <span class={["col", { on: active === i }]} data-index={i}>
@@ -97,7 +107,7 @@
     display: flex;
     align-items: flex-end;
     height: 100%;
-    cursor: default;
+    cursor: pointer;
   }
   .bar {
     width: 100%;
