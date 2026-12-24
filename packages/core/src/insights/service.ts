@@ -405,7 +405,7 @@ export class InsightsService {
     return result;
   }
 
-  /** 18 (+11): a track page: totals, first and last listen, plays per month. */
+  /** 18 (+11): a track page: totals, first and last listen, plays per month, or per day when asked. */
   async track(user: User, artistName: string, trackName: string, q: Params) {
     const r = this.ranged(q.range);
     const offset = p.utcOffset(q.utcOffset);
@@ -413,22 +413,33 @@ export class InsightsService {
       artistName: requireText("artist", artistName),
       trackName: requireText("track", trackName),
     };
-    const result = await this.cached(user, "track", [r.from, offset, key], async () => {
-      const query = { userId: user.id, window: r.window, utcOffsetSeconds: offset, key };
-      const [detail, months] = await Promise.all([
-        this.insights.entity(query),
-        this.insights.timeline({ ...query, bucket: "month" }),
-      ]);
-      return detail
-        ? {
-            ...this.meta(r),
-            artist: artistName,
-            track: trackName,
-            ...detail,
-            byMonth: months.map((m) => ({ period: String(m.key), listenCount: m.listenCount })),
-          }
-        : null;
-    });
+    const granularity = p.oneOf("granularity", q.granularity, ["day", "month"] as const, "month");
+    const result = await this.cached(
+      user,
+      "track",
+      [r.from, offset, granularity, key],
+      async () => {
+        const query = { userId: user.id, window: r.window, utcOffsetSeconds: offset, key };
+        const [detail, months, days] = await Promise.all([
+          this.insights.entity(query),
+          this.insights.timeline({ ...query, bucket: "month" }),
+          granularity === "day" ? this.insights.timeline({ ...query, bucket: "day" }) : [],
+        ]);
+        return detail
+          ? {
+              ...this.meta(r),
+              artist: artistName,
+              track: trackName,
+              ...detail,
+              byMonth: months.map((m) => ({ period: String(m.key), listenCount: m.listenCount })),
+              byDay: days.map((d) => ({
+                period: bucketLabel("day", d.key),
+                listenCount: d.listenCount,
+              })),
+            }
+          : null;
+      },
+    );
     if (!result)
       throw ApiError.notFound(`No listens of ${trackName} by ${artistName} for this range.`);
     return result;

@@ -154,9 +154,9 @@ export interface InsightsRepository {
   /** Totals for one artist, track or album; null when never played in the window. */
   entity(query: InsightQuery & { key: EntityKey }): Promise<EntityDetail | null>;
   albumTracks(query: InsightQuery & { key: EntityKey }): Promise<AlbumTrack[]>;
-  /** Listen counts of one artist / track / album (or all listens without `key`) per month or year. */
+  /** Listen counts of one artist / track / album (or all listens without `key`) per day, week, month or year. */
   timeline(
-    query: InsightQuery & { key?: EntityKey; bucket: "week" | "month" | "year" },
+    query: InsightQuery & { key?: EntityKey; bucket: "day" | "week" | "month" | "year" },
   ): Promise<BucketCount[]>;
   /** Top `limit` entities of each period. */
   chart(

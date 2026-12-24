@@ -9,7 +9,9 @@ export type Range =
   | "quarter"
   | "half_yearly"
   | "year"
-  | "all_time";
+  | "all_time"
+  /** One calendar year (UTC), "2025". */
+  | `${number}`;
 
 export type Entity = "artists" | "recordings" | "releases";
 
@@ -403,6 +405,8 @@ export interface TrackPage extends Ranged {
   firstListenedAt: number | null;
   lastListenedAt: number | null;
   byMonth: { period: string; listenCount: number }[];
+  /** Plays per local day ("2026-12-03"), days without a listen omitted; empty unless `granularity=day`. */
+  byDay: { period: string; listenCount: number }[];
 }
 
 /** A Better Auth API key as listed (the secret itself is only returned once, at creation). */

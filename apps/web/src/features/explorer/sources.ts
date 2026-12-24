@@ -8,7 +8,7 @@ import { m } from "../../paraglide/messages.js";
 import { strong } from "../../ui/kit/statement.ts";
 import { senderName } from "../listens/source.ts";
 import { explorerPath } from "../paths/paths.ts";
-import type { Period } from "./model.ts";
+import type { ExplorerPeriod } from "./model.ts";
 
 /** Tones a platform can take, from the most listened one; the ones after, and listens naming none, share the last. */
 export const TONES = 6;
@@ -62,7 +62,7 @@ const platformLabel = (platform: string | null) => platform ?? m.sources_unknown
 
 export function platformRows(
   sources: Pick<Sources, "platforms" | "total">,
-  periode?: Period,
+  periode?: ExplorerPeriod,
 ): SourceRow[] {
   const tone = toneOf(sources.platforms);
   const max = sources.platforms[0]?.listenCount ?? 0;

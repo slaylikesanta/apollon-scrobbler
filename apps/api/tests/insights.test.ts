@@ -251,7 +251,26 @@ describe("pages and evolution (17-26)", () => {
       listenCount: 5,
       firstListenedAt: at("2026-11-10T09:00:00Z"),
       byMonth: [{ period: "2026-11", listenCount: 5 }],
+      byDay: [],
     });
+    // Day by day when asked, in local days.
+    const days = await get(
+      `/tracks/Air/${encodeURIComponent("Playground Love")}?granularity=day&utcOffset=60`,
+    );
+    expect(days.byDay[0]).toEqual({ period: "2026-11-10", listenCount: 1 });
+    expect(days.byDay.reduce((n: number, d: { listenCount: number }) => n + d.listenCount, 0)).toBe(
+      5,
+    );
+  });
+
+  test("a year is a range: only that year's listens", async () => {
+    const top = await get("/stats/artists?range=2025");
+    expect(top).toMatchObject({ range: "2025", from: at("2025-01-01T00:00:00Z") });
+    expect(top.items.map((i: { artist: string }) => i.artist)).toEqual(["Portishead"]);
+    const artist = await get("/artists/Portishead?range=2025");
+    expect(artist.listenCount).toBe(2);
+    expect((await api.json("/v1/users/alice/artists/Portishead?range=2024")).status).toBe(404);
+    expect((await api.json("/v1/users/alice/stats/artists?range=1999")).status).toBe(400);
   });
 
   test("19 artist timeline", async () => {

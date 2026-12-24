@@ -7,10 +7,10 @@
   import type { Sources } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Empty, Section, Statement } from "../../ui/kit/index.ts";
-  import type { Period } from "./model.ts";
+  import type { ExplorerPeriod } from "./model.ts";
   import { clientRows, platformRows, type SourceRow, sourcesStatement, yearRows } from "./sources.ts";
 
-  let { sources, periode }: { sources: Sources; periode: Period } = $props();
+  let { sources, periode }: { sources: Sources; periode: ExplorerPeriod } = $props();
 
   const platforms = $derived(platformRows(sources, periode));
   const years = $derived(yearRows(sources));

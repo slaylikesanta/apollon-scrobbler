@@ -71,6 +71,10 @@ packages/
   and what sent them, from `/v1/users/{u}/stats/sources`: platforms and clients come from what players leave in a listen's
   `extra` (core `sources/names.ts` makes one platform of its domain and its name). Each listen's row shows the same
   (`features/listens/source.ts`): a new platform's domain goes in both lists.
+- The explorer's period is one of four (`this_week`, `this_month`, `this_year`, `all_time`) or a year listened (`?period=2025`,
+  the API's `range=2025`, from `/stats/years`). An artist's page lists their most played tracks and albums, all of them on a
+  button (`ArtistLists`); a track's page is read day by day over a week or a month (`granularity=day`), month by month
+  otherwise; an album or a track with no listen in the period keeps its head, loaded over all time.
 - The retrospective shows the start of each list; `/retrospective/<year>/<list>` (`YEAR_LIST_SLUGS` in `features/paths`) shows it in
   full, page by page, from `/v1/users/{u}/stats/wrapped/{list}` (computed and cached in blocks of 500 rows). The years (tabs
   at the top of the review and of the full lists) come from `/stats/years`.

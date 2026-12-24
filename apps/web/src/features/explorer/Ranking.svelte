@@ -9,12 +9,12 @@
   import { m } from "../../paraglide/messages.js";
   import { CoverGrid, Empty, More, TrackRows, TrackTable } from "../../ui/kit/index.ts";
   import { topItems } from "./items.ts";
-  import { type Period, type RankedView, VIEWS } from "./model.ts";
+  import { type ExplorerPeriod, type RankedView, VIEWS } from "./model.ts";
 
   interface Props {
     owner: string;
     view: RankedView;
-    periode: Period;
+    periode: ExplorerPeriod;
     first: Pick<Top, "items" | "total">;
   }
   let { owner, view, periode, first }: Props = $props();

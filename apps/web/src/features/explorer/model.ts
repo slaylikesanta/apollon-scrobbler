@@ -24,6 +24,28 @@ export const isPeriod = (v: unknown): v is Period =>
 
 export const periodOptions = () => PERIODS.map((value) => ({ value, label: rangeLabel(value) }));
 
+/** One calendar year, as the explorer's period: "2025". */
+export type YearPeriod = `${number}`;
+/** What the explorer can be about: the four periods, or one year listened. */
+export type ExplorerPeriod = Period | YearPeriod;
+
+export const isYearPeriod = (v: unknown): v is YearPeriod =>
+  typeof v === "string" && /^20\d\d$/.test(v);
+export const isExplorerPeriod = (v: unknown): v is ExplorerPeriod => isPeriod(v) || isYearPeriod(v);
+
+/**
+ * The explorer's choices: the four periods, then the years listened, newest first. The current year is
+ * "Cette année" already. A year chosen by its address stays in the list even with no listen.
+ */
+export function explorerPeriodOptions(years: number[], thisYear: number, chosen: ExplorerPeriod) {
+  const listed = new Set(years.filter((y) => y !== thisYear));
+  if (isYearPeriod(chosen)) listed.add(Number(chosen));
+  return [
+    ...periodOptions(),
+    ...[...listed].sort((a, b) => b - a).map((y) => ({ value: String(y), label: String(y) })),
+  ];
+}
+
 /** What the explorer ranks, by its name in the address (`?vue=albums`), and the API's name for it. */
 export const VIEWS = {
   artists: "artists",
@@ -39,7 +61,7 @@ export const isView = (v: unknown): v is View =>
   typeof v === "string" && (v === "sources" || Object.hasOwn(VIEWS, v));
 
 export interface ExplorerSearch {
-  periode?: Period;
+  periode?: ExplorerPeriod;
   vue?: View;
   artiste?: string;
   album?: string;
@@ -55,7 +77,7 @@ const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined)
 export function parseExplorerSearch(search: Record<string, unknown>): ExplorerSearch {
   const artiste = text(search.artist);
   return {
-    periode: isPeriod(search.period) ? search.period : undefined,
+    periode: isExplorerPeriod(search.period) ? search.period : undefined,
     vue: !artiste && isView(search.view) ? search.view : undefined,
     artiste,
     album: artiste ? text(search.album) : undefined,
@@ -90,7 +112,10 @@ export function albumGroups<T extends Release>(
  * The sentence under an artist's name: their listens in the period and the tracks behind them,
  * "392 écoutes ce mois-ci, sur 37 titres."
  */
-export const artistStatement = (a: { listenCount: number; trackCount: number }, period: Period) =>
+export const artistStatement = (
+  a: { listenCount: number; trackCount: number },
+  period: ExplorerPeriod,
+) =>
   m.artist_statement({
     plays: strong(formatPlays(a.listenCount)),
     period: rangeLead(period).toLocaleLowerCase(),
@@ -103,7 +128,7 @@ export const artistStatement = (a: { listenCount: number; trackCount: number }, 
  */
 export function trackStatement(
   listenCount: number,
-  period: Period,
+  period: ExplorerPeriod,
   peak: { month: string; listenCount: number } | null,
 ): string {
   const plays = strong(formatPlays(listenCount));
@@ -161,3 +186,30 @@ export function monthTicks(periods: string[]): ("month" | "year" | null)[] {
     return "year";
   });
 }
+
+interface Day {
+  /** "2026-12-03" */
+  period: string;
+  listenCount: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/** The local day of a Unix time, "2026-12-03", for a viewer `utcOffset` minutes east of UTC. */
+export const isoDay = (seconds: number, utcOffset: number) =>
+  new Date((seconds + utcOffset * 60) * 1000).toISOString().slice(0, 10);
+
+/** Every day from `first` to `last` ("2026-12-01"), the silent ones at zero: a short period day by day. */
+export function daySeries(days: Day[], first: string, last: string): Day[] {
+  const counts = new Map(days.map((d) => [d.period, d.listenCount]));
+  const series: Day[] = [];
+  for (let t = Date.parse(first); t <= Date.parse(last); t += DAY_MS) {
+    const period = new Date(t).toISOString().slice(0, 10);
+    series.push({ period, listenCount: counts.get(period) ?? 0 });
+  }
+  return series;
+}
+
+/** The periods short enough to be read day by day. */
+export const isDaily = (period: ExplorerPeriod) =>
+  period === "this_week" || period === "this_month";

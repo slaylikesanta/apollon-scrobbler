@@ -12,6 +12,17 @@ describe("stats ranges", () => {
     expect(() => parseRange("decade")).toThrow(ApiError);
   });
 
+  test("a calendar year is a range: whole when past, so far when current, none before 2000", () => {
+    expect(parseRange("2025")).toBe("2025");
+    expect(() => parseRange("1970")).toThrow(ApiError);
+    expect(() => parseRange("20255")).toThrow(ApiError);
+    expect(rangeWindow("2025", NOW)).toEqual({
+      fromTs: ts("2025-01-01T00:00:00Z"),
+      toTs: ts("2025-12-31T23:59:59Z"),
+    });
+    expect(rangeWindow("2026", NOW)).toEqual({ fromTs: ts("2026-01-01T00:00:00Z"), toTs: NOW });
+  });
+
   test.each([
     ["all_time", "1970-01-01T00:00:00Z", null],
     ["this_week", "2026-11-16T00:00:00Z", null],

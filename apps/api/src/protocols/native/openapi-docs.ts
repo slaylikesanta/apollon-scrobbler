@@ -382,7 +382,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getTrack",
     tag: "Pages",
     description:
-      'Everything about one track (artist + title) over the range: listen count, first listen ("since when") and last listen, and plays per month. 404 when it was not played in the range.',
+      'Everything about one track (artist + title) over the range: listen count, first listen ("since when") and last listen, and plays per month (per day too with `granularity=day`). 404 when it was not played in the range.',
   },
 };
 
@@ -391,7 +391,7 @@ export const PARAMETERS: Record<string, string> = {
   userName:
     "The user's name, case-insensitive. A private profile is readable only with its owner's token or session; anyone else gets 404.",
   range:
-    "Time range. `this_*` = current period so far; `week`, `month`, `quarter`, `half_yearly`, `year` = last complete one; `all_time` = everything (UTC).",
+    "Time range. `this_*` = current period so far; `week`, `month`, `quarter`, `half_yearly`, `year` = last complete one; `all_time` = everything; a year (`2025`) = that calendar year, so far for the current one (UTC).",
   utcOffset:
     "Minutes east of UTC so hours and days follow local time (Paris: 60 in winter, 120 in summer).",
   limit: "How many items to return.",

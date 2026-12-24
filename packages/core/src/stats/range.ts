@@ -1,6 +1,7 @@
 /**
  * ListenBrainz stats ranges, computed in UTC.
  * `this_*` = the current period up to now; `week`, `month`, `quarter`, `half_yearly`, `year` = the last complete period.
+ * A calendar year ("2025") is this server's own: the whole year, or the year so far.
  */
 import type { StatsRange, TimeWindow } from "@scrobbler/types";
 import { ApiError } from "../errors/index.ts";
@@ -17,10 +18,15 @@ export const STATS_RANGES: readonly StatsRange[] = [
   "all_time",
 ];
 
+/** A calendar year as a range: four digits, of this century (no window then starts where `all_time` does). */
+const isYear = (range: string): range is `${number}` => /^20\d\d$/.test(range);
+
 export function parseRange(raw: string | undefined): StatsRange {
   const range = raw ?? "all_time";
-  if (!STATS_RANGES.includes(range as StatsRange)) {
-    throw ApiError.badRequest(`Invalid range: ${range}. Valid ranges: ${STATS_RANGES.join(", ")}.`);
+  if (!STATS_RANGES.includes(range as StatsRange) && !isYear(range)) {
+    throw ApiError.badRequest(
+      `Invalid range: ${range}. Valid ranges: ${STATS_RANGES.join(", ")}, or a year (2025).`,
+    );
   }
   return range as StatsRange;
 }
@@ -41,6 +47,11 @@ export function rangeWindow(range: StatsRange, now: number): TimeWindow {
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth();
   const until = (endMs: number) => sec(endMs) - 1;
+  if (isYear(range)) {
+    const year = Number(range);
+    // The current year stops now, like `this_year`; a year to come is empty.
+    return { fromTs: sec(utc(year, 0)), toTs: Math.min(until(utc(year + 1, 0)), now) };
+  }
 
   switch (range) {
     case "all_time":

@@ -3,13 +3,19 @@
   large, a sentence with their figures, top tracks table, albums), an album (cover, tracks table) or a track (month by month, all time).
 -->
 <script lang="ts">
-  import { formatCount, formatDate, formatPeriodMonth, formatPlays } from "../../lib/format/index.ts";
+  import {
+    formatCount,
+    formatDate,
+    formatDayString,
+    formatPeriodMonth,
+    formatPlays,
+    formatWeekday,
+  } from "../../lib/format/index.ts";
   import { rangeLabel } from "../../lib/ranges.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
   import {
     Bars,
-    CoverGrid,
     Empty,
     Figures,
     PageHead,
@@ -21,15 +27,18 @@
   } from "../../ui/kit/index.ts";
   import { FirstLast } from "../listens/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
+  import ArtistLists from "./ArtistLists.svelte";
   import Ranking from "./Ranking.svelte";
   import Sources from "./Sources.svelte";
   import type { ExplorerData } from "./load.ts";
   import {
-    albumGroups,
     artistStatement,
+    daySeries,
+    explorerPeriodOptions,
+    isDaily,
+    isoDay,
     monthSeries,
     monthTicks,
-    periodOptions,
     trackStatement,
   } from "./model.ts";
 
@@ -55,7 +64,7 @@
   <PeriodSelect
     label={m.period_label()}
     value={periode}
-    options={periodOptions()}
+    options={explorerPeriodOptions(data.years, new Date().getUTCFullYear(), periode)}
     href={(v) => explorerPath({ periode: v as typeof periode, vue: data.view, artiste, album, titre })}
   />
 {/snippet}
@@ -105,41 +114,9 @@
         {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
       </div>
 
-      <div class="pad stack">
-        {#if a.topTracks.length > 0}
-          <Section title={m.top_tracks()}>
-            <TrackTable
-              title={m.col_title()}
-              extra={m.col_album()}
-              value={m.col_listens()}
-              items={a.topTracks.map((t) => ({
-                title: t.track,
-                extra: t.album ?? "",
-                extraHref: t.album ? explorerPath({ periode, artiste: t.artist, album: t.album }) : undefined,
-                detail: formatCount(t.listenCount),
-                href: explorerPath({ periode, artiste: t.artist, titre: t.track }),
-                // The sleeve is under the artist whose track it is, not the guest whose page this is.
-                lookup: { kind: "album", artist: pageArtist(t.artist), album: t.album, track: t.track },
-              }))}
-            />
-          </Section>
-        {/if}
-        {#each albumGroups(a.albums) as group (group.kind)}
-          <Section
-            title={group.kind === "albums" ? m.artist_albums() : m.artist_singles()}
-          >
-            <CoverGrid
-              items={group.items.map((al) => ({
-                title: al.album,
-                detail: formatPlays(al.listenCount),
-                href: explorerPath({ periode, artiste: al.artist, album: al.album }),
-                mbid: al.releaseMbid,
-                lookup: { kind: "album", artist: al.artist, album: al.album },
-              }))}
-            />
-          </Section>
-        {/each}
-      </div>
+      {#key `${a.artist} ${periode}`}
+        <div class="pad stack"><ArtistLists {owner} first={a} {periode} /></div>
+      {/key}
     </div>
   {:else if data.artistEver}
     <!-- Not heard in the period: who it is and when they were heard, then the way to all time. -->
@@ -159,21 +136,25 @@
   {/if}
 {/snippet}
 
+{#snippet albumHead(artist: string, al: NonNullable<ExplorerData["album"]>)}
+  <div class="topline"><span class="kind">{m.field_album()}</span>{@render picker()}</div>
+  <header class="sleeve-hero">
+    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--radius-l)" /></span>
+    <div class="hero-text">
+      <h1>{al.album}</h1>
+      <a class="by" href={explorerPath({ periode, artiste: artist })}>
+        <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
+      </a>
+    </div>
+  </header>
+{/snippet}
+
 {#snippet albumStep(artist: string, name: string)}
   {#if data.album}
     {@const al = data.album}
     <div class="page">
       <div class="pad detail-head">
-        <div class="topline"><span class="kind">{m.field_album()}</span>{@render picker()}</div>
-        <header class="sleeve-hero">
-          <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--radius-l)" /></span>
-          <div class="hero-text">
-            <h1>{al.album}</h1>
-            <a class="by" href={explorerPath({ periode, artiste: artist })}>
-              <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
-            </a>
-          </div>
-        </header>
+        {@render albumHead(artist, al)}
         <Statement text={artistStatement({ listenCount: al.listenCount, trackCount: al.tracks.length }, periode)} />
       </div>
       <div class="pad stack">
@@ -193,9 +174,39 @@
         </Section>
       </div>
     </div>
+  {:else if data.albumEver}
+    <!-- Not heard in the period: the album as it is, then the way to all time. -->
+    <div class="page">
+      <div class="pad detail-head">{@render albumHead(artist, data.albumEver)}</div>
+      {@render nothing(name)}
+    </div>
   {:else}
     {@render nothing(name)}
   {/if}
+{/snippet}
+
+{#snippet trackHead(t: NonNullable<ExplorerData["track"]>, ever: NonNullable<ExplorerData["track"]>)}
+  <div class="topline"><span class="kind">{m.field_track()}</span>{@render picker()}</div>
+  <header class="sleeve-hero">
+    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--radius-l)" /></span>
+    <div class="hero-text">
+      <h1>{t.track}</h1>
+      <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
+        <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
+      </a>
+    </div>
+  </header>
+{/snippet}
+
+{#snippet trackDates(ever: NonNullable<ExplorerData["track"]>)}
+  <div class="dates">
+    <Figures
+      figures={[
+        { label: m.stat_first(), value: ever.firstListenedAt ? formatDate(ever.firstListenedAt) : "—" },
+        { label: m.stat_last(), value: ever.lastListenedAt ? formatDate(ever.lastListenedAt) : "—" },
+      ]}
+    />
+  </div>
 {/snippet}
 
 {#snippet trackStep(name: string)}
@@ -205,18 +216,12 @@
     {@const months = monthSeries(t.byMonth)}
     {@const ticks = monthTicks(months.map((x) => x.period))}
     {@const peak = months.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), months[0])}
+    <!-- A week or a month day by day, from its first day to today. -->
+    {@const days = isDaily(periode) ? daySeries(t.byDay, isoDay(t.from, data.utcOffset), isoDay(t.to, data.utcOffset)) : []}
+    {@const best = days.reduce((top, x) => (x.listenCount > (top?.listenCount ?? 0) ? x : top), days[0])}
     <div class="page">
       <div class="pad detail-head">
-        <div class="topline"><span class="kind">{m.field_track()}</span>{@render picker()}</div>
-        <header class="sleeve-hero">
-          <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--radius-l)" /></span>
-          <div class="hero-text">
-            <h1>{t.track}</h1>
-            <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
-              <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
-            </a>
-          </div>
-        </header>
+        {@render trackHead(t, ever)}
         <Statement
           text={trackStatement(
             t.listenCount,
@@ -224,16 +229,29 @@
             peak && t.byMonth.length > 1 ? { month: formatPeriodMonth(peak.period), listenCount: peak.listenCount } : null,
           )}
         />
-        <div class="dates">
-          <Figures
-            figures={[
-              { label: m.stat_first(), value: ever.firstListenedAt ? formatDate(ever.firstListenedAt) : "—" },
-              { label: m.stat_last(), value: ever.lastListenedAt ? formatDate(ever.lastListenedAt) : "—" },
-            ]}
-          />
-        </div>
+        {@render trackDates(ever)}
       </div>
-      {#if months.length > 1}
+      {#if days.length > 1}
+        <div class="pad stack">
+          <Section title={m.explore_by_day()}>
+            <Bars
+              height={180}
+              ticks={days.length > 7}
+              bars={days.map((x, i) => ({
+                label:
+                  days.length <= 7
+                    ? formatWeekday(x.period)
+                    : i === 0 || i === days.length - 1 || (i % 7 === 0 && i < days.length - 4)
+                      ? formatDayString(x.period)
+                      : "",
+                value: x.listenCount,
+                title: `${formatWeekday(x.period)} ${formatDayString(x.period)} · ${formatPlays(x.listenCount)}`,
+                highlight: x === best,
+              }))}
+            />
+          </Section>
+        </div>
+      {:else if months.length > 1}
         <div class="pad stack">
           <Section title={m.explore_by_month()}>
             <Bars
@@ -249,6 +267,15 @@
           </Section>
         </div>
       {/if}
+    </div>
+  {:else if data.trackEver && data.trackEver.listenCount > 0}
+    <!-- Not heard in the period: the track as it is and when it was heard, then the way to all time. -->
+    <div class="page">
+      <div class="pad detail-head">
+        {@render trackHead(data.trackEver, data.trackEver)}
+        {@render trackDates(data.trackEver)}
+      </div>
+      {@render nothing(name)}
     </div>
   {:else if periode !== "all_time"}
     {@render nothing(name)}

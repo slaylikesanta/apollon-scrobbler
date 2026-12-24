@@ -27,21 +27,26 @@ const range = {
   name: "range",
   in: "query",
   schema: {
-    enum: [
-      "this_week",
-      "this_month",
-      "this_year",
-      "week",
-      "month",
-      "quarter",
-      "half_yearly",
-      "year",
-      "all_time",
+    anyOf: [
+      {
+        enum: [
+          "this_week",
+          "this_month",
+          "this_year",
+          "week",
+          "month",
+          "quarter",
+          "half_yearly",
+          "year",
+          "all_time",
+        ],
+      },
+      { type: "string", pattern: "^20\\d\\d$" },
     ],
     default: "all_time",
   },
   description:
-    "this_* = current period so far; week, month, quarter, half_yearly, year = last complete one (UTC).",
+    "this_* = current period so far; week, month, quarter, half_yearly, year = last complete one; a year (2025) = that calendar year (UTC).",
 };
 const secured = [{ token: [] }, { session: [] }];
 
@@ -676,12 +681,17 @@ const insightPaths = {
   ),
   "/users/{userName}/tracks/{artistName}/{trackName}": insight(
     "A track page",
-    "Totals, first and last listen, and plays per month.",
+    "Totals, first and last listen, and plays per month, or per day too.",
     [
       pathParam("artistName", "Exact artist name, URL-encoded."),
       pathParam("trackName", "Exact track title, URL-encoded."),
       range,
       utcOffsetParam,
+      q(
+        "granularity",
+        { enum: ["day", "month"], default: "month" },
+        "`day` also fills `byDay`, for a short range.",
+      ),
     ],
     {
       ...rangeProps,
@@ -700,6 +710,15 @@ const insightPaths = {
       lastListenedAt: { type: ["integer", "null"] },
       byMonth: {
         type: "array",
+        items: {
+          type: "object",
+          properties: { period: { type: "string" }, listenCount: { type: "integer" } },
+        },
+      },
+      byDay: {
+        type: "array",
+        description:
+          "Plays per local day (`2026-12-03`), days without a listen omitted; empty unless `granularity=day`.",
         items: {
           type: "object",
           properties: { period: { type: "string" }, listenCount: { type: "integer" } },
@@ -1472,7 +1491,13 @@ const baseDocument = {
             description: "Exact artist name, URL-encoded.",
           },
           range,
-          { name: "limit", in: "query", schema: { type: "integer", default: 25, maximum: 100 } },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", default: 25, maximum: 1000 },
+            description:
+              "How many tracks and how many albums to return: up to 1000, for the whole list.",
+          },
         ],
         responses: {
           "200": ok("Artist", {

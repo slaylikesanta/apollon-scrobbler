@@ -80,6 +80,8 @@ export type StatsRange =
   | "quarter"
   | "half_yearly"
   | "year"
-  | "all_time";
+  | "all_time"
+  /** One calendar year, "2025": this server's own, ListenBrainz has none. */
+  | `${number}`;
 
 export type StatsEntity = "artists" | "recordings" | "releases";

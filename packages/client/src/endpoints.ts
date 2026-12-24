@@ -150,7 +150,7 @@ export function createEndpoints(http: Http) {
         name: string,
         artist: string,
         track: string,
-        q: { range?: T.Range; utcOffset?: number } = {},
+        q: { range?: T.Range; utcOffset?: number; granularity?: "day" | "month" } = {},
       ) => http.get<T.TrackPage>(`${user(name)}/tracks/${segment(artist)}/${segment(track)}`, q),
     },
   };

@@ -16,6 +16,8 @@ import { parseRange, rangeWindow } from "./range.ts";
 
 const DEFAULT_COUNT = 25;
 const MAX_COUNT = 100;
+/** An artist's page can list all of their tracks and albums. */
+const ARTIST_MAX_COUNT = 1000;
 /**
  * Cached results carry the user's data version: a newer one recomputes them (in the background when the app
  * can defer work, see cache/versioned.ts). The TTL bounds how long an unused entry is kept.
@@ -164,7 +166,10 @@ export class StatsService {
     artistName: string,
     params: { range?: string | undefined; count?: string | undefined },
   ): Promise<Windowed<ArtistDetail>> {
-    const limit = Math.min(parseNonNegative("count", params.count, DEFAULT_COUNT), MAX_COUNT);
+    const limit = Math.min(
+      parseNonNegative("count", params.count, DEFAULT_COUNT),
+      ARTIST_MAX_COUNT,
+    );
     const result = await this.windowed(
       user,
       `artist:${limit}:${artistName}`,

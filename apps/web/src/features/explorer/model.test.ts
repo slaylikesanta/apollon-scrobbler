@@ -3,6 +3,9 @@ import { statementText } from "../../ui/kit/statement.ts";
 import {
   albumGroups,
   artistStatement,
+  daySeries,
+  explorerPeriodOptions,
+  isoDay,
   isPeriod,
   monthSeries,
   monthTicks,
@@ -34,6 +37,39 @@ describe("explorer state", () => {
     expect(isPeriod("this_week")).toBe(true);
     expect(isPeriod("quarter")).toBe(false);
   });
+
+  test("a year listened is a period of the explorer", () => {
+    expect(parseExplorerSearch({ period: "2025" }).periode).toBe("2025");
+    expect(parseExplorerSearch({ period: "1999" }).periode).toBeUndefined();
+    // Newest first after the four periods, without the current year ("Cette année" is it).
+    expect(
+      explorerPeriodOptions([2026, 2025, 2019], 2026, "this_month").map((o) => o.value),
+    ).toEqual(["this_week", "this_month", "this_year", "all_time", "2025", "2019"]);
+    // A year from the address is listed even with no listen.
+    expect(
+      explorerPeriodOptions([2025], 2026, "2021")
+        .map((o) => o.value)
+        .slice(4),
+    ).toEqual(["2025", "2021"]);
+    expect(statementText(artistStatement({ listenCount: 3, trackCount: 2 }, "2025"))).toContain(
+      "2025",
+    );
+  });
+});
+
+test("a short period day by day: every day from the first to the last, in local days", () => {
+  expect(isoDay(Date.parse("2026-11-30T23:30:00Z") / 1000, 60)).toBe("2026-12-01");
+  expect(
+    daySeries([{ period: "2026-12-02", listenCount: 4 }], "2026-12-01", "2026-12-04").map((d) => [
+      d.period,
+      d.listenCount,
+    ]),
+  ).toEqual([
+    ["2026-12-01", 0],
+    ["2026-12-02", 4],
+    ["2026-12-03", 0],
+    ["2026-12-04", 0],
+  ]);
 });
 
 test("an artist's releases: albums first, then singles and EPs; empty groups dropped", () => {
