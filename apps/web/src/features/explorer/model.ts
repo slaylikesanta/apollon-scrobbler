@@ -95,19 +95,66 @@ export const artistStatement = (a: { listenCount: number; trackCount: number }, 
   });
 
 /**
- * The sentence under a track's title: its listens ever, and its best month when there is more than one
- * month to compare. "17 écoutes en tout. Meilleur mois : déc. 2026, avec 9 écoutes."
+ * The sentence under a track's title: its listens in the period, and its best month when there is more than
+ * one month to compare. "17 écoutes cette année. Meilleur mois : déc. 2026, avec 9 écoutes."
  */
 export function trackStatement(
   listenCount: number,
+  period: Period,
   peak: { month: string; listenCount: number } | null,
 ): string {
   const plays = strong(formatPlays(listenCount));
+  const when = rangeLead(period).toLocaleLowerCase();
   return peak
     ? m.track_statement_peak({
         plays,
+        period: when,
         month: strong(peak.month),
         count: formatPlays(peak.listenCount),
       })
-    : m.track_statement({ plays });
+    : m.track_statement({ plays, period: when });
+}
+
+interface Month {
+  /** "2025-03" */
+  period: string;
+  listenCount: number;
+}
+
+/**
+ * Every month from the first to the last one listened, the silent ones at zero, so a chart keeps the pace
+ * of the calendar: a year without a listen is a gap, not two neighbouring columns.
+ */
+export function monthSeries(months: Month[]): Month[] {
+  const counts = new Map(months.map((x) => [x.period, x.listenCount]));
+  const sorted = [...counts.keys()].sort();
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  if (!first || !last) return [];
+  const index = (period: string) => {
+    const [y, mo] = period.split("-").map(Number);
+    return (y ?? 0) * 12 + (mo ?? 1) - 1;
+  };
+  const series: Month[] = [];
+  for (let i = index(first); i <= index(last); i++) {
+    const period = `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+    series.push({ period, listenCount: counts.get(period) ?? 0 });
+  }
+  return series;
+}
+
+/**
+ * What is written under each column of a month-by-month chart: the first and the last month in full, and
+ * between them the year at each January that has room before the next label.
+ */
+export function monthTicks(periods: string[]): ("month" | "year" | null)[] {
+  const n = periods.length;
+  const wide = Math.ceil(n * 0.22);
+  let free = wide;
+  return periods.map((period, i) => {
+    if (i === 0 || i === n - 1) return "month";
+    if (!period.endsWith("-01") || i < free || i > n - 1 - wide) return null;
+    free = i + Math.ceil(n * 0.12);
+    return "year";
+  });
 }

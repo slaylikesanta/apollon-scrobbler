@@ -23,7 +23,14 @@
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import Ranking from "./Ranking.svelte";
   import type { ExplorerData } from "./load.ts";
-  import { albumGroups, artistStatement, periodOptions, trackStatement } from "./model.ts";
+  import {
+    albumGroups,
+    artistStatement,
+    monthSeries,
+    monthTicks,
+    periodOptions,
+    trackStatement,
+  } from "./model.ts";
 
   let { data, owner }: { data: ExplorerData; owner: string } = $props();
 
@@ -188,10 +195,13 @@
 {#snippet trackStep(name: string)}
   {#if data.track && data.track.listenCount > 0}
     {@const t = data.track}
-    {@const peak = t.byMonth.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), t.byMonth[0])}
+    {@const ever = data.trackEver ?? t}
+    {@const months = monthSeries(t.byMonth)}
+    {@const ticks = monthTicks(months.map((x) => x.period))}
+    {@const peak = months.reduce((best, x) => (x.listenCount > (best?.listenCount ?? 0) ? x : best), months[0])}
     <div class="page">
       <div class="pad detail-head">
-        <div class="topline"><span class="kind">{m.field_track()}</span></div>
+        <div class="topline"><span class="kind">{m.field_track()}</span>{@render picker()}</div>
         <header class="sleeve-hero">
           <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), track: t.track }} radius="var(--radius-l)" /></span>
           <div class="hero-text">
@@ -204,26 +214,27 @@
         <Statement
           text={trackStatement(
             t.listenCount,
+            periode,
             peak && t.byMonth.length > 1 ? { month: formatPeriodMonth(peak.period), listenCount: peak.listenCount } : null,
           )}
         />
         <div class="dates">
           <Figures
             figures={[
-              { label: m.stat_first(), value: t.firstListenedAt ? formatDate(t.firstListenedAt) : "—" },
-              { label: m.stat_last(), value: t.lastListenedAt ? formatDate(t.lastListenedAt) : "—" },
+              { label: m.stat_first(), value: ever.firstListenedAt ? formatDate(ever.firstListenedAt) : "—" },
+              { label: m.stat_last(), value: ever.lastListenedAt ? formatDate(ever.lastListenedAt) : "—" },
             ]}
           />
         </div>
       </div>
-      {#if t.byMonth.length > 1}
+      {#if months.length > 1}
         <div class="pad stack">
           <Section title={m.explore_by_month()}>
             <Bars
               height={180}
-              labelEvery={Math.max(1, Math.ceil(t.byMonth.length / 12))}
-              bars={t.byMonth.map((x) => ({
-                label: formatPeriodMonth(x.period),
+              ticks
+              bars={months.map((x, i) => ({
+                label: ticks[i] === "month" ? formatPeriodMonth(x.period) : ticks[i] === "year" ? x.period.slice(0, 4) : "",
                 value: x.listenCount,
                 title: `${formatPeriodMonth(x.period)} · ${formatPlays(x.listenCount)}`,
                 highlight: x === peak,
@@ -233,6 +244,8 @@
         </div>
       {/if}
     </div>
+  {:else if periode !== "all_time"}
+    {@render nothing(name)}
   {:else}
     <div class="pad"><Empty>{m.explore_track_never()} ({name})</Empty></div>
   {/if}

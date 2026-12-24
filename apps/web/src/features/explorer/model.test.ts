@@ -4,6 +4,8 @@ import {
   albumGroups,
   artistStatement,
   isPeriod,
+  monthSeries,
+  monthTicks,
   parseExplorerSearch,
   trackStatement,
 } from "./model.ts";
@@ -55,12 +57,41 @@ test("an artist's sentence: listens in the period, the tracks behind them", () =
   );
 });
 
-test("a track's sentence: listens ever, the best month when there is one", () => {
+test("a track's sentence: listens in the period, the best month when there is one", () => {
   expect(
-    statementText(trackStatement(17, { month: "déc. 2026", listenCount: 9 })).replace(
+    statementText(trackStatement(17, "this_year", { month: "déc. 2026", listenCount: 9 })).replace(
       /[\u202f\u00a0]/g,
       " ",
     ),
-  ).toBe("17 écoutes en tout. Meilleur mois : déc. 2026, avec 9 écoutes.");
-  expect(statementText(trackStatement(1, null))).toBe("1 écoute en tout.");
+  ).toBe("17 écoutes cette année. Meilleur mois : déc. 2026, avec 9 écoutes.");
+  expect(statementText(trackStatement(1, "all_time", null))).toBe("1 écoute depuis toujours.");
+});
+
+test("a chart's months run from the first to the last, the silent ones at zero", () => {
+  expect(
+    monthSeries([
+      { period: "2024-11", listenCount: 4 },
+      { period: "2025-02", listenCount: 1 },
+    ]),
+  ).toEqual([
+    { period: "2024-11", listenCount: 4 },
+    { period: "2024-12", listenCount: 0 },
+    { period: "2025-01", listenCount: 0 },
+    { period: "2025-02", listenCount: 1 },
+  ]);
+  expect(monthSeries([])).toEqual([]);
+});
+
+test("a chart names its first and last months, and the years that have room between", () => {
+  const periods = monthSeries([
+    { period: "2024-11", listenCount: 1 },
+    { period: "2026-12", listenCount: 1 },
+  ]).map((x) => x.period);
+  const ticks = monthTicks(periods);
+  expect(ticks[0]).toBe("month");
+  expect(ticks.at(-1)).toBe("month");
+  // January 2025 is too close to the first label; January 2026 has room.
+  expect(ticks[periods.indexOf("2025-01")]).toBeNull();
+  expect(ticks[periods.indexOf("2026-01")]).toBe("year");
+  expect(ticks.filter(Boolean)).toHaveLength(3);
 });

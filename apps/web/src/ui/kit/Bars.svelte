@@ -1,13 +1,30 @@
 <!--
   The one chart of the site: a column per value, the highest in the accent, the others grey.
   Above it, the value of the column under the pointer or the finger (the highest one at rest).
-  Labels under every `labelEvery`-th column.
+  Labels under every `labelEvery`-th column, centred and cut to its width; with `ticks`, the labels the
+  caller left are written in full from their column's left edge, like the marks of an axis (the last
+  column's ends at the chart's right edge), over a baseline that shows the empty columns; its columns
+  keep a width worth looking at, so a long chart slides sideways on a narrow screen, opened around its highest column.
 -->
 <script lang="ts">
   import type { Bar } from "./items.ts";
 
-  let { bars, height = 140, labelEvery = 1 }: { bars: Bar[]; height?: number; labelEvery?: number } =
-    $props();
+  let {
+    bars,
+    height = 140,
+    labelEvery = 1,
+    ticks = false,
+  }: { bars: Bar[]; height?: number; labelEvery?: number; ticks?: boolean } = $props();
+  /** With `ticks`, the least a column is wide: past the screen's width, the chart slides. */
+  const COLUMN = 18;
+  const GAP = 4;
+  const minWidth = $derived(ticks ? bars.length * COLUMN + (bars.length - 1) * GAP : 0);
+  let scroller: HTMLElement | undefined = $state();
+  $effect(() => {
+    if (!scroller || !minWidth) return;
+    const peak = Math.max(0, bars.findIndex((b) => b.highlight));
+    scroller.scrollLeft = (peak + 0.5) * (COLUMN + GAP) - scroller.clientWidth / 2;
+  });
   const max = $derived(Math.max(1, ...bars.map((b) => b.value)));
   let active: number | null = $state(null);
   /** The column under the pointer or the finger. */
@@ -20,8 +37,10 @@
   );
 </script>
 
-<div class="chart">
+<div class={["chart", { ticks }]}>
   <p class="readout num" aria-live="polite">{shown?.title ?? " "}</p>
+  <div class="scroll" bind:this={scroller}>
+  <div class="track" style:min-width="{minWidth}px">
   <div
     class="bars"
     role="img"
@@ -43,8 +62,10 @@
   </div>
   <div class="labels" aria-hidden="true" style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))">
     {#each bars as bar, i (i)}
-      <span class={{ on: active === i || (active === null && bar.highlight) }}>{i % labelEvery === 0 ? bar.label : ""}</span>
+      <span class={{ on: !ticks && (active === i || (active === null && bar.highlight)) }}>{i % labelEvery === 0 ? bar.label : ""}</span>
     {/each}
+  </div>
+  </div>
   </div>
 </div>
 
@@ -63,6 +84,14 @@
   .labels {
     display: grid;
     gap: 4px;
+  }
+  .scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .track {
+    display: grid;
+    gap: 8px;
   }
   .col {
     display: flex;
@@ -89,6 +118,17 @@
     font-size: var(--text-label);
     text-align: center;
     white-space: nowrap;
+  }
+  .ticks .labels span {
+    overflow: visible;
+    text-align: left;
+  }
+  .ticks .labels span:last-child:not(:first-child) {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .ticks .bars {
+    border-bottom: 1px solid var(--line);
   }
   .labels span.on {
     color: var(--ink);

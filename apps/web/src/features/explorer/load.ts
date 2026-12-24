@@ -20,7 +20,12 @@ export async function loadExplorer(
       api.library.artist(userName, artiste ?? "", { range: r, limit }),
       () => null,
     );
-  const [top, artist, ever, albumPage, track] = await Promise.all([
+  const trackPage = (r: typeof range) =>
+    orEmpty<TrackPage | null>(
+      api.library.track(userName, artiste ?? "", titre ?? "", { range: r, utcOffset }),
+      () => null,
+    );
+  const [top, artist, ever, albumPage, track, trackEver] = await Promise.all([
     artiste ? null : api.stats.top(userName, VIEWS[view], { range, limit: 50 }),
     artiste ? artistPage(range, 30) : null,
     // The artist's page always shows the first and last listens of all time, whatever the period.
@@ -31,15 +36,9 @@ export async function loadExplorer(
           () => null,
         )
       : null,
-    artiste && titre
-      ? orEmpty<TrackPage | null>(
-          api.library.track(userName, artiste, titre, {
-            range: "all_time",
-            utcOffset,
-          }),
-          () => null,
-        )
-      : null,
+    artiste && titre ? trackPage(range) : null,
+    // Like the artist's: the track's first and last listens are those of all time.
+    artiste && titre && range !== "all_time" ? trackPage("all_time") : null,
   ]);
   return {
     range,
@@ -51,6 +50,8 @@ export async function loadExplorer(
     artistEver: ever ?? artist,
     album: albumPage,
     track,
+    /** The track over all time, for its first and last listens. */
+    trackEver: trackEver ?? track,
   };
 }
 
