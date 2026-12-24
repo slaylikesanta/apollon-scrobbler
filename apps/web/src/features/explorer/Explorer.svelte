@@ -40,9 +40,9 @@
   const views = $derived(
     (
       [
-        ["artistes", m.stat_artists()],
+        ["artists", m.stat_artists()],
         ["albums", m.stat_albums()],
-        ["titres", m.stat_tracks()],
+        ["tracks", m.stat_tracks()],
       ] as const
     ).map(([vue, label]) => ({ label, href: explorerPath({ periode, vue }), current: vue === data.view })),
   );

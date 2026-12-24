@@ -20,7 +20,7 @@ test("the statement: the period, minutes and listens, then the leading artist as
   expect(nbsp(statementText(sentence))).toBe(
     "Ce mois-ci, tu as écouté 3 834 minutes de musique en 1 204 écoutes. JUL en tête, avec 25 % de tes écoutes.",
   );
-  expect(sentence).toContain("artiste=JUL");
+  expect(sentence).toContain("artist=JUL");
 });
 
 test("listens alone when no player reported durations; no artist on an empty top", () => {

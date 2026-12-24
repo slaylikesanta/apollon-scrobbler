@@ -20,13 +20,13 @@ export interface NavLink {
 }
 
 const BY_PREFIX: [string, Section][] = [
-  ["/explorer", "explorer"],
+  ["/explore", "explorer"],
   ["/retrospective", "retrospective"],
-  ["/historique", "history"],
-  ["/favoris", "favourites"],
-  ["/perdus-de-vue", "lost"],
-  ["/recherche", "search"],
-  ["/reglages", "settings"],
+  ["/history", "history"],
+  ["/favourites", "favourites"],
+  ["/lost", "lost"],
+  ["/search", "search"],
+  ["/settings", "settings"],
 ];
 
 export function sectionOf(pathname: string): Section | null {

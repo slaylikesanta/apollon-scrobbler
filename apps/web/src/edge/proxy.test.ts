@@ -9,7 +9,7 @@ describe("isApiPath", () => {
     "%s goes to the API",
     (path) => expect(isApiPath(path)).toBe(true),
   );
-  test.each(["/", "/connexion", "/u/jules/stats", "/v10", "/1x", "/api/other"])(
+  test.each(["/", "/login", "/u/jules/stats", "/v10", "/1x", "/api/other"])(
     "%s is a page",
     (path) => expect(isApiPath(path)).toBe(false),
   );

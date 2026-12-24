@@ -32,9 +32,9 @@
   const periode = $derived(data.period);
   const year = new Date().getUTCFullYear();
 
-  const artists = $derived(topItems("artistes", data.artists, periode).slice(0, 5));
+  const artists = $derived(topItems("artists", data.artists, periode).slice(0, 5));
   const albums = $derived(topItems("albums", data.albums, periode));
-  const tracks = $derived(topItems("titres", data.tracks, periode));
+  const tracks = $derived(topItems("tracks", data.tracks, periode));
   const loved = $derived(lovedSet(data.loved));
   const empty = $derived(data.summary.listenCount === 0);
   // What plays now, else the last listen: the first thing the page says.
@@ -109,7 +109,7 @@
   {/if}
 
   {#if tracks.length > 0}
-    <Section title={m.top_tracks()} href={explorerPath({ periode, vue: "titres" })}>
+    <Section title={m.top_tracks()} href={explorerPath({ periode, vue: "tracks" })}>
       <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={m.col_listens()} />
     </Section>
   {/if}

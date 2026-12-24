@@ -2,6 +2,7 @@ export {
   explorerPath,
   type ExplorerTarget,
   favouritesPath,
+  formerPath,
   historyPath,
   homePath,
   isYearListSlug,

@@ -45,7 +45,7 @@ describe("OAuth for MCP clients", () => {
     const res = await api.request(authorizeUrl(clientId, "x".repeat(43)));
     expect(res.status).toBe(302);
     const signIn = new URL(res.headers.get("location")!, ORIGIN);
-    expect(signIn.pathname).toBe("/connexion");
+    expect(signIn.pathname).toBe("/login");
 
     // The sign-in page sends the signed query back; the answer continues the authorization.
     const resumed = await api.json("/api/auth/sign-in/email", {
@@ -59,7 +59,7 @@ describe("OAuth for MCP clients", () => {
     });
     expect(resumed.status, JSON.stringify(resumed.body)).toBe(200);
     expect(resumed.body.redirect).toBe(true);
-    expect(resumed.body.url).toMatch(/^\/autoriser\?/);
+    expect(resumed.body.url).toMatch(/^\/consent\?/);
   });
 
   test("the access token is a JWT for the MCP server that the API accepts as Alice", async () => {

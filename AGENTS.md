@@ -41,7 +41,8 @@ packages/
 - SvelteKit (Svelte 5 runes) on Cloudflare Workers (`@sveltejs/adapter-cloudflare`, pinned). Kit's config lives in `vite.config.ts`
   (no svelte.config.js); `tsconfig.json` extends `$app/tsconfig` and maps `.svelte` files for TypeScript 7 (`contentMappers`).
 - A personal instance: every screen shows the owner's profile (`locals.owner`, from GET /v1/instance, cached once known). No
-  landing page and no per-user URLs (`/u/...` redirects to the matching screen). Before the first account, `/inscription`.
+  landing page and no per-user URLs (`/u/...` redirects to the matching screen). Addresses and their parameters are in
+  English (`/history?before=`, `/explore?artist=&track=`); the former French ones redirect (`formerPath`, in the hook). Before the first account, `/signup`.
 - `src/hooks.server.ts` is the Worker's request path: `/covers` and the API paths are relayed (`src/edge`, service binding `API`;
   `API_ORIGIN` in `.dev.vars` for local dev; the API's own `.dev.vars` then needs `BASE_URL=http://localhost:3001`, or Better
   Auth refuses sign-in with 403 "Invalid origin"), then `locals` (api, utcOffset, owner) and Paraglide's language. Libraries that
@@ -77,8 +78,8 @@ packages/
 ## MCP server (apps/mcp)
 
 - Auth: Better Auth's `mcp` plugin (packages/auth) makes the API an OAuth 2.1 server (dynamic client registration, PKCE,
-  JWT access tokens audience-bound to `<origin>/mcp`); the web front hosts its login (`/connexion`) and consent
-  (`/autoriser`) pages and relays `/.well-known/oauth-*` to the API. The API accepts those JWTs like API keys
+  JWT access tokens audience-bound to `<origin>/mcp`); the web front hosts its login (`/login`) and consent
+  (`/consent`) pages and relays `/.well-known/oauth-*` to the API. The API accepts those JWTs like API keys
   (`tokenVerifier`), so the MCP Worker just forwards the header, keeping the public origin for the audience check.
 - `src/http/handler.ts` serves `/mcp`: checks `Authorization: Bearer|Token <token>`, resolves the caller once (GET /v1/me,
   cached per isolate for 60 s like the API's own token cache), then builds a fresh `McpServer` + stateless transport per request.
@@ -145,7 +146,7 @@ the container. Better Auth needs its own adapter for that database too.
 
 - Lost artists ("Perdus de vue", core `lost/service.ts`): no listen for `LOST_AFTER_YEARS` and at least `LOST_MIN_LISTENS`
   of them, one at a time on the owner's home,
-  all of them on `/perdus-de-vue`; visitors see both without the buttons. The answer goes to `artist_choices` (0019): `kept` or `hidden`.
+  all of them on `/lost`; visitors see both without the buttons. The answer goes to `artist_choices` (0019): `kept` or `hidden`.
   Hiding never touches listens: every read that names an artist, album or track carries `VISIBLE`
   (`packages/db-d1/src/artists.ts`), which leaves out the artist and the joint credits naming them; a new read must too
   (`apps/api/tests/lost.test.ts` checks every documented one). Plain totals (listens, time, streaks, clock) keep counting them.

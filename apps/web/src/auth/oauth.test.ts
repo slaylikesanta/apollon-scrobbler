@@ -11,7 +11,7 @@ describe("OAuth pages", () => {
     expect(
       oauthRedirect({ redirect: true, url: "https://claude.ai/api/mcp/auth_callback?code=x" }),
     ).toBe("https://claude.ai/api/mcp/auth_callback?code=x");
-    expect(oauthRedirect({ redirect: true, url: "/autoriser?sig=x" })).toBe("/autoriser?sig=x");
+    expect(oauthRedirect({ redirect: true, url: "/consent?sig=x" })).toBe("/consent?sig=x");
     expect(oauthRedirect({ redirect: true, url: "//evil.test" })).toBeNull();
     expect(oauthRedirect({ redirect: false, url: "https://x.test" })).toBeNull();
     expect(oauthRedirect({ redirect: true, url: "javascript:alert(1)" })).toBeNull();

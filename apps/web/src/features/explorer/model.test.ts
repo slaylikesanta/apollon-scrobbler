@@ -13,7 +13,7 @@ import {
 describe("explorer state", () => {
   test("reads only known periods, and an album or track only under an artist", () => {
     expect(
-      parseExplorerSearch({ periode: "year", album: "Moon Safari", titre: "Talisman" }),
+      parseExplorerSearch({ period: "year", album: "Moon Safari", track: "Talisman" }),
     ).toEqual({
       periode: undefined,
       artiste: undefined,
@@ -22,15 +22,15 @@ describe("explorer state", () => {
     });
     expect(
       parseExplorerSearch({
-        periode: "all_time",
-        artiste: "Air",
+        period: "all_time",
+        artist: "Air",
         album: "Moon Safari",
-        titre: "Talisman",
+        track: "Talisman",
       }),
     ).toEqual({ periode: "all_time", artiste: "Air", album: "Moon Safari", titre: "Talisman" });
-    expect(parseExplorerSearch({ vue: "albums" }).vue).toBe("albums");
-    expect(parseExplorerSearch({ vue: "toString" }).vue).toBeUndefined();
-    expect(parseExplorerSearch({ vue: "albums", artiste: "Air" }).vue).toBeUndefined();
+    expect(parseExplorerSearch({ view: "albums" }).vue).toBe("albums");
+    expect(parseExplorerSearch({ view: "toString" }).vue).toBeUndefined();
+    expect(parseExplorerSearch({ view: "albums", artist: "Air" }).vue).toBeUndefined();
     expect(isPeriod("this_week")).toBe(true);
     expect(isPeriod("quarter")).toBe(false);
   });

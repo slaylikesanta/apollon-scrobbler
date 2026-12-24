@@ -377,7 +377,7 @@ export function minutesOrPlays(ms: number, listens: number): string {
 /** The year's sentence: "3 834 minutes" or "1 204 écoutes", whichever the year knows. */
 export const yearAmount = (w: Wrapped) => minutesOrPlays(w.listeningTimeMs, w.listenCount);
 
-/** The year to show from `?annee=`: a whole number between 2002 (the first year the API has) and this one. */
+/** The year to show from `?year=`: a whole number between 2002 (the first year the API has) and this one. */
 export function parseYear(value: string | null, thisYear: number): number {
   const n = Number(value);
   return Number.isInteger(n) && n >= 2002 && n <= thisYear ? n : thisYear;

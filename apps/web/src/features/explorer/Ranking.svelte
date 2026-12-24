@@ -66,7 +66,7 @@
   <Empty>{m.period_empty()}</Empty>
 {:else if view === "albums"}
   <CoverGrid {items} ranked />
-{:else if view === "titres"}
+{:else if view === "tracks"}
   <TrackTable {items} title={m.col_title()} extra={m.col_album()} value={m.col_listens()} />
 {:else}
   <TrackRows {items} ranked round />

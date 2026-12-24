@@ -50,7 +50,7 @@
       await goto(homePath(), { refreshAll: true });
     }
   }
-  const signIn = $derived(`/connexion?redirect=${encodeURIComponent(page.url.pathname + page.url.search)}`);
+  const signIn = $derived(`/login?redirect=${encodeURIComponent(page.url.pathname + page.url.search)}`);
 </script>
 
 <div class="frame">

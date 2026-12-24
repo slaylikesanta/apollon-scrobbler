@@ -5,8 +5,7 @@ import type { PageServerLoad } from "./$types";
 /** Consent page of the OAuth flow (Better Auth's `consentPage`): the signed query stays in the URL. */
 export const load: PageServerLoad = async ({ locals, parent, url }) => {
   const { viewer } = await parent();
-  if (!viewer)
-    redirect(303, `/connexion?redirect=${encodeURIComponent(url.pathname + url.search)}`);
+  if (!viewer) redirect(303, `/login?redirect=${encodeURIComponent(url.pathname + url.search)}`);
   const clientId = url.searchParams.get("client_id");
   let clientName: string | null = null;
   if (clientId) {

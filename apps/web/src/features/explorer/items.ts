@@ -35,7 +35,7 @@ const trackItem = (t: TopItem, periode: Period): Item => ({
   lookup: { kind: "album", artist: t.artist, album: t.album, track: t.track },
 });
 
-const BUILDERS = { artistes: artistItem, albums: albumItem, titres: trackItem } as const;
+const BUILDERS = { artists: artistItem, albums: albumItem, tracks: trackItem } as const;
 
 export const topItems = (view: View, items: TopItem[], periode: Period): Item[] =>
   items.map((item) => ({

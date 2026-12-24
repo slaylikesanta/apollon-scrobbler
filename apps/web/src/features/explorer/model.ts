@@ -1,7 +1,7 @@
 /**
  * The explorer's state lives in the URL: one period and what is ranked (artists, albums or tracks), or an
- * artist, then one of its albums and/or one of its tracks. ?periode=this_year&vue=albums, or
- * ?periode=this_month&artiste=Air&album=Moon%20Safari&titre=La%20femme%20d'argent
+ * artist, then one of its albums and/or one of its tracks. ?period=this_year&view=albums, or
+ * ?period=this_month&artist=Air&album=Moon%20Safari&track=La%20femme%20d'argent
  */
 import type { Entity, Range } from "../../api/index.ts";
 import { formatPlays, formatTracks } from "../../lib/format/index.ts";
@@ -26,12 +26,12 @@ export const periodOptions = () => PERIODS.map((value) => ({ value, label: range
 
 /** What the explorer ranks, by its name in the address (`?vue=albums`), and the API's name for it. */
 export const VIEWS = {
-  artistes: "artists",
+  artists: "artists",
   albums: "releases",
-  titres: "recordings",
+  tracks: "recordings",
 } as const satisfies Record<string, Entity>;
 export type View = keyof typeof VIEWS;
-export const DEFAULT_VIEW: View = "artistes";
+export const DEFAULT_VIEW: View = "artists";
 
 export const isView = (v: unknown): v is View => typeof v === "string" && Object.hasOwn(VIEWS, v);
 
@@ -50,13 +50,13 @@ const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined)
  * The ranking shown only means something without one.
  */
 export function parseExplorerSearch(search: Record<string, unknown>): ExplorerSearch {
-  const artiste = text(search.artiste);
+  const artiste = text(search.artist);
   return {
-    periode: isPeriod(search.periode) ? search.periode : undefined,
-    vue: !artiste && isView(search.vue) ? search.vue : undefined,
+    periode: isPeriod(search.period) ? search.period : undefined,
+    vue: !artiste && isView(search.view) ? search.view : undefined,
     artiste,
     album: artiste ? text(search.album) : undefined,
-    titre: artiste ? text(search.titre) : undefined,
+    titre: artiste ? text(search.track) : undefined,
   };
 }
 

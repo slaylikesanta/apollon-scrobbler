@@ -1,6 +1,6 @@
 /**
  * History: the newest listens first, then older ones as the page scrolls (the API's "before" cursor).
- * `avant` starts the list at a date ("Aller à une date").
+ * `before` in the address starts the list at a date ("Aller à une date").
  */
 import type { ListensPage } from "../../api/index.ts";
 
@@ -12,7 +12,7 @@ export interface HistorySearch {
 }
 
 export function parseHistorySearch(search: Record<string, unknown>): HistorySearch {
-  const n = Number(search.avant);
+  const n = Number(search.before);
   return { avant: Number.isInteger(n) && n > 0 ? n : undefined };
 }
 

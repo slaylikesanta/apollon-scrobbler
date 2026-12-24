@@ -32,9 +32,9 @@
   const done = $derived(ended || rows.length >= first.total);
   // The explorer's periods are relative: only this year can be opened there.
   const items = $derived(listItems(rows, first.year === thisYear ? "this_year" : "all_time"));
-  const found = $derived(list === "nouveaux-artistes" || list === "nouveaux-titres");
+  const found = $derived(list === "new-artists" || list === "new-tracks");
   const timed = $derived(!found && isTimed(rows));
-  const artists = $derived(list === "artistes" || list === "nouveaux-artistes");
+  const artists = $derived(list === "artists" || list === "new-artists");
 
   async function loadMore() {
     if (loading || done) return;

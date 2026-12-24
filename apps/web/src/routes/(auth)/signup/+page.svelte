@@ -30,7 +30,7 @@
     }
     // Better Auth signs the new account in unless the server says otherwise: then ask to sign in.
     const session = await authClient.getSession();
-    await goto(session.data ? "/reglages#lecteurs" : "/connexion?cree=1", { refreshAll: true });
+    await goto(session.data ? "/settings#players" : "/login?created=1", { refreshAll: true });
   }
 </script>
 

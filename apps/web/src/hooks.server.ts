@@ -11,6 +11,7 @@ import { instanceOwner } from "./edge/owner.ts";
 import { forwardToApi, isApiPath } from "./edge/proxy.ts";
 import { workerEnv } from "./edge/runtime.ts";
 import { offsetFromCookie, readOffsetFrom } from "./lib/timezone.ts";
+import { formerPath } from "./features/paths/index.ts";
 import { paraglideMiddleware } from "./paraglide/server.js";
 
 // Formatting on the server follows the offset of the request being rendered.
@@ -27,6 +28,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
   const target = apiTarget(env);
   if (isApiPath(pathname)) return forwardToApi(event.request, target);
+
+  // The addresses were in French once: those still lead to their page.
+  const renamed = formerPath(pathname, event.url.searchParams);
+  if (renamed) return new Response(null, { status: 308, headers: { location: renamed } });
 
   event.locals.api = apiWith(serverTransport(event.request, target));
   event.locals.utcOffset = offsetFromCookie(event.request.headers.get("cookie"));

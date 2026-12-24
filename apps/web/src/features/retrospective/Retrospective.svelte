@@ -131,7 +131,7 @@
 
   {#if w.listenCount > 0}
     {#if artists.length > 0}
-      <Section title={m.top_artists()} arrows {...all("artistes", w.topCounts.artists, artists.length + moreArtists.length)}>
+      <Section title={m.top_artists()} arrows {...all("artists", w.topCounts.artists, artists.length + moreArtists.length)}>
         <Portraits items={[...artists, ...moreArtists]} />
       </Section>
     {/if}
@@ -143,7 +143,7 @@
     {/if}
 
     {#if tracks.length > 0}
-      <Section title={m.top_tracks()} {...all("titres", w.topCounts.recordings, tracks.length)}>
+      <Section title={m.top_tracks()} {...all("tracks", w.topCounts.recordings, tracks.length)}>
         <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={isTimed(w.topTracks) ? m.col_time_listened() : m.col_listens()} />
       </Section>
     {/if}
@@ -174,12 +174,12 @@
     {#if discoveries.length > 0 || newTracks.length > 0}
       <div class="habits">
         {#if discoveries.length > 0}
-          <Section title={m.retro_new_artists()} {...all("nouveaux-artistes", w.newArtists, discoveries.length)}>
+          <Section title={m.retro_new_artists()} {...all("new-artists", w.newArtists, discoveries.length)}>
             <TrackRows items={discoveries} round />
           </Section>
         {/if}
         {#if newTracks.length > 0}
-          <Section title={m.retro_new_tracks()} {...all("nouveaux-titres", w.newTracks, newTracks.length)}>
+          <Section title={m.retro_new_tracks()} {...all("new-tracks", w.newTracks, newTracks.length)}>
             <TrackRows items={newTracks} />
           </Section>
         {/if}

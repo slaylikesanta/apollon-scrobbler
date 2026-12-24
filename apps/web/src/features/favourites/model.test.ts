@@ -10,7 +10,7 @@ test("the opening names the obsession, its artist and how long it has lasted", (
   expect(plain(sentence)).toBe(
     "Ton obsession du moment : honeybee, par Olivia Rodrigo, depuis 18 jours.",
   );
-  expect(sentence).toContain("titre=honeybee");
+  expect(sentence).toContain("track=honeybee");
 });
 
 test("no duration without a start; a first day counts as one", () => {

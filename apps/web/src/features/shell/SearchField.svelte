@@ -9,7 +9,7 @@
 
   let { autofocus = false }: { autofocus?: boolean } = $props();
 
-  const onSearchPage = $derived(page.url.pathname === "/recherche");
+  const onSearchPage = $derived(page.url.pathname === "/search");
   let value = $state(page.url.searchParams.get("q") ?? "");
   let timer: ReturnType<typeof setTimeout> | undefined;
 

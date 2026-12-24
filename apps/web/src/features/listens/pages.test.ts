@@ -11,8 +11,8 @@ const listen = (t: number) => ({
 
 describe("history paging", () => {
   test("search params", () => {
-    expect(parseHistorySearch({ avant: "100" })).toEqual({ avant: 100 });
-    expect(parseHistorySearch({ avant: "x" })).toEqual({ avant: undefined });
+    expect(parseHistorySearch({ before: "100" })).toEqual({ avant: 100 });
+    expect(parseHistorySearch({ before: "x" })).toEqual({ avant: undefined });
   });
 
   test("older cursor", () => {

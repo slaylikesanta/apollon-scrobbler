@@ -8,15 +8,15 @@ import type { PageServerLoad } from "./$types";
 
 /** The first rows of one of the year's lists; the page asks for the next ones as it scrolls. */
 export const load: PageServerLoad = async ({ locals, params }) => {
-  const { liste } = params;
-  const year = parseYear(params.annee, localYear(locals.utcOffset));
+  const { list } = params;
+  const year = parseYear(params.year, localYear(locals.utcOffset));
   // An address that names no such year or list, rather than another year's list under it.
-  if (!isYearListSlug(liste) || String(year) !== params.annee) error(404);
+  if (!isYearListSlug(list) || String(year) !== params.year) error(404);
   const { utcOffset } = locals;
-  const first = await locals.api.stats.yearList(ownerOf(locals), YEAR_LIST_SLUGS[liste], {
+  const first = await locals.api.stats.yearList(ownerOf(locals), YEAR_LIST_SLUGS[list], {
     year,
     utcOffset,
     limit: LIST_PAGE,
   });
-  return { list: liste, first, utcOffset };
+  return { list, first, utcOffset };
 };

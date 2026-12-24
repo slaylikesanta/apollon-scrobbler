@@ -129,7 +129,7 @@ describe("retrospective", () => {
     const cards = favourites(wrapped, "this_year");
     expect(cards.map((c) => c.label)).toEqual(["Artiste de l'année", "Titre de l'année"]);
     expect(nbsp(cards[0]?.detail)).toBe("60 min · 30 écoutes");
-    expect(cards[0]?.href).toContain("artiste=JUL");
+    expect(cards[0]?.href).toContain("artist=JUL");
     // A track without a sleeve shows its artist's photo.
     expect(cards[1]).toMatchObject({ fallback: { kind: "artist", artist: "JUL" } });
   });

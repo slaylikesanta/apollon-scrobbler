@@ -33,7 +33,7 @@ export interface AuthConfig {
 }
 
 /** Pages of the web front the OAuth flow sends the browser to (they pass the signed query back). */
-export const OAUTH_PAGES = { login: "/connexion", consent: "/autoriser" } as const;
+export const OAUTH_PAGES = { login: "/login", consent: "/consent" } as const;
 
 /** The MCP server's URL for an instance: tokens are audience-bound to it. Same origin as the web front. */
 export const mcpResource = (baseURL: string) => new URL("/mcp", baseURL).href;

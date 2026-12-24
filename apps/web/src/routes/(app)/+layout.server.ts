@@ -9,7 +9,7 @@ import type { LayoutServerLoad } from "./$types";
  */
 export const load: LayoutServerLoad = async ({ locals, parent, url }) => {
   const owner = locals.owner;
-  if (!owner) redirect(303, "/inscription");
+  if (!owner) redirect(303, "/signup");
   try {
     const [profile, { years }] = await Promise.all([
       locals.api.me.profile(owner),
@@ -22,6 +22,6 @@ export const load: LayoutServerLoad = async ({ locals, parent, url }) => {
     if (!isNotFound(e)) throw e;
     const { viewer } = await parent();
     if (viewer) throw e;
-    redirect(303, `/connexion?redirect=${encodeURIComponent(url.pathname + url.search)}`);
+    redirect(303, `/login?redirect=${encodeURIComponent(url.pathname + url.search)}`);
   }
 };

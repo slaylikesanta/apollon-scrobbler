@@ -12,15 +12,15 @@ export const LIST_PAGE = 50;
 
 export function listTitle(list: YearListSlug): string {
   switch (list) {
-    case "artistes":
+    case "artists":
       return m.top_artists();
-    case "titres":
+    case "tracks":
       return m.top_tracks();
     case "albums":
       return m.top_albums();
-    case "nouveaux-artistes":
+    case "new-artists":
       return m.retro_new_artists();
-    case "nouveaux-titres":
+    case "new-tracks":
       return m.retro_new_tracks();
   }
 }

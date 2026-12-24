@@ -16,7 +16,7 @@ describe("the full lists of a year", () => {
     expect(timed).toMatchObject({
       title: "JUL",
       detail: "60 minutes",
-      href: "/explorer?periode=all_time&artiste=JUL",
+      href: "/explore?period=all_time&artist=JUL",
       lookup: { kind: "artist", artist: "JUL" },
     });
     expect(nbsp(timed?.extra)).toBe("1 200");
@@ -41,8 +41,8 @@ describe("the full lists of a year", () => {
       "this_year",
     );
     expect(track).toMatchObject({ title: "Alpha Beta Gaga", subtitle: "Air" });
-    expect(track?.href).toContain("titre=Alpha%20Beta%20Gaga");
-    expect(track?.href).toContain("periode=all_time");
+    expect(track?.href).toContain("track=Alpha%20Beta%20Gaga");
+    expect(track?.href).toContain("period=all_time");
     expect(track?.extra).toContain("2018");
     expect(album).toMatchObject({ title: "Moon Safari", subtitle: "Air", extra: "" });
     expect(album?.href).toContain("album=Moon%20Safari");

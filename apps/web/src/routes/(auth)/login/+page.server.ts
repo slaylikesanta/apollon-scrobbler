@@ -9,5 +9,5 @@ export const load: PageServerLoad = async ({ parent, url }) => {
   const { viewer } = await parent();
   const redirectTo = safeRedirect(search.redirect) ?? null;
   if (viewer && !oauth) redirect(303, redirectTo ?? "/");
-  return { redirectTo, created: search.cree === "1" };
+  return { redirectTo, created: search.created === "1" };
 };

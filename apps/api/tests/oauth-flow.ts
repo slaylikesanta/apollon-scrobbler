@@ -51,7 +51,7 @@ export async function obtainOAuthToken(api: TestApi, cookie: string) {
   const authorize = await api.request(authorizeUrl(clientId, challenge), { headers: { cookie } });
   expect(authorize.status).toBe(302);
   const consentPage = new URL(authorize.headers.get("location")!, ORIGIN);
-  expect(consentPage.pathname).toBe("/autoriser");
+  expect(consentPage.pathname).toBe("/consent");
 
   const consent = await api.json("/api/auth/oauth2/consent", {
     method: "POST",

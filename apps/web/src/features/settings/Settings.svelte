@@ -1,5 +1,5 @@
 <!--
-  The owner's settings on one page, opening with a sentence (since when, how many listens), in sections with their own anchor (#profil, #lecteurs, #ecoute, #import,
+  The owner's settings on one page, opening with a sentence (since when, how many listens), in sections with their own anchor (#profile, #players, #listen, #import,
   #instance): profile and language, ListenBrainz players (server address and tokens), a listen by hand,
   Last.fm import and JSON export, sign-up on the instance, sign out.
 -->
@@ -34,26 +34,32 @@
   let { me, keys, instance, origin }: Props = $props();
 
   const sections: { id: string; label: string }[] = $derived([
-    { id: "profil", label: m.settings_profile() },
-    { id: "lecteurs", label: m.settings_players() },
-    { id: "ecoute", label: m.settings_add_listen() },
+    { id: "profile", label: m.settings_profile() },
+    { id: "players", label: m.settings_players() },
+    { id: "listen", label: m.settings_add_listen() },
     { id: "import", label: m.settings_import_export() },
     ...(instance ? [{ id: "instance", label: m.settings_instance() }] : []),
   ]);
 
   // One section at a time, named by the address's #fragment. On a computer the first one shows when
   // none is named; on a phone the list of sections shows instead, and a section opens over it.
+  /** The anchors' former French names still open their section. */
+  const FORMER: Record<string, string> = { profil: "profile", lecteurs: "players", ecoute: "listen" };
+  const anchor = () => {
+    const name = location.hash.slice(1);
+    return FORMER[name] ?? name;
+  };
   let hash = $state("");
   $effect(() => {
     const read = () => {
-      hash = location.hash.slice(1);
+      hash = anchor();
       window.scrollTo({ top: 0 });
     };
-    hash = location.hash.slice(1);
+    hash = anchor();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   });
-  const active = $derived(sections.some((s) => s.id === hash) ? hash : "profil");
+  const active = $derived(sections.some((s) => s.id === hash) ? hash : "profile");
   const open = $derived(sections.some((s) => s.id === hash));
 
   async function save(action: () => Promise<unknown>, done = m.settings_saved()) {
@@ -210,7 +216,7 @@
 
   <div class="panel">
   <a class="back" href={settingsPath()}><Icon name="back" size={16} />{m.nav_settings()}</a>
-  <section id="profil" hidden={active !== "profil"}>
+  <section id="profile" hidden={active !== "profile"}>
     <h2>{m.settings_profile()}</h2>
     <Row label={m.private_profile()} help={m.private_help()}>
       <Switch
@@ -237,7 +243,7 @@
     </Row>
   </section>
 
-  <section id="lecteurs" hidden={active !== "lecteurs"}>
+  <section id="players" hidden={active !== "players"}>
     <h2>{m.settings_players()}</h2>
     <Row label={m.settings_server()} help={m.token_paste_help()} stacked>
       <Copy value={serverAddress(origin)} label={m.settings_server()} />
@@ -283,7 +289,7 @@
     {/if}
   </section>
 
-  <section id="ecoute" hidden={active !== "ecoute"}>
+  <section id="listen" hidden={active !== "listen"}>
     <h2>{m.settings_add_listen()}</h2>
     <p class="intro">{m.settings_add_listen_help()}</p>
     <form class="listen" onsubmit={addListen} novalidate>
