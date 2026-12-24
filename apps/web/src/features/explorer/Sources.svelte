@@ -1,16 +1,18 @@
 <!--
   Where a period's listens come from: a sentence, the platforms with their share, the same platforms year by
-  year as one bar per year (each platform keeps its tone), then what sent the listens.
+  year as one bar per year (each platform keeps its tone), then what sent the listens. Under each platform, its
+  most listened artists.
 -->
 <script lang="ts">
   import type { Sources } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Empty, Section, Statement } from "../../ui/kit/index.ts";
+  import type { Period } from "./model.ts";
   import { clientRows, platformRows, type SourceRow, sourcesStatement, yearRows } from "./sources.ts";
 
-  let { sources }: { sources: Sources } = $props();
+  let { sources, periode }: { sources: Sources; periode: Period } = $props();
 
-  const platforms = $derived(platformRows(sources));
+  const platforms = $derived(platformRows(sources, periode));
   const years = $derived(yearRows(sources));
   const clients = $derived(clientRows(sources));
 </script>
@@ -26,6 +28,11 @@
         <span class="track"><span class="fill" style:width={row.bar}></span></span>
         <span class="count num">{row.count}</span>
         <span class="share num">{row.share}</span>
+        {#if row.artists?.length}
+          <span class="artists">
+            {#each row.artists as artist, i (artist.name)}{i > 0 ? ", " : ""}<a href={artist.href} title={artist.detail}>{artist.name}</a>{/each}
+          </span>
+        {/if}
       </li>
     {/each}
   </ol>
@@ -79,7 +86,19 @@
     align-items: center;
     gap: var(--space-4);
     min-height: 48px;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--line);
+  }
+  .artists {
+    grid-column: 1 / -1;
+    margin-top: calc(-1 * var(--space-2));
+    color: var(--muted);
+    font-size: var(--text-s);
+    line-height: 1.5;
+  }
+  .artists a:hover {
+    color: var(--ink);
+    text-decoration: underline;
   }
   .track {
     display: none;

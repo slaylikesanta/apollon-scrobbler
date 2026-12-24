@@ -346,7 +346,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getSources",
     tag: "Insights",
     description:
-      'Where the listens of the range were played and what sent them, from what clients leave in a listen\'s `extra`: `platforms` ("Spotify", "YouTube Music"; a platform sent under its domain or its name counts once), `clients` (the sender as it names itself, every import of an export file counted as `import`), both with most listens first, and `years`: the platforms of each calendar year (local time with `utcOffset`), oldest first. Listens that name no platform or no client count under `null`, so each list adds up to `total`.',
+      'Where the listens of the range were played and what sent them, from what clients leave in a listen\'s `extra`: `platforms` ("Spotify", "YouTube Music"; a platform sent under its domain or its name counts once), `clients` (the sender as it names itself, every import of an export file counted as `import`), both with most listens first, each platform with its five most listened `artists` (a joint credit counts for each of its artists), and `years`: the platforms of each calendar year (local time with `utcOffset`), oldest first. Listens that name no platform or no client count under `null`, so each list adds up to `total`.',
   },
   "GET /users/{userName}/stats/milestones": {
     operationId: "getMilestones",

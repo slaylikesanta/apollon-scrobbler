@@ -306,7 +306,8 @@ export interface PlatformCount {
 /** GET /v1/users/{u}/stats/sources: where the listens were played and what sent them. */
 export interface Sources extends Ranged {
   total: number;
-  platforms: PlatformCount[];
+  /** Each with its most listened artists (at most 5). */
+  platforms: (PlatformCount & { artists: { artist: string; listenCount: number }[] })[];
   /** `import` for every import of an export file; null: the listens name no client. */
   clients: { client: string | null; listenCount: number }[];
   /** Oldest first. */

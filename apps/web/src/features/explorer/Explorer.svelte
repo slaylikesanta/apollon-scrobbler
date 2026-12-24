@@ -76,7 +76,7 @@
     <PageHead kind={m.explore_views()} title={m.explore_title()} aside={picker} />
     <div class="tabs"><Tabs label={m.explore_views()} tabs={views} /></div>
     {#if data.view === "sources"}
-      {#if data.sources}<Sources sources={data.sources} />{/if}
+      {#if data.sources}<Sources sources={data.sources} {periode} />{/if}
     {:else}
       {#key `${data.view} ${periode}`}
         <Ranking {owner} view={data.view} {periode} first={data.top} />

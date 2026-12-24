@@ -5,10 +5,10 @@ import { clientRows, platformRows, sourcesStatement, yearRows } from "./sources.
 const sources = {
   total: 100,
   platforms: [
-    { platform: "Spotify", listenCount: 55 },
-    { platform: "Apple Music", listenCount: 30 },
-    { platform: null, listenCount: 10 },
-    { platform: "YouTube", listenCount: 5 },
+    { platform: "Spotify", listenCount: 55, artists: [{ artist: "JUL", listenCount: 12 }] },
+    { platform: "Apple Music", listenCount: 30, artists: [] },
+    { platform: null, listenCount: 10, artists: [] },
+    { platform: "YouTube", listenCount: 5, artists: [] },
   ],
   clients: [
     { client: "import", listenCount: 90 },
@@ -40,7 +40,9 @@ test("the sentence names the two first platforms the listens name", () => {
     /^Spotify compte pour 55\s%.*Apple Music pour 30\s%\.$/,
   );
   expect(
-    statementText(sourcesStatement({ total: 3, platforms: [{ platform: null, listenCount: 3 }] })),
+    statementText(
+      sourcesStatement({ total: 3, platforms: [{ platform: null, listenCount: 3, artists: [] }] }),
+    ),
   ).not.toContain("%");
 });
 
@@ -53,6 +55,9 @@ test("platforms keep their rank as their tone; listens naming none take the last
     ["YouTube", 2, "9%"],
   ]);
   expect(rows[3]?.share).toMatch(/^5\s%$/);
+  expect(platformRows(sources, "this_year")[0]?.artists).toEqual([
+    { name: "JUL", href: "/explore?period=this_year&artist=JUL", detail: "12 écoutes" },
+  ]);
 });
 
 test("years come newest first, their platforms in the period's order and tones", () => {

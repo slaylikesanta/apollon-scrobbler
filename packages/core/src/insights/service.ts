@@ -73,6 +73,9 @@ function requireText(name: string, value: string | undefined): string {
   return value;
 }
 
+/** Artists shown under each platform of the sources. */
+const SOURCE_ARTISTS = 5;
+
 export class InsightsService {
   constructor(
     private readonly insights: InsightsRepository,
@@ -650,19 +653,28 @@ export class InsightsService {
 
   /**
    * Where the window's listens were played (platforms) and what sent them (clients), most listens first, and the
-   * platforms year by year. Listens that say nothing of their origin count under null.
+   * platforms year by year. Each platform comes with its most listened artists (hidden ones left out). Listens that say nothing of their origin count under null.
    */
   async sources(user: User, q: Params) {
     const r = this.ranged(q.range);
     const offset = p.utcOffset(q.utcOffset);
-    return this.cached(user, "sources", [r.from, offset], async () => {
-      const rows = await this.insights.sources({
+    const add = (counts: Map<string | null, number>, key: string | null, n: number) =>
+      counts.set(key, (counts.get(key) ?? 0) + n);
+    // "sources-3": the answers cached before platforms had their artists are not read again.
+    return this.cached(user, "sources-3", [r.from, offset], async () => {
+      const { counts: rows, artists } = await this.insights.sources({
         userId: user.id,
         window: r.window,
         utcOffsetSeconds: offset,
+        // A platform written several ways has one list per spelling: enough of each to rank their sum.
+        artists: SOURCE_ARTISTS * 6,
       });
-      const add = (counts: Map<string | null, number>, key: string | null, n: number) =>
-        counts.set(key, (counts.get(key) ?? 0) + n);
+      const perPlatform = new Map<string | null, Map<string | null, number>>();
+      for (const a of artists) {
+        const platform = platformName(a.service, a.serviceName, a.player);
+        if (!perPlatform.has(platform)) perPlatform.set(platform, new Map());
+        add(perPlatform.get(platform)!, a.artistName, a.listenCount);
+      }
       const ranked = <K extends string>(counts: Map<string | null, number>, field: K) =>
         [...counts]
           // Most listens first; at equal counts by name, the listens that name nothing last.
@@ -691,7 +703,12 @@ export class InsightsService {
         ...this.meta(r),
         utcOffset: offset / 60,
         total,
-        platforms: ranked(platforms, "platform"),
+        platforms: ranked(platforms, "platform").map((row) => ({
+          ...row,
+          artists: ranked(perPlatform.get(row.platform) ?? new Map(), "artist")
+            .slice(0, SOURCE_ARTISTS)
+            .map((x) => ({ artist: x.artist ?? "", listenCount: x.listenCount })),
+        })),
         clients: ranked(clients, "client"),
         years: [...years].map(([year, counts]) => ({
           year: Number(year),

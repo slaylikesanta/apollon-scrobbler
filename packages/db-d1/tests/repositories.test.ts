@@ -836,6 +836,38 @@ describe("artist names", () => {
     ).toBe(false);
   });
 
+  test("sources ranks artists within each platform, in one round trip", async () => {
+    const on = (service: string, artistName: string, i: number) =>
+      listen(i, { artistName, additionalInfo: { music_service: service } });
+    await repos.listens.insertMany(
+      userId,
+      [
+        on("spotify.com", "Air", 1),
+        on("spotify.com", "Air", 2),
+        on("spotify.com", "Moby", 3),
+        on("youtube.com", "Dido", 4),
+      ],
+      T0,
+    );
+    db.roundTrips = 0;
+    const { counts, artists } = await repos.insights.sources({
+      userId,
+      window: { fromTs: 0, toTs: T0 + 100 },
+      utcOffsetSeconds: 0,
+      artists: 1,
+    });
+    expect(db.roundTrips).toBe(1);
+    expect(counts.map((c) => [c.service, c.listenCount])).toEqual([
+      ["spotify.com", 3],
+      ["youtube.com", 1],
+    ]);
+    // One artist per platform, not the first artist of the window.
+    expect(artists.map((a) => [a.service, a.artistName, a.listenCount])).toEqual([
+      ["spotify.com", "Air", 2],
+      ["youtube.com", "Dido", 1],
+    ]);
+  });
+
   test("lovedAt says when a track was loved, in one round trip", async () => {
     const track = {
       artistName: "FUFU",

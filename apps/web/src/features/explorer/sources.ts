@@ -3,10 +3,12 @@
  * with their share and tone, the same platforms year by year, and what sent the listens.
  */
 import type { PlatformCount, Sources } from "../../api/index.ts";
-import { barWidth, formatCount, formatShare } from "../../lib/format/index.ts";
+import { barWidth, formatCount, formatPlays, formatShare } from "../../lib/format/index.ts";
 import { m } from "../../paraglide/messages.js";
 import { strong } from "../../ui/kit/statement.ts";
 import { senderName } from "../listens/source.ts";
+import { explorerPath } from "../paths/paths.ts";
+import type { Period } from "./model.ts";
 
 /** Tones a platform can take, from the most listened one; the ones after, and listens naming none, share the last. */
 export const TONES = 6;
@@ -43,6 +45,8 @@ export interface SourceRow {
   share: string;
   /** Its part of the first row, as a width. */
   bar: string;
+  /** A platform's most listened artists, each leading to the artist in the same period. */
+  artists?: { name: string; href: string; detail: string }[];
 }
 
 /** A platform's tone: its rank in the period, the same in every year; listens naming none take the last. */
@@ -56,7 +60,10 @@ function toneOf(platforms: PlatformCount[]): (platform: string | null) => number
 
 const platformLabel = (platform: string | null) => platform ?? m.sources_unknown();
 
-export function platformRows(sources: Pick<Sources, "platforms" | "total">): SourceRow[] {
+export function platformRows(
+  sources: Pick<Sources, "platforms" | "total">,
+  periode?: Period,
+): SourceRow[] {
   const tone = toneOf(sources.platforms);
   const max = sources.platforms[0]?.listenCount ?? 0;
   return sources.platforms.map((p) => ({
@@ -65,6 +72,11 @@ export function platformRows(sources: Pick<Sources, "platforms" | "total">): Sou
     count: formatCount(p.listenCount),
     share: share(p.listenCount, sources.total),
     bar: barWidth(p.listenCount, max),
+    artists: p.artists.map((a) => ({
+      name: a.artist,
+      href: explorerPath({ periode, artiste: a.artist }),
+      detail: formatPlays(a.listenCount),
+    })),
   }));
 }
 

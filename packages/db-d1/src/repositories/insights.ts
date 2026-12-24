@@ -163,36 +163,58 @@ export function d1Insights(db: D1Like): InsightsRepository {
       return rows.map((r) => ({ key: r.key, listenCount: r.listen_count }));
     },
 
-    async sources({ userId, window, utcOffsetSeconds }) {
-      // A plain total: hidden artists count, as in the other totals.
-      const rows = await all<{
-        year: string;
-        service: string | null;
-        service_name: string | null;
-        player: string | null;
-        client: string | null;
-        listen_count: number;
-      }>(
-        `SELECT ${bucketExpr("year", local(4))} AS year,
-                json_extract(additional_info, '$.music_service') AS service,
+    async sources({ userId, window, utcOffsetSeconds, artists }) {
+      const origin = `json_extract(additional_info, '$.music_service') AS service,
                 json_extract(additional_info, '$.music_service_name') AS service_name,
-                json_extract(additional_info, '$.media_player') AS player,
+                json_extract(additional_info, '$.media_player') AS player`;
+      const [counts, top] = await db.batch([
+        db
+          .prepare(
+            // A plain total: hidden artists count, as in the other totals.
+            `SELECT ${bucketExpr("year", local(4))} AS year, ${origin},
                 json_extract(additional_info, '$.submission_client') AS client,
                 count(*) AS listen_count
          FROM listens WHERE ${WINDOW} GROUP BY 1, 2, 3, 4, 5 ORDER BY 1`,
-        userId,
-        window.fromTs,
-        window.toTs,
-        utcOffsetSeconds,
-      );
-      return rows.map((r) => ({
-        year: String(r.year),
+          )
+          .bind(userId, window.fromTs, window.toTs, utcOffsetSeconds),
+        db
+          .prepare(
+            // The first artists of each origin as written: ranked within it, not over the whole window.
+            `WITH counted AS (
+           SELECT ${origin}, ${ARTIST} AS artist_name, count(*) AS listen_count
+           FROM ${ARTIST_LISTENS} WHERE ${NAMED} GROUP BY 1, 2, 3, 4
+         )
+         SELECT * FROM (
+           SELECT *, row_number() OVER (
+             PARTITION BY service, service_name, player ORDER BY listen_count DESC, artist_name
+           ) AS place FROM counted
+         ) WHERE place <= ?4 ORDER BY listen_count DESC, artist_name`,
+          )
+          .bind(userId, window.fromTs, window.toTs, artists),
+      ]);
+      type Origin = { service: string | null; service_name: string | null; player: string | null };
+      const origins = (r: Origin) => ({
         service: r.service,
         serviceName: r.service_name,
         player: r.player,
-        client: r.client,
-        listenCount: r.listen_count,
-      }));
+      });
+      return {
+        counts: (
+          (counts?.results ?? []) as (Origin & {
+            year: string;
+            client: string | null;
+            listen_count: number;
+          })[]
+        ).map((r) => ({
+          year: String(r.year),
+          ...origins(r),
+          client: r.client,
+          listenCount: r.listen_count,
+        })),
+        artists: (
+          (top?.results ?? []) as (Origin & { artist_name: string; listen_count: number })[]
+        ).map((r) => ({ ...origins(r), artistName: r.artist_name, listenCount: r.listen_count })),
+      };
     },
 
     async listeningDays({ userId, window, utcOffsetSeconds }) {

@@ -130,3 +130,12 @@ export interface SourceCount {
   client: string | null;
   listenCount: number;
 }
+
+/** An artist among the most listened of one origin, as clients wrote that origin. */
+export interface SourceArtist {
+  service: string | null;
+  serviceName: string | null;
+  player: string | null;
+  artistName: string;
+  listenCount: number;
+}

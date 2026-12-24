@@ -549,7 +549,23 @@ const insightPaths = {
         ...rangeProps,
         utcOffset: { type: "integer" },
         total: { type: "integer", description: "Listens in the window." },
-        platforms,
+        platforms: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              ...platforms.items.properties,
+              artists: {
+                type: "array",
+                description: "The platform's most listened artists, at most 5.",
+                items: {
+                  type: "object",
+                  properties: { artist: { type: "string" }, listenCount: { type: "integer" } },
+                },
+              },
+            },
+          },
+        },
         clients: {
           type: "array",
           items: {
