@@ -268,6 +268,32 @@ export class ListenService {
         l.trackMetadata = next;
     }
     await this.fullCredits(user, listens, stored.songs, learn);
+    if (learn) await this.knownAlbums(user, listens);
+  }
+
+  /**
+   * Some players send a track without its album (a replay, a video). When the library has that title, under that
+   * credit, on exactly one album, the listen joins it, so the album counts every play of its tracks. A title heard
+   * on several albums (a single and its album) stays as sent. One round trip, only when a listen has no album.
+   */
+  private async knownAlbums(
+    user: User,
+    listens: { trackMetadata: TrackMetadata }[],
+  ): Promise<void> {
+    const bare = listens.filter((l) => !l.trackMetadata.release_name);
+    if (bare.length === 0) return;
+    const id = (m: TrackMetadata) => `${m.artist_name}\u0000${m.track_name}`;
+    const asked = new Map(
+      bare.map((l): [string, [string, string]] => [
+        id(l.trackMetadata),
+        [l.trackMetadata.artist_name, l.trackMetadata.track_name],
+      ]),
+    );
+    const albums = await this.artists!.albumsOf(user.id, [...asked.values()]);
+    for (const l of bare) {
+      const album = albums.get(id(l.trackMetadata));
+      if (album) l.trackMetadata = { ...l.trackMetadata, release_name: album };
+    }
   }
 
   /**

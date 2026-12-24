@@ -127,6 +127,8 @@ the container. Better Auth needs its own adapter for that database too.
   A service's type label ("Song • STAYC") is stripped from artist names before anything else.
   `dedupe-tracks` also records "T (feat. X)" under "T" when listens of "T" credit those guests (`isPlainTitle`); other
   featurings stay apart, some are other versions ("Anti-Hero (feat. Bleachers)").
+  A listen sent without an album joins the only album the library has that title on, under that credit (core
+  `knownAlbums`); a title on several albums stays without one. Existing listens: `vpx scripts/turso.ts fill-albums`.
   Existing duplicates: `vpx scripts/turso.ts merge-artist|merge-album|dedupe-tracks` in apps/api.
 - Obsessions keep a history (`obsession_history`, 0011): setting a different track closes the open period and opens
   a new one; setting the same track again changes nothing.

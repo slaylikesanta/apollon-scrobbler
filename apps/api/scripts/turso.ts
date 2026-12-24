@@ -895,6 +895,52 @@ async function dedupeGuests(apply: boolean, also: string[]) {
   console.log(`listens completed: ${moved} of ${total}`);
 }
 
+/**
+ * Listens stored without an album join the only album the user has that title on, under that credit (the rule new
+ * listens follow, core `knownAlbums`). A title on several albums, or on none, is left alone. Dry run unless `apply`;
+ * applying first writes the ids it changes to ~/stunning-winner-backups.
+ */
+async function fillAlbums(apply: boolean) {
+  // Full scan: an occasional maintenance read, never in the API.
+  const only = `SELECT user_id, artist_name, track_name, min(release_name) AS album FROM listens
+     WHERE release_name IS NOT NULL GROUP BY 1, 2, 3 HAVING count(DISTINCT release_name) = 1`;
+  const rs = await db.execute(
+    `SELECT l.id, l.artist_name, l.track_name, k.album FROM listens AS l JOIN (${only}) AS k
+       ON k.user_id = l.user_id AND k.artist_name = l.artist_name AND k.track_name = l.track_name
+     WHERE l.release_name IS NULL`,
+  );
+  const albums = new Map<string, number>();
+  for (const r of rs.rows) {
+    const name = `${r.artist_name as string} – ${r.album as string}`;
+    albums.set(name, (albums.get(name) ?? 0) + 1);
+  }
+  for (const [name, n] of [...albums].sort((a, b) => b[1] - a[1]).slice(0, 30))
+    console.log(`${String(n).padStart(5)}  ${name}`);
+  console.log(
+    `listens without an album that have only one: ${rs.rows.length}, on ${albums.size} albums`,
+  );
+  if (!apply) return console.log("dry run: pass --apply to write");
+
+  const dir = join(homedir(), "stunning-winner-backups");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `albums-fill-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(file, JSON.stringify(rs.rows.map((r) => [r.id, r.album])));
+  console.log(`backup: ${file}`);
+  const out = await db.batch(
+    [
+      {
+        sql: `UPDATE listens SET release_name = k.album FROM (${only}) AS k
+               WHERE listens.release_name IS NULL AND k.user_id = listens.user_id
+                 AND k.artist_name = listens.artist_name AND k.track_name = listens.track_name`,
+        args: [],
+      },
+      { sql: "UPDATE users SET data_version = data_version + 1", args: [] },
+    ],
+    "write",
+  );
+  console.log(`listens given their album: ${out[0]?.rowsAffected}`);
+}
+
 /** Forgets the full credits that a merge renamed: new listens would bring the old names back. */
 const forgetStaleCredits = () =>
   db.execute("DELETE FROM track_credits WHERE credit NOT IN (SELECT artist_name FROM listens)");
@@ -942,6 +988,9 @@ switch (command) {
       process.argv.includes("--apply"),
       process.argv.flatMap((a, i, all) => (all[i - 1] === "--also" ? [a] : [])),
     );
+    break;
+  case "fill-albums":
+    await fillAlbums(process.argv.includes("--apply"));
     break;
   case "dedupe-credit-order":
     await dedupeCreditOrder(process.argv.includes("--apply"));

@@ -499,6 +499,39 @@ describe("one name per album", () => {
     ]);
   });
 
+  test("a listen sent without its album joins the only album the library has that title on", async () => {
+    const { user } = await signUp("alice");
+    const one = (track: string, t: number, album?: string) => ({
+      listen_type: "single",
+      payload: [
+        {
+          listened_at: T0 + t,
+          track_metadata: {
+            artist_name: "Molly Santana",
+            track_name: track,
+            ...(album ? { release_name: album } : {}),
+          },
+        },
+      ],
+    });
+    await s.listens.submit(user, one("Windows Up", 1, "Windows Up"));
+    await s.listens.submit(user, one("Windows Up", 2));
+    // Heard on a single and on its album: no telling which, so the listen stays as sent.
+    await s.listens.submit(user, one("Chain Swangin", 3, "Chain Swangin"));
+    await s.listens.submit(user, one("Chain Swangin", 4, "Molly Santana"));
+    await s.listens.submit(user, one("Chain Swangin", 5));
+    // Never heard with an album.
+    await s.listens.submit(user, one("Omelette", 6));
+    expect(repos._listens.map((l) => l.releaseName)).toEqual([
+      "Windows Up",
+      "Windows Up",
+      "Chain Swangin",
+      "Molly Santana",
+      null,
+      null,
+    ]);
+  });
+
   test("a fuller edition replaces another one, once: editions never take turns", async () => {
     const { user } = await signUp("alice");
     const one = (album: string, track: string, t: number) => ({

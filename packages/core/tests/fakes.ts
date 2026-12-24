@@ -342,6 +342,24 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
             (l.artistName === artist || splitArtistCredit(l.artistName).includes(artist)),
         );
       },
+      async albumsOf(userId, tracks) {
+        const out = new Map<string, string>();
+        for (const [artist, track] of tracks) {
+          const albums = new Set(
+            listens
+              .filter(
+                (l) =>
+                  l.userId === userId &&
+                  l.artistName === artist &&
+                  l.trackName === track &&
+                  l.releaseName,
+              )
+              .map((l) => l.releaseName!),
+          );
+          if (albums.size === 1) out.set(`${artist}\u0000${track}`, [...albums][0]!);
+        }
+        return out;
+      },
       async names(artists, albums, credits = [], tracks = [], songs = []) {
         for (const [a, k, name] of tracks)
           if (!trackNames.has(`${a}\u0000${k}`)) trackNames.set(`${a}\u0000${k}`, name);

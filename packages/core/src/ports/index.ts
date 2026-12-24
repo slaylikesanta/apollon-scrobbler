@@ -291,6 +291,11 @@ export interface ArtistRepository {
   renameTracks(userId: UserId, renames: TrackRename[]): Promise<void>;
   /** Whether the user has a listen of `track` on `album` by `artist` (its own credit or a joint credit naming it). */
   albumHasTrack(userId: UserId, artist: string, album: string, track: string): Promise<boolean>;
+  /**
+   * The album of each (credit, title) among the user's listens, for those heard on exactly one album; by
+   * `credit\u0000title`. A title on several albums, or on none, is left out. One round trip.
+   */
+  albumsOf(userId: UserId, tracks: [artist: string, track: string][]): Promise<Map<string, string>>;
   /** (artist, album) pairs of the user's listens, other artists than `name`, whose album title starts with `name`. At most 20. */
   albumsStartingWith(userId: UserId, name: string): Promise<{ artist: string; album: string }[]>;
 }

@@ -836,6 +836,30 @@ describe("artist names", () => {
     ).toBe(false);
   });
 
+  test("albumsOf gives the album of the titles heard on exactly one, in one round trip", async () => {
+    const of = (i: number, trackName: string, releaseName: string | null) =>
+      listen(i, { artistName: "Molly Santana", trackName, releaseName });
+    await repos.listens.insertMany(
+      userId,
+      [
+        of(900, "Windows Up", "Windows Up"),
+        of(901, "Windows Up", null),
+        of(902, "Chain Swangin", "Chain Swangin"),
+        of(903, "Chain Swangin", "Molly Santana"),
+        of(904, "Omelette", null),
+      ],
+      T0,
+    );
+    db.roundTrips = 0;
+    const albums = await repos.artists.albumsOf(userId, [
+      ["Molly Santana", "Windows Up"],
+      ["Molly Santana", "Chain Swangin"],
+      ["Molly Santana", "Omelette"],
+    ]);
+    expect(db.roundTrips).toBe(1);
+    expect([...albums]).toEqual([["Molly Santana\u0000Windows Up", "Windows Up"]]);
+  });
+
   test("renameAlbum moves the artist's listens, its joint credits' and the key to the fuller edition", async () => {
     await repos.listens.insertMany(
       userId,

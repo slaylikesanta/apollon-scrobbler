@@ -146,6 +146,22 @@ export function d1Artists(db: D1Like): ArtistRepository {
         .first();
       return row !== null;
     },
+    async albumsOf(userId, tracks) {
+      if (tracks.length === 0) return new Map();
+      // Seeks (user_id, artist_name, ...) once per credit asked.
+      const { results } = await db
+        .prepare(
+          `SELECT l.artist_name AS artist, l.track_name AS track, min(l.release_name) AS album
+             FROM json_each(?2) AS e
+             JOIN listens AS l ON l.user_id = ?1 AND l.artist_name = json_extract(e.value, '$[0]')
+              AND l.track_name = json_extract(e.value, '$[1]')
+            WHERE l.release_name IS NOT NULL
+            GROUP BY l.artist_name, l.track_name HAVING count(DISTINCT l.release_name) = 1`,
+        )
+        .bind(userId, JSON.stringify(tracks))
+        .all<{ artist: string; track: string; album: string }>();
+      return new Map(results.map((r) => [`${r.artist}\u0000${r.track}`, r.album]));
+    },
     async names(artists, albums, credits = [], tracks = [], songs = []) {
       if (![artists, albums, credits, tracks, songs].some((l) => l.length > 0))
         return {
