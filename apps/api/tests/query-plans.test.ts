@@ -72,6 +72,13 @@ test.skipIf(TEST_DB !== "d1")("no endpoint makes SQLite scan a whole table", asy
     body: JSON.stringify({ artist: "Beck", choice: "hide" }),
   });
 
+  // A frozen moment, for the read that lists them.
+  await api.request("/v1/me/artist-moments", {
+    method: "POST",
+    headers: auth,
+    body: JSON.stringify({ artist: "Air" }),
+  });
+
   // Every documented GET, plus the ListenBrainz reads.
   const gets = Object.entries(openApiDocument.paths)
     .filter(([, ops]) => "get" in ops)
@@ -115,7 +122,7 @@ test.skipIf(TEST_DB !== "d1")("no endpoint makes SQLite scan a whole table", asy
     }[];
     // "SCAN <table>" without an index = every row of the table, for every user.
     const full = plan.filter((p) =>
-      /^SCAN (listens|users|"?user"?|session|account|apikey|playing_now|latest_imports|artist_choices|artist_credits)\b(?! USING)/.test(
+      /^SCAN (listens|users|"?user"?|session|account|apikey|playing_now|latest_imports|artist_choices|artist_credits|artist_moments)\b(?! USING)/.test(
         p.detail,
       ),
     );

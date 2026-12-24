@@ -7,6 +7,8 @@
 import type {
   ActivityQuery,
   ArtistChoice,
+  ArtistMoment,
+  NewArtistMoment,
   LostArtist,
   AlbumRun,
   AlbumTrack,
@@ -322,6 +324,13 @@ export interface ArtistChoiceRepository {
   clear(userId: UserId, artist: string): Promise<void>;
 }
 
+/** Frozen moments of an artist's page: copies, never recomputed. */
+export interface ArtistMomentRepository {
+  add(userId: UserId, moment: NewArtistMoment): Promise<ArtistMoment>;
+  /** One artist's moments, newest first. */
+  list(userId: UserId, artist: string, limit: number): Promise<ArtistMoment[]>;
+}
+
 /** Search inside one user's listens. */
 export interface SearchRepository {
   /** `text` is matched anywhere in artist, album and track names (case-insensitive for Latin letters). */
@@ -339,6 +348,7 @@ export interface Repositories {
   instance: InstanceRepository;
   artists: ArtistRepository;
   choices: ArtistChoiceRepository;
+  moments: ArtistMomentRepository;
   search: SearchRepository;
 }
 

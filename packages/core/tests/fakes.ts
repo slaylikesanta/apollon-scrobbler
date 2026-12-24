@@ -1,6 +1,7 @@
 /** Minimal in-memory `Repositories` used to test services without a database. */
 import type {
   ArtistChoice,
+  ArtistMoment,
   FavouriteTrack,
   PlayingNow,
   StoredListen,
@@ -30,6 +31,7 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
   const playing = new Map<number, PlayingNow>();
   const imports = new Map<string, number>();
   const choices = new Map<number, Map<string, ArtistChoice>>();
+  const moments: (ArtistMoment & { userId: number })[] = [];
 
   const loved = new Map<string, FavouriteTrack>();
   const obsessions = new Map<number, FavouriteTrack>();
@@ -238,6 +240,20 @@ export function fakeRepositories(): Repositories & { _listens: StoredListen[] } 
         const mine = choices.get(userId);
         if (mine?.get(artist) === "hidden") users.find((u) => u.id === userId)!.hiddenVersion++;
         mine?.delete(artist);
+      },
+    },
+    moments: {
+      async add(userId, moment) {
+        const stored = { ...moment, id: moments.length + 1, userId };
+        moments.push(stored);
+        return { ...moment, id: stored.id };
+      },
+      async list(userId, artist, limit) {
+        return moments
+          .filter((m) => m.userId === userId && m.artistName === artist)
+          .sort((a, b) => b.capturedAt - a.capturedAt || b.id - a.id)
+          .slice(0, limit)
+          .map(({ userId: _userId, ...rest }) => rest);
       },
     },
     playingNow: {

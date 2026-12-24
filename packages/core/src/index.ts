@@ -64,6 +64,11 @@ export {
 export { isPlainTitle, outranksTrack, pickTrack, titleGuests, trackKey } from "./tracks/names.ts";
 export { SearchService } from "./search/service.ts";
 export {
+  ArtistMomentService,
+  MAX_MOMENTS_PER_ARTIST,
+  MOMENT_TOP_TRACKS,
+} from "./moments/service.ts";
+export {
   LOST_AFTER_YEARS,
   LOST_MIN_LISTENS,
   LostArtistsService,

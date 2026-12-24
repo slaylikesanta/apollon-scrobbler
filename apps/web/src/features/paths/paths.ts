@@ -63,6 +63,9 @@ export const yearListPath = (year: number, list: YearListSlug) => `/retrospectiv
 export const historyPath = (before?: number) => withQuery("/history", { before });
 /** Every artist lost sight of; the home shows the first one. */
 export const lostPath = () => "/lost";
+/** An artist's frozen moments: the newest, or the one named. */
+export const momentsPath = (artist: string, moment?: number) =>
+  withQuery("/moments", { artist, moment });
 export const favouritesPath = () => "/favourites";
 export const searchPath = (q?: string) => withQuery("/search", { q });
 export const settingsPath = (section?: string) => (section ? `/settings#${section}` : "/settings");

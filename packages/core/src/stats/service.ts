@@ -108,6 +108,8 @@ export class StatsService {
     kind: string,
     rawRange: string | undefined,
     compute: (window: TimeWindow) => Promise<T>,
+    /** Never answer a result computed before the user's last change (a copy that is kept must be exact). */
+    exact = false,
   ): Promise<Windowed<T>> {
     const range = parseRange(rawRange);
     const now = this.clock();
@@ -130,7 +132,7 @@ export class StatsService {
         const r = await run();
         return r.data === null ? null : r;
       },
-      defer: this.defer,
+      defer: exact ? undefined : this.defer,
     });
     return result ?? { range, window, lastUpdated: now, data: null as T };
   }
@@ -164,7 +166,12 @@ export class StatsService {
   async artist(
     user: User,
     artistName: string,
-    params: { range?: string | undefined; count?: string | undefined },
+    params: {
+      range?: string | undefined;
+      count?: string | undefined;
+      /** Recompute first when the cached page is older than the user's last change. */
+      exact?: boolean;
+    },
   ): Promise<Windowed<ArtistDetail>> {
     const limit = Math.min(
       parseNonNegative("count", params.count, DEFAULT_COUNT),
@@ -175,6 +182,7 @@ export class StatsService {
       `artist:${limit}:${artistName}`,
       params.range,
       (window) => this.stats.artist({ userId: user.id, artistName, window, limit }),
+      params.exact,
     );
     if (!result.data) throw ApiError.notFound(`No listens of ${artistName} for this range.`);
     return result as Windowed<ArtistDetail>;

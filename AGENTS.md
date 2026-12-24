@@ -161,6 +161,11 @@ the container. Better Auth needs its own adapter for that database too.
   `users.hidden_version` is in the stats cache keys so a hidden artist leaves at once; only the owner's export asks for
   hidden listens (`includeHidden`).
 
+- Frozen moments ("Figer ce moment", core `moments/service.ts`, `artist_moments`, 0020): the owner's button on an artist's
+  page stores a copy of what it says over all time (listens, tracks, first and last listens, ten top tracks, the picture's
+  `/covers` address). Nothing is recomputed: the copy is taken from an exact read (`exact`, a freshly read user), and
+  `/moments?artist=` shows it read-only. Reads leave out hidden artists like the rest (the list is filtered when read).
+
 ## Auth
 
 - Accounts, sessions and API keys are Better Auth's (`user`, `session`, `account`, `verification`, `apikey`), plus the OAuth

@@ -36,20 +36,28 @@ export async function loadExplorer(
       api.library.album(userName, artiste ?? "", album ?? "", { range: r }),
       () => null,
     );
-  const [top, sources, artist, ever, albumPage, track, trackEver, years] = await Promise.all([
-    artiste || view === "sources"
-      ? null
-      : api.stats.top(userName, VIEWS[view], { range, limit: 50 }),
-    !artiste && view === "sources" ? api.stats.sources(userName, { range, utcOffset }) : null,
-    artiste ? artistPage(range, 30) : null,
-    // The artist's page always shows the first and last listens of all time, whatever the period.
-    artiste && !album && !titre && range !== "all_time" ? artistPage("all_time", 1) : null,
-    artiste && album ? albumOver(range) : null,
-    artiste && titre ? trackPage(range) : null,
-    // Like the artist's: the track's first and last listens are those of all time.
-    artiste && titre && range !== "all_time" ? trackPage("all_time") : null,
-    orEmpty(api.stats.years(userName, { utcOffset }), () => ({ years: [] as number[] })),
-  ]);
+  const [top, sources, artist, ever, albumPage, track, trackEver, years, moments] =
+    await Promise.all([
+      artiste || view === "sources"
+        ? null
+        : api.stats.top(userName, VIEWS[view], { range, limit: 50 }),
+      !artiste && view === "sources" ? api.stats.sources(userName, { range, utcOffset }) : null,
+      artiste ? artistPage(range, 30) : null,
+      // The artist's page always shows the first and last listens of all time, whatever the period.
+      artiste && !album && !titre && range !== "all_time" ? artistPage("all_time", 1) : null,
+      artiste && album ? albumOver(range) : null,
+      artiste && titre ? trackPage(range) : null,
+      // Like the artist's: the track's first and last listens are those of all time.
+      artiste && titre && range !== "all_time" ? trackPage("all_time") : null,
+      orEmpty(api.stats.years(userName, { utcOffset }), () => ({ years: [] as number[] })),
+      // How many moments the artist's page links to. The page never fails because of them.
+      artiste && !album && !titre
+        ? api.moments.list(userName, artiste).then(
+            (r) => r.moments.length,
+            () => 0,
+          )
+        : 0,
+    ]);
   // Only an album with no listen in the period costs a second request.
   const albumEver =
     artiste && album && !albumPage && range !== "all_time"
@@ -67,6 +75,8 @@ export async function loadExplorer(
     artist,
     /** The artist over all time, for their first and last listens. */
     artistEver: ever ?? artist,
+    /** The artist's frozen moments, counted. */
+    artistMoments: moments,
     album: albumPage,
     /** The album over all time, for its page when the period has no listen of it. */
     albumEver,

@@ -770,6 +770,39 @@ const baseDocument = {
       session: { type: "apiKey", in: "cookie", name: "better-auth.session_token" },
     },
     schemas: {
+      ArtistMoment: {
+        type: "object",
+        description:
+          "What an artist's page said over all time when it was frozen. A copy: later listens change nothing in it.",
+        properties: {
+          id: { type: "integer" },
+          artist: { type: "string" },
+          capturedAt: { type: "integer", description: "When it was frozen, in Unix seconds." },
+          photo: {
+            type: ["string", "null"],
+            description: "Address of the picture kept with it, on this instance.",
+          },
+          listenCount: { type: "integer" },
+          trackCount: { type: "integer", description: "Distinct tracks heard." },
+          firstListenedAt: { type: ["integer", "null"] },
+          firstTrack: { type: ["string", "null"] },
+          lastListenedAt: { type: ["integer", "null"] },
+          lastTrack: { type: ["string", "null"] },
+          topTracks: {
+            type: "array",
+            description: "The most played tracks then, most played first.",
+            items: {
+              type: "object",
+              properties: {
+                artist: { type: "string", description: "The track's credit." },
+                track: { type: "string" },
+                album: { type: ["string", "null"] },
+                listenCount: { type: "integer" },
+              },
+            },
+          },
+        },
+      },
       Me: {
         type: "object",
         properties: {
@@ -1057,6 +1090,50 @@ const baseDocument = {
           },
         ],
         responses: { "204": ok("Undone"), "400": errors["400"], "401": errors["401"] },
+      },
+    },
+    "/users/{userName}/artists/{artistName}/moments": {
+      get: {
+        summary: "An artist's frozen moments, newest first",
+        parameters: [userName, pathParam("artistName", "Exact artist name.")],
+        responses: {
+          "200": ok("The moments, each one complete", {
+            type: "object",
+            properties: {
+              userName: { type: "string" },
+              artist: { type: "string" },
+              moments: { type: "array", items: ref("ArtistMoment") },
+            },
+          }),
+          "404": errors["404"],
+        },
+      },
+    },
+    "/me/artist-moments": {
+      post: {
+        summary: "Freeze an artist's page as it is now",
+        security: secured,
+        requestBody: {
+          required: true,
+          content: json({
+            type: "object",
+            required: ["artist"],
+            properties: {
+              artist: { type: "string" },
+              photo: {
+                type: ["string", "null"],
+                description:
+                  "The picture to keep with it: a `/covers?...` address of this instance.",
+              },
+            },
+          }),
+        },
+        responses: {
+          "201": ok("The moment as stored", ref("ArtistMoment")),
+          "400": errors["400"],
+          "401": errors["401"],
+          "404": errors["404"],
+        },
       },
     },
     "/users/{userName}/loved": {

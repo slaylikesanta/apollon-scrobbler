@@ -175,6 +175,34 @@ export interface LostArtist {
   lastTrack: string;
 }
 
+/** One of an artist's most played tracks, as a frozen moment keeps it. */
+export interface MomentTrack {
+  /** The credit as the page showed it. */
+  artist: string;
+  track: string;
+  album: string | null;
+  listenCount: number;
+}
+
+/** What an artist's page said over all time when the user froze it. A copy: later listens change nothing. */
+export interface NewArtistMoment {
+  artistName: string;
+  capturedAt: number;
+  /** The address of the picture the page showed, if any. */
+  photo: string | null;
+  listenCount: number;
+  trackCount: number;
+  firstListenedAt: number | null;
+  firstTrack: string | null;
+  lastListenedAt: number | null;
+  lastTrack: string | null;
+  topTracks: MomentTrack[];
+}
+
+export interface ArtistMoment extends NewArtistMoment {
+  id: number;
+}
+
 export interface ArtistQuery {
   userId: UserId;
   artistName: string;

@@ -10,6 +10,7 @@ import { InsightsService } from "./insights/service.ts";
 import { InstanceService } from "./instance/service.ts";
 import { ListenService } from "./listens/service.ts";
 import { LostArtistsService } from "./lost/service.ts";
+import { ArtistMomentService } from "./moments/service.ts";
 import {
   type Cache,
   type Clock,
@@ -51,6 +52,7 @@ export interface Services {
   instance: InstanceService;
   search: SearchService;
   lost: LostArtistsService;
+  moments: ArtistMomentService;
 }
 
 export function createServices(
@@ -68,6 +70,14 @@ export function createServices(
     options.localCache,
     options.defer,
   );
+  const stats = new StatsService(
+    repos.stats,
+    clock,
+    options.cache,
+    options.cacheMinListens,
+    options.localCache,
+    options.defer,
+  );
   return {
     auth: new AuthService(repos.users, tokens, options.authCache),
     users: new UserService(repos.users, clock),
@@ -78,19 +88,13 @@ export function createServices(
       repos.artists,
       repos.choices,
     ),
-    stats: new StatsService(
-      repos.stats,
-      clock,
-      options.cache,
-      options.cacheMinListens,
-      options.localCache,
-      options.defer,
-    ),
+    stats,
     imports: new ImportService(repos.imports),
     insights,
     favourites: new FavouriteService(repos.favourites, clock),
     instance: new InstanceService(repos.instance, options.signupForceClosed),
     search: new SearchService(repos.search),
     lost: new LostArtistsService(insights, repos.choices, clock),
+    moments: new ArtistMomentService(stats, repos.moments, repos.choices, clock),
   };
 }

@@ -128,6 +128,19 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     description:
       "Forgets what you decided about an artist: hidden, they show again everywhere. Answers 204 even if nothing was decided.",
   },
+  "GET /users/{userName}/artists/{artistName}/moments": {
+    operationId: "listArtistMoments",
+    tag: "Favourites",
+    description:
+      "The moments the user froze of this artist's page, newest first, each one complete (at most 100). They are copies: listens added since change nothing in them. Empty for an artist with none, or one the user hid.",
+  },
+  "POST /me/artist-moments": {
+    operationId: "freezeArtistMoment",
+    tag: "Favourites",
+    description:
+      "Stores a read-only copy of what the artist's page says over all time right now: listens, distinct tracks, first and last listens, the ten most played tracks, and the picture given in `photo`. 404 when you never played the artist.",
+    requestExample: { artist: "Air", photo: "/covers?artist=Air&size=big&v=7&kind=artist" },
+  },
   "GET /users/{userName}/loved": {
     operationId: "listLoved",
     tag: "Favourites",

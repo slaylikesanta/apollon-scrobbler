@@ -51,6 +51,14 @@ export function createEndpoints(http: Http) {
       reset: (artist: string) =>
         http.delete<void>(withQuery(`${v1}/me/artist-choices`, { artist })),
     },
+    /** Frozen moments of an artist's page: read-only copies, taken by the user. */
+    moments: {
+      list: (name: string, artist: string) =>
+        http.get<T.ArtistMoments>(`${user(name)}/artists/${segment(artist)}/moments`),
+      /** Copies the artist's page over all time as it is now, with the picture shown (a `/covers` address). */
+      freeze: (artist: string, photo?: string | null) =>
+        http.post<T.ArtistMoment>(`${v1}/me/artist-moments`, { artist, photo: photo ?? null }),
+    },
     /** Instance settings: sign-up is open until the first account, then only if the owner reopens it. */
     instance: {
       /** Public: whether sign-up is open. */

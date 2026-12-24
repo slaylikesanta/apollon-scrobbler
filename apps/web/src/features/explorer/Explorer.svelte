@@ -26,6 +26,7 @@
     TrackTable,
   } from "../../ui/kit/index.ts";
   import { FirstLast } from "../listens/index.ts";
+  import { FreezeMoment } from "../moments/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import ArtistLists from "./ArtistLists.svelte";
   import Ranking from "./Ranking.svelte";
@@ -42,7 +43,7 @@
     trackStatement,
   } from "./model.ts";
 
-  let { data, owner }: { data: ExplorerData; owner: string } = $props();
+  let { data, owner, canEdit = false }: { data: ExplorerData; owner: string; canEdit?: boolean } = $props();
 
   const periode = $derived(data.range);
   const { artiste, album, titre } = $derived(data.search);
@@ -112,6 +113,7 @@
         </header>
         <Statement text={artistStatement(a, periode)} />
         {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
+        <FreezeMoment artist={a.artist} count={data.artistMoments} {canEdit} />
       </div>
 
       {#key `${a.artist} ${periode}`}
@@ -128,6 +130,7 @@
           <h1>{data.artistEver.artist}</h1>
         </header>
         <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
+        <FreezeMoment artist={data.artistEver.artist} count={data.artistMoments} {canEdit} />
       </div>
       {@render nothing(name)}
     </div>

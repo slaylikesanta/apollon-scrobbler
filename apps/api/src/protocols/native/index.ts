@@ -9,6 +9,7 @@ import { favouriteRoutes } from "./favourites.ts";
 import { openApiDocument } from "./openapi.ts";
 import { insightRoutes } from "./insights.ts";
 import { lostRoutes } from "./lost.ts";
+import { momentRoutes } from "./moments.ts";
 import { nativeRoutes } from "./routes.ts";
 
 export const nativeApi = new Hono<AppEnv>()
@@ -40,4 +41,5 @@ export const nativeApi = new Hono<AppEnv>()
   .route("/", insightRoutes)
   .route("/", favouriteRoutes)
   .route("/", lostRoutes)
+  .route("/", momentRoutes)
   .route("/", nativeRoutes);

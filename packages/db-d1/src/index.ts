@@ -6,6 +6,7 @@ import { d1Favourites } from "./repositories/favourites.ts";
 import { d1Imports } from "./repositories/imports.ts";
 import { d1Insights } from "./repositories/insights.ts";
 import { d1Instance } from "./repositories/instance.ts";
+import { d1Moments } from "./repositories/moments.ts";
 import { d1Listens } from "./repositories/listens.ts";
 import { d1PlayingNow } from "./repositories/playing-now.ts";
 import { d1Search } from "./repositories/search.ts";
@@ -27,6 +28,7 @@ export function createD1Repositories(db: D1Like): Repositories {
     instance: d1Instance(db),
     artists: d1Artists(db),
     choices: d1Choices(db),
+    moments: d1Moments(db),
     search: d1Search(db),
   };
 }

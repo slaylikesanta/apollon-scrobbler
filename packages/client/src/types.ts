@@ -321,6 +321,29 @@ export interface Years {
   years: number[];
 }
 
+/** What an artist's page said over all time when it was frozen: a copy, never recomputed. */
+export interface ArtistMoment {
+  id: number;
+  artist: string;
+  capturedAt: number;
+  /** Address of the picture kept with it. */
+  photo: string | null;
+  listenCount: number;
+  trackCount: number;
+  firstListenedAt: number | null;
+  firstTrack: string | null;
+  lastListenedAt: number | null;
+  lastTrack: string | null;
+  topTracks: { artist: string; track: string; album: string | null; listenCount: number }[];
+}
+
+export interface ArtistMoments {
+  userName: string;
+  artist: string;
+  /** Newest first. */
+  moments: ArtistMoment[];
+}
+
 export interface LostArtist {
   artist: string;
   listenCount: number;

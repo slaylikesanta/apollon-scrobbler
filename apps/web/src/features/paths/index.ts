@@ -8,6 +8,7 @@ export {
   isYearListSlug,
   legacyPath,
   lostPath,
+  momentsPath,
   pageArtist,
   retrospectivePath,
   searchPath,
