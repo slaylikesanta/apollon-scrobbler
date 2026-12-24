@@ -103,8 +103,8 @@ export const createContainer = (options: ContainerOptions = {}): MiddlewareHandl
         authCache,
         clock: options.clock,
         signupForceClosed: c.env.DISABLE_SIGNUP === "true",
-        // Outdated stats are answered from the cache and recomputed after the response.
-        defer: waitUntilOf(c),
+        // No `defer`: stats computed before a change to the listens are recomputed before answering, so a
+        // ranking and the pages it links to always agree (the database is the instance's own, reads are free).
         cacheMinListens: c.env.CACHE_MIN_LISTENS
           ? Number(c.env.CACHE_MIN_LISTENS)
           : c.env.TURSO_DATABASE_URL

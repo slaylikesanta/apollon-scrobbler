@@ -432,11 +432,26 @@ describe("joint credits", () => {
       ["Zed & Drake", 1],
     ]);
     expect(drake?.trackCount).toBe(2);
-    for (const artistName of ["Drake", "Molly Santana"]) {
-      const key = { artistName, trackName: "Ran To Atlanta" };
-      const track = await repos.insights.entity({ userId, window: all, utcOffsetSeconds: 0, key });
-      expect(track?.credit).toBe(credit);
-    }
+    // The track is its first artist's: its page counts what the tops count, without the homonym Drake is a
+    // guest of, and a guest has no page for it (their page links to Drake's).
+    const track = (artistName: string) =>
+      repos.insights.entity({
+        userId,
+        window: all,
+        utcOffsetSeconds: 0,
+        key: { artistName, trackName: "Ran To Atlanta" },
+      });
+    expect(await track("Drake")).toMatchObject({ credit, listenCount: 2, album: "ICEMAN" });
+    expect(await track("Zed")).toMatchObject({ credit: "Zed & Drake", listenCount: 1, album: "Z" });
+    expect(await track("Molly Santana")).toBeNull();
+    const months = await repos.insights.timeline({
+      userId,
+      window: all,
+      utcOffsetSeconds: 0,
+      key: { artistName: "Drake", trackName: "Ran To Atlanta" },
+      bucket: "year",
+    });
+    expect(months.reduce((n, m) => n + m.listenCount, 0)).toBe(2);
     // The summary counts tracks as the tops list them.
     const top = await repos.stats.top({
       userId,

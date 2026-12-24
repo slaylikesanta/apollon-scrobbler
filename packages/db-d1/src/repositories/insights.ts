@@ -14,6 +14,7 @@ import {
   ARTIST,
   ARTIST_LISTENS,
   creditedTo,
+  ledBy,
   VISIBLE,
 } from "../artists.ts";
 import type { D1Like } from "../d1.ts";
@@ -86,12 +87,14 @@ function toKey(r: Row) {
 }
 
 /**
- * WHERE fragment for one artist / track / album, with its parameters appended to `params`. The artist
- * matches its own credit and the joint credits naming it.
+ * WHERE fragment for one artist / track / album, with its parameters appended to `params`. An artist
+ * matches its own credit and the joint credits naming it; a track or an album, the credits its artist leads.
  */
 function keyFilter(key: EntityKey, params: unknown[]): string {
   params.push(key.artistName);
-  let sql = ` AND ${creditedTo(params.length)}`;
+  // An artist's listens include the credits naming them as a guest; a track or an album is its first artist's.
+  const named = key.trackName || key.releaseName ? ledBy : creditedTo;
+  let sql = ` AND ${named(params.length)}`;
   if (key.trackName) {
     params.push(key.trackName);
     sql += ` AND track_name = ?${params.length}`;

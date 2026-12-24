@@ -17,6 +17,14 @@ export const creditedTo = (n: number) =>
   `artist_name IN (SELECT ?${n} UNION SELECT credit FROM artist_credits WHERE artist = ?${n})`;
 
 /**
+ * WHERE fragment matching the listens whose first credited artist is the one bound at `?n`: their own credit and
+ * the joint credits they lead. Tracks and albums are that artist's (see ALBUM_ARTIST), so a homonym they are only
+ * a guest of ("VBV" by "ImMullvad, Faussaire BTB") stays out of their track's page, as it does in the tops.
+ */
+export const ledBy = (n: number) =>
+  `artist_name IN (SELECT ?${n} UNION SELECT credit FROM artist_credits WHERE artist = ?${n} AND pos = 0)`;
+
+/**
  * Albums are their first credited artist's: FROM clause with that artist joined (`album_lead`), and the artist an album
  * row counts for. "Midnights" heard under "Taylor Swift, Ice Spice" is Taylor Swift's Midnights.
  */
