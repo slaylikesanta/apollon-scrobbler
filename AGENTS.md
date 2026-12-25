@@ -64,6 +64,11 @@ packages/
   `apollon-artwork`) and served with immutable headers; misses are stored as markers. Bump `RESOLVER` to retry stored misses,
   the storage prefix to re-resolve found images, and `LOOKUP_VERSION` (ui/cover/artwork.ts) when browsers must drop cached answers.
   Warm-up: `vpx scripts/warm-covers.ts <origin> <user>`. With no artwork the cover is a neutral tile with a note.
+- An album's facts (type, release date, label, length, tracks) come from Deezer (`src/edge/album-sheet.ts`), found by exact
+  names (stricter than covers: another version is another album), kept as JSON in the `ARTWORK` bucket (90 days, a miss 7).
+  The loader streams them (`albumInfo` in `features/explorer/load.ts`, not awaited): the page never waits for Deezer nor fails
+  with it. The progress (`features/explorer/album.ts`) counts a track heard on any release of the artist. Change the version
+  in the storage key when the lookup or the sheet's shape changes.
 - `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: the sidebar on computers (name, search, sections, account), a burger menu holding the same links on phones),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.

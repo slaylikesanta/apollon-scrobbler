@@ -25,3 +25,7 @@ export const formatPlays = (n: number) =>
 /** "1 titre", "412 titres". */
 export const formatTracks = (n: number) =>
   (n === 1 ? m.tracks_one : m.tracks_many)({ count: formatCount(n) });
+
+/** A track's length as players write it: "7:06". */
+export const formatTrackLength = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;

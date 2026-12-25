@@ -299,7 +299,7 @@ async function findArtistPicture(
 const NON_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u;
 
 /** Whether two names may be the same artist written in two scripts ("헤이즈" / "HEIZE"): worth asking MusicBrainz. */
-function otherScript(a: string, b: string): boolean {
+export function otherScript(a: string, b: string): boolean {
   return NON_LATIN.test(a) !== NON_LATIN.test(b);
 }
 
@@ -364,21 +364,33 @@ export async function artistAliases(
   }
 }
 
-/** One Deezer search through the queue, retried after a pause when the quota is hit. `undefined` = failed. */
+/** One Deezer search. `undefined` = failed. */
 async function search(
   path: string,
   fetcher: typeof fetch,
   sleep: (ms: number) => Promise<void>,
 ): Promise<DeezerItem[] | undefined> {
+  const body = await deezer(path, fetcher, sleep, (b) => Array.isArray(b.data));
+  return body?.data as DeezerItem[] | undefined;
+}
+
+/**
+ * One Deezer request through the queue, retried after a pause when the quota is hit. `undefined` = failed, or an
+ * answer that is not what was asked for (`valid`).
+ */
+export async function deezer(
+  path: string,
+  fetcher: typeof fetch,
+  sleep: (ms: number) => Promise<void>,
+  valid: (body: Record<string, unknown>) => boolean,
+): Promise<Record<string, unknown> | undefined> {
   for (let attempt = 0; ; attempt++) {
     const data = await queued(async () => {
       try {
         const res = await fetcher(DEEZER + path, { headers: { accept: "application/json" } });
-        const body = res.ok
-          ? ((await res.json()) as { data?: DeezerItem[]; error?: unknown })
-          : null;
+        const body = res.ok ? ((await res.json()) as Record<string, unknown>) : null;
         // Deezer reports quota errors with a 200 and an `error` object.
-        return !body || body.error || !Array.isArray(body.data) ? undefined : body.data;
+        return !body || body.error || !valid(body) ? undefined : body;
       } catch {
         return undefined;
       }

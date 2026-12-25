@@ -28,6 +28,8 @@
   import { FirstLast } from "../listens/index.ts";
   import { FreezeMoment } from "../moments/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
+  import { albumFacts } from "./album.ts";
+  import AlbumProgress from "./AlbumProgress.svelte";
   import ArtistLists from "./ArtistLists.svelte";
   import Ranking from "./Ranking.svelte";
   import Sources from "./Sources.svelte";
@@ -148,8 +150,18 @@
       <a class="by" href={explorerPath({ periode, artiste: artist })}>
         <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
       </a>
+      <!-- The line keeps its room while the catalogue answers. -->
+      <p class="num facts">
+        {#await data.albumInfo then info}{#if info}{albumFacts(info)}{/if}{/await}
+      </p>
     </div>
   </header>
+{/snippet}
+
+{#snippet progress()}
+  {#await data.albumInfo then info}
+    {#if info && info.trackCount > 1}<AlbumProgress {info} />{/if}
+  {/await}
 {/snippet}
 
 {#snippet albumStep(artist: string, name: string)}
@@ -175,6 +187,7 @@
             }))}
           />
         </Section>
+        {@render progress()}
       </div>
     </div>
   {:else if data.albumEver}
@@ -182,6 +195,7 @@
     <div class="page">
       <div class="pad detail-head">{@render albumHead(artist, data.albumEver)}</div>
       {@render nothing(name)}
+      <div class="pad stack">{@render progress()}</div>
     </div>
   {:else}
     {@render nothing(name)}
@@ -390,6 +404,12 @@
     gap: var(--space-2);
     font-size: var(--text-lead);
     font-weight: 600;
+  }
+  .facts {
+    min-height: 1.5em;
+    color: var(--muted);
+    font-size: var(--text-m);
+    line-height: 1.5;
   }
   .by:hover {
     text-decoration: underline;

@@ -5,6 +5,7 @@
 import type { Handle } from "@sveltejs/kit/hooks";
 import { getRequestEvent } from "$app/server";
 import { apiWith, serverTransport } from "./api/index.ts";
+import { albumSheet } from "./edge/album-sheet.ts";
 import { COVERS_PATH, handleCovers } from "./edge/covers.ts";
 import { apiTarget, type WebEnv } from "./edge/env.ts";
 import { instanceOwner } from "./edge/owner.ts";
@@ -34,6 +35,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (renamed) return new Response(null, { status: 308, headers: { location: renamed } });
 
   event.locals.api = apiWith(serverTransport(event.request, target));
+  event.locals.albumSheet = (artist, album) => albumSheet(artist, album, { bucket: env.ARTWORK });
   event.locals.utcOffset = offsetFromCookie(event.request.headers.get("cookie"));
   event.locals.owner = await instanceOwner(() => event.locals.api.instance.get());
 

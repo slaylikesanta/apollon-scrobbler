@@ -1,5 +1,8 @@
 import type { AlbumPage, Api, ArtistPage, TrackPage } from "../../api/index.ts";
 import { orEmpty } from "../../api/or-empty.ts";
+import type { AlbumSheet } from "../../edge/album-sheet.ts";
+import { pageArtist } from "../paths/index.ts";
+import { type AlbumInfo, albumInfo } from "./album.ts";
 import { DEFAULT_PERIOD, DEFAULT_VIEW, type ExplorerSearch, isDaily, VIEWS } from "./model.ts";
 
 /**
@@ -12,6 +15,8 @@ export async function loadExplorer(
   userName: string,
   search: ExplorerSearch,
   utcOffset: number,
+  /** The catalogue's sheet of an album (locals.albumSheet). */
+  sheetOf: (artist: string, album: string) => Promise<AlbumSheet | null>,
 ) {
   const range = search.periode ?? DEFAULT_PERIOD;
   const { artiste, album, titre } = search;
@@ -63,6 +68,23 @@ export async function loadExplorer(
     artiste && album && !albumPage && range !== "all_time"
       ? await albumOver("all_time")
       : albumPage;
+  /** Only albums of the library are looked up, and an answer that fails is no facts, never an error. */
+  const infoOf = async (al: AlbumPage): Promise<AlbumInfo | null> => {
+    try {
+      const [sheet, all] = await Promise.all([
+        sheetOf(pageArtist(al.credit), al.album),
+        artistPage("all_time", 1000),
+      ]);
+      if (!sheet) return null;
+      const heard = [
+        ...(all?.topTracks ?? []).map((t) => t.track),
+        ...al.tracks.map((t) => t.trackName),
+      ];
+      return albumInfo(sheet, heard);
+    } catch {
+      return null;
+    }
+  };
   return {
     range,
     view,
@@ -80,6 +102,8 @@ export async function loadExplorer(
     album: albumPage,
     /** The album over all time, for its page when the period has no listen of it. */
     albumEver,
+    /** The album's facts and progress: not awaited, the page shows before the catalogue answers. */
+    albumInfo: albumEver ? infoOf(albumEver) : null,
     track,
     /** The track over all time, for its first and last listens. */
     trackEver: trackEver ?? track,

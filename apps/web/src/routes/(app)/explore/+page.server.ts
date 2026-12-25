@@ -13,5 +13,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     redirect(301, `${to.pathname}${to.search}`);
   }
   const search = parseExplorerSearch(Object.fromEntries(url.searchParams));
-  return { explorer: await loadExplorer(locals.api, ownerOf(locals), search, locals.utcOffset) };
+  return {
+    explorer: await loadExplorer(
+      locals.api,
+      ownerOf(locals),
+      search,
+      locals.utcOffset,
+      locals.albumSheet,
+    ),
+  };
 };
