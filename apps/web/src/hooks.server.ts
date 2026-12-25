@@ -35,8 +35,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (renamed) return new Response(null, { status: 308, headers: { location: renamed } });
 
   event.locals.api = apiWith(serverTransport(event.request, target));
-  event.locals.catalogue = createCatalogue({ bucket: env.ARTWORK }, (work) =>
-    event.platform?.ctx?.waitUntil(work),
+  event.locals.catalogue = createCatalogue(
+    { bucket: env.ARTWORK, geniusToken: env.GENIUS_TOKEN },
+    (work) => event.platform?.ctx?.waitUntil(work),
   );
   event.locals.utcOffset = offsetFromCookie(event.request.headers.get("cookie"));
   event.locals.owner = await instanceOwner(() => event.locals.api.instance.get());

@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 import { findAlbumStory } from "./album-sheet.ts";
 import { findArtistSheet } from "./artist-sheet.ts";
+import { findGeniusCredits } from "./genius.ts";
 import { musicbrainz } from "./musicbrainz.ts";
-import { findTrackCredits, findTrackSheet } from "./track-sheet.ts";
+import { findRecordingCredits, findTrackCredits, findTrackSheet } from "./track-sheet.ts";
 import { opening } from "./wikipedia.ts";
 
 const noWait = async () => {};
@@ -127,12 +128,14 @@ describe("a track", () => {
         ],
       },
     });
-    expect(await findTrackCredits("X", at, noWait)).toEqual({
+    expect(await findRecordingCredits("X", at, noWait)).toEqual({
       writers: ["Jack"],
       producers: ["Jack"],
       mixers: ["Serban"],
+      samples: [],
+      source: { name: "MusicBrainz", url: "https://musicbrainz.org/recording/rec" },
     });
-    expect(await findTrackCredits("X", web({}), noWait)).toBeNull();
+    expect(await findRecordingCredits("X", web({}), noWait)).toBeNull();
   });
 });
 
@@ -164,4 +167,65 @@ test("a long opening stops at a sentence, never after an initial", () => {
   const first = `Produced by J. Cole ${"and friends ".repeat(20)}in Paris.`;
   expect(opening(`${first} ${"More words here ".repeat(30)}`)).toBe(first);
   expect(opening("Short.")).toBe("Short.");
+});
+
+describe("credits from Genius", () => {
+  const hit = (id: number, title: string, name: string) => ({
+    result: { id, title, primary_artist: { name } },
+  });
+  const search = {
+    response: {
+      hits: [
+        hit(1, "FIELD TRIP (Demo)", "¥$, Kanye West & Ty Dolla $ign"),
+        hit(2, "FIELD TRIP", "Genius Traducciones"),
+        hit(3, "FIELD TRIP", "¥$, Kanye West & Ty Dolla $ign"),
+      ],
+    },
+  };
+  const song = {
+    title: "FIELD TRIP",
+    url: "https://genius.com/field-trip",
+    writer_artists: [{ name: "Ye" }],
+    producer_artists: [{ name: "Ye" }, { name: "Wheezy" }],
+    custom_performances: [
+      { label: "Mixing Engineer", artists: [{ name: "Mike" }] },
+      { label: "Label", artists: [{ name: "YZY" }] },
+    ],
+    song_relationships: [
+      {
+        relationship_type: "samples",
+        songs: [{ title: "Machine Gun", primary_artist: { name: "Portishead" } }],
+      },
+      { relationship_type: "sampled_in", songs: [{ title: "No", primary_artist: { name: "No" } }] },
+    ],
+  };
+  const credits = {
+    writers: ["Ye"],
+    producers: ["Ye", "Wheezy"],
+    mixers: ["Mike"],
+    samples: [{ title: "Machine Gun", artist: "Portishead" }],
+    source: { name: "Genius", url: "https://genius.com/field-trip" },
+  };
+
+  test("the very song by the very artist, not its demo nor its translation", async () => {
+    const at = web({ "/search?": search, "/songs/3": { response: { song } } });
+    expect(await findGeniusCredits(["¥$"], "Field Trip", "t", at)).toEqual(credits);
+    expect(await findGeniusCredits(["Somebody"], "Field Trip", "t", at)).toBeNull();
+  });
+
+  test("a song without credits is a miss, a refusal is a failure", async () => {
+    const empty = web({ "/search?": search, "/songs/3": { response: { song: { title: "x" } } } });
+    expect(await findGeniusCredits(["¥$"], "Field Trip", "t", empty)).toBeNull();
+    expect(await findGeniusCredits(["¥$"], "Field Trip", "t", web({}))).toBeUndefined();
+  });
+
+  test("MusicBrainz only when Genius has nothing; a failure is never kept as a miss", async () => {
+    const none = web({});
+    const from = (g: typeof credits | null | undefined) =>
+      findTrackCredits(async () => g, Promise.resolve("X"), none, noWait);
+    expect(await from(credits)).toEqual(credits);
+    expect(none).not.toHaveBeenCalled();
+    expect(await from(null)).toBeNull();
+    expect(await from(undefined)).toBeUndefined();
+  });
 });

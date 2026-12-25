@@ -124,7 +124,7 @@
 
 {#snippet credits()}
   {#await data.trackCredits then found}
-    {#if found}<About title={m.about_credits()} rows={creditRows(found)} />{/if}
+    {#if found}<About title={m.about_credits()} rows={creditRows(found)} source={found.source} />{/if}
   {/await}
 {/snippet}
 

@@ -1,6 +1,6 @@
 /**
- * A track's facts from Deezer (length, date, release), found by its exact name and artist, and its credits from
- * MusicBrainz, found by the ISRC that Deezer gives: the code of that very recording.
+ * A track's facts from Deezer (length, date, release), found by its exact name and artist, and its credits: Genius's
+ * (genius.ts), else MusicBrainz's, found by the ISRC that Deezer gives, the code of that very recording.
  */
 import { deezer, fold } from "./covers.ts";
 import { musicbrainz, type Relation, relationsOf } from "./musicbrainz.ts";
@@ -19,10 +19,14 @@ export interface TrackCredits {
   writers: string[];
   producers: string[];
   mixers: string[];
+  samples: { title: string; artist: string }[];
+  /** Where the credits come from: shown with its link. */
+  source: { name: string; url: string };
 }
 
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-const key = (name: string) => fold(name) || name.trim().toLowerCase();
+/** Artists and titles compare by this key: no case, accents nor punctuation. */
+export const nameKey = (name: string) => fold(name) || name.trim().toLowerCase();
 
 /**
  * One key per song: guests and remasters are left out ("Song (feat. X)", "Song - Remastered 2011"), other versions
@@ -34,7 +38,7 @@ export function songKey(title: string): string {
     .replace(/\s+(feat\.?|ft\.?|featuring)\s.*$/i, "")
     .replace(/\s*[([][^)\]]*\bremaster(ed)?\b[^)\]]*[)\]]/gi, "")
     .replace(/\s+-\s+[^-]*\bremaster(ed)?\b.*$/i, "");
-  return key(plain);
+  return nameKey(plain);
 }
 
 /** Releases of the same song whose dates are compared. */
@@ -48,7 +52,7 @@ export async function findTrackSheet(
   fetcher: typeof fetch = fetch,
   sleep: Sleep = pause,
 ): Promise<TrackSheet | null | undefined> {
-  const names = new Set(artists.map(key));
+  const names = new Set(artists.map(nameKey));
   const quote = (s: string) => `"${s.replace(/"/g, "")}"`;
   const lead = artists[0] ?? "";
   let failed = false;
@@ -64,11 +68,12 @@ export async function findTrackSheet(
       const title = text(r.title);
       const by = text((r.artist as { name?: unknown } | undefined)?.name);
       const on = text((r.album as { title?: unknown } | undefined)?.title);
-      if (typeof r.id !== "number" || !title || !by || !names.has(key(by))) return [];
+      if (typeof r.id !== "number" || !title || !by || !names.has(nameKey(by))) return [];
       if (songKey(title) !== songKey(track)) return [];
       // The library's album first, then the title as written.
       const rank =
-        (album && on && key(on) === key(album) ? 0 : 2) + (key(title) === key(track) ? 0 : 1);
+        (album && on && nameKey(on) === nameKey(album) ? 0 : 2) +
+        (nameKey(title) === nameKey(track) ? 0 : 1);
       return [{ id: r.id, rank }];
     });
     const best = results.sort((a, b) => a.rank - b.rank).slice(0, RELEASES);
@@ -95,8 +100,8 @@ export async function findTrackSheet(
 
 const WRITING = new Set(["writer", "composer", "lyricist"]);
 
-/** Who wrote, produced and mixed the recording; null when MusicBrainz does not say. */
-export async function findTrackCredits(
+/** The recording's credits on MusicBrainz; null when it does not say. */
+export async function findRecordingCredits(
   isrc: string,
   fetcher: typeof fetch = fetch,
   sleep: Sleep = pause,
@@ -123,5 +128,24 @@ export async function findTrackCredits(
     producers: people(relations, (t) => t === "producer"),
     mixers: people(relations, (t) => t === "mix"),
   };
-  return Object.values(credits).some((names) => names.length > 0) ? credits : null;
+  if (!Object.values(credits).some((names) => names.length > 0)) return null;
+  const url = `https://musicbrainz.org/recording/${id}`;
+  return { ...credits, samples: [], source: { name: "MusicBrainz", url } };
+}
+
+/**
+ * Genius when there is a token, else or when it has nothing, MusicBrainz. A miss is only one when every source
+ * answered: one that failed is asked again on the next visit.
+ */
+export async function findTrackCredits(
+  genius: () => Promise<TrackCredits | null | undefined>,
+  isrc: Promise<string | null>,
+  fetcher: typeof fetch = fetch,
+  sleep: Sleep = pause,
+): Promise<TrackCredits | null | undefined> {
+  const first = await genius();
+  if (first) return first;
+  const code = await isrc;
+  const second = code ? await findRecordingCredits(code, fetcher, sleep) : null;
+  return second ?? (first === undefined ? undefined : second);
 }

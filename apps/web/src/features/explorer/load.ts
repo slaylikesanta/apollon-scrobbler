@@ -106,12 +106,22 @@ export async function loadExplorer(
   const artistEver = ever ?? artist;
   const songEver = trackEver ?? track;
   const albumFacts = albumEver ? infoOf(albumEver) : null;
-  const trackInfo =
-    songEver && songEver.listenCount > 0
-      ? catalogue.trackSheet(pageArtist(songEver.credit), songEver.track, async () => ({
-          artists: [...new Set([...splitArtistCredit(songEver.credit), songEver.credit])],
-          album: songEver.album,
-        }))
+  const song = songEver && songEver.listenCount > 0 ? songEver : null;
+  const songArtists = song ? [...new Set([...splitArtistCredit(song.credit), song.credit])] : [];
+  const trackInfo = song
+    ? catalogue.trackSheet(pageArtist(song.credit), song.track, async () => ({
+        artists: songArtists,
+        album: song.album,
+      }))
+    : null;
+  const trackCredits =
+    song && trackInfo
+      ? catalogue.trackCredits(
+          pageArtist(song.credit),
+          song.track,
+          songArtists,
+          trackInfo.then((t) => t?.isrc ?? null),
+        )
       : null;
   return {
     range,
@@ -141,7 +151,7 @@ export async function loadExplorer(
     /** The track over all time, for its first and last listens. */
     trackEver: songEver,
     trackInfo,
-    trackCredits: trackInfo?.then((t) => (t?.isrc ? catalogue.trackCredits(t.isrc) : null)) ?? null,
+    trackCredits,
   };
 }
 

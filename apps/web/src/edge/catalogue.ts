@@ -7,6 +7,7 @@ import {
   type ReleaseTypes,
 } from "./album-sheet.ts";
 import { type ArtistSheet, findArtistSheet } from "./artist-sheet.ts";
+import { findGeniusCredits } from "./genius.ts";
 import { DAY_MS, type Deps, remembered } from "./remembered.ts";
 import {
   findTrackCredits,
@@ -36,15 +37,21 @@ export interface Catalogue {
     track: string,
     library: Library<{ artists: string[]; album: string | null }>,
   ): Promise<TrackSheet | null>;
-  trackCredits(isrc: string): Promise<TrackCredits | null>;
+  /** `isrc`: the recording's code, once its sheet is known. */
+  trackCredits(
+    artist: string,
+    track: string,
+    artists: string[],
+    isrc: Promise<string | null>,
+  ): Promise<TrackCredits | null>;
 }
 
 /** `keep` lets a lookup the page did not wait for finish after the response, for the next visit. */
 export function createCatalogue(
-  deps: Deps,
+  deps: Deps & { geniusToken?: string | undefined },
   keep: (work: Promise<unknown>) => void = () => {},
 ): Catalogue {
-  const { fetcher, sleep } = deps;
+  const { fetcher, sleep, geniusToken } = deps;
   const ask = <T>(
     kind: string,
     names: string[],
@@ -74,7 +81,16 @@ export function createCatalogue(
           ? findTrackSheet(known.artists, track, known.album, fetcher, sleep)
           : undefined;
       }),
-    trackCredits: (isrc) =>
-      ask("credits", [isrc], SHEET_TTL, () => findTrackCredits(isrc, fetcher, sleep)),
+    trackCredits: (artist, track, artists, isrc) =>
+      // Without a token nothing is kept as missing: it would hide what Genius knows once there is one.
+      ask("track-credits", [artist, track], SHEET_TTL, () =>
+        findTrackCredits(
+          async () =>
+            geniusToken ? findGeniusCredits(artists, track, geniusToken, fetcher) : undefined,
+          isrc,
+          fetcher,
+          sleep,
+        ),
+      ),
   };
 }

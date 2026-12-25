@@ -5,7 +5,14 @@
   import { Section } from "../../ui/kit/index.ts";
   import { type Row, storyFor } from "./about.ts";
 
-  let { title, story = null, rows = [] }: { title: string; story?: Story | null; rows?: Row[] } = $props();
+  interface Props {
+    title: string;
+    story?: Story | null;
+    rows?: Row[];
+    /** Where the rows come from, when they must say it. */
+    source?: { name: string; url: string } | null;
+  }
+  let { title, story = null, rows = [], source = null }: Props = $props();
   const excerpt = $derived(storyFor(story));
 </script>
 
@@ -27,6 +34,9 @@
             </div>
           {/each}
         </dl>
+        {#if source}
+          <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a>
+        {/if}
       {/if}
     </div>
   </Section>
@@ -45,6 +55,7 @@
     overflow-wrap: anywhere;
   }
   a {
+    justify-self: start;
     color: var(--muted);
     font-size: var(--text-s);
     text-decoration: underline;

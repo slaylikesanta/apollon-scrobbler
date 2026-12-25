@@ -60,6 +60,7 @@ export const creditRows = (c: TrackCredits): Row[] =>
     [m.about_writers(), c.writers.join(", ")],
     [m.about_producers(), c.producers.join(", ")],
     [m.about_mixers(), c.mixers.join(", ")],
+    [m.about_samples(), c.samples.map((s) => `${s.title} (${s.artist})`).join(", ")],
   ]);
 
 /** The story in the page's language, else in the other one. */

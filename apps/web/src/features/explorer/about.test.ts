@@ -47,8 +47,11 @@ test("a track's line and credits", () => {
   const t = { duration: 200, releaseDate: "2022-10-21", album: "Midnights", isrc: null };
   expect(trackFacts(t, null)).toBe("3:20 · 21 oct. 2022 · Midnights");
   expect(trackFacts(t, "Hits")).toBe("3:20 · 21 oct. 2022 · Hits");
-  expect(creditRows({ writers: ["A", "B"], producers: [], mixers: [] })).toEqual([
+  const source = { name: "Genius", url: "https://genius.com/x" };
+  const samples = [{ title: "Machine Gun", artist: "Portishead" }];
+  expect(creditRows({ writers: ["A", "B"], producers: [], mixers: [], samples, source })).toEqual([
     { label: "Écriture", value: "A, B" },
+    { label: "Samples", value: "Machine Gun (Portishead)" },
   ]);
 });
 
