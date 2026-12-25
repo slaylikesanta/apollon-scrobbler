@@ -112,7 +112,13 @@
 
 {#snippet aboutArtist()}
   {#await data.artistInfo then info}
-    {#if info}<About title={m.about_title()} story={info.story} rows={artistRows(info)} />{/if}
+    {#if info}
+      {#await data.artistMembers}
+        <About title={m.about_title()} story={info.story} rows={artistRows(info)} />
+      {:then members}
+        <About title={m.about_title()} story={info.story} rows={artistRows(info, members ?? undefined)} />
+      {/await}
+    {/if}
   {/await}
 {/snippet}
 

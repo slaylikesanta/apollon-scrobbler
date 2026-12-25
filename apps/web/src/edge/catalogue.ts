@@ -6,7 +6,7 @@ import {
   findReleaseTypes,
   type ReleaseTypes,
 } from "./album-sheet.ts";
-import { type ArtistSheet, findArtistSheet } from "./artist-sheet.ts";
+import { type ArtistSheet, findArtistSheet, findMembers, type Member } from "./artist-sheet.ts";
 import { findGeniusCredits } from "./genius.ts";
 import { DAY_MS, type Deps, remembered } from "./remembered.ts";
 import {
@@ -32,6 +32,8 @@ export interface Catalogue {
   albumStory(upc: string): Promise<Story | null>;
   releaseTypes(artist: string): Promise<ReleaseTypes | null>;
   artistSheet(artist: string, library: Library<{ albums: string[] }>): Promise<ArtistSheet | null>;
+  /** A group's members, asked apart: MusicBrainz is slow, the sheet does not wait for it. */
+  artistMembers(deezerId: number): Promise<Member[] | null>;
   trackSheet(
     artist: string,
     track: string,
@@ -70,10 +72,12 @@ export function createCatalogue(
     releaseTypes: (artist) =>
       ask("discography", [artist], DISCOGRAPHY_TTL, () => findReleaseTypes(artist, fetcher, sleep)),
     artistSheet: (artist, library) =>
-      ask("artist", [artist], SHEET_TTL, async () => {
+      ask("artist-2", [artist], SHEET_TTL, async () => {
         const known = await library();
         return known ? findArtistSheet(artist, known.albums, fetcher, sleep) : undefined;
       }),
+    artistMembers: (id) =>
+      ask("members", [String(id)], SHEET_TTL, () => findMembers(id, fetcher, sleep)),
     trackSheet: (artist, track, library) =>
       ask("track", [artist, track], SHEET_TTL, async () => {
         const known = await library();

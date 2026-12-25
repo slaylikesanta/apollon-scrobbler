@@ -22,31 +22,34 @@ export function opening(text: string): string {
   return end ? cut.slice(0, end.index + end[0].length) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
 
-/** The article of a Wikidata item: the item was reached by links, so it is the right homonym. `undefined` = failed. */
-export async function findStory(
-  item: string,
+/** One answer of a Wikimedia API: `null` for a missing page; anything else that fails throws. */
+export async function wikimedia(
+  url: string,
+  fetcher: typeof fetch,
+): Promise<Record<string, unknown> | null> {
+  const res = await fetcher(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${res.status}`);
+  return (await res.json()) as Record<string, unknown>;
+}
+
+/** The articles of a Wikidata item, by wiki ("frwiki"). */
+export type Sitelinks = Record<string, { title?: string }>;
+
+/** The openings of an item's articles. `null` when it has none, `undefined` = failed. */
+export async function articles(
+  sitelinks: Sitelinks,
   fetcher: typeof fetch,
 ): Promise<Story | null | undefined> {
-  const get = async (url: string) => {
-    const res = await fetcher(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`${res.status}`);
-    return (await res.json()) as Record<string, unknown>;
-  };
   try {
-    const query = `action=wbgetentities&format=json&props=sitelinks&sitefilter=frwiki|enwiki&ids=${item}`;
-    const body = await get(`https://www.wikidata.org/w/api.php?${query}`);
-    const entities = body?.entities as
-      | Record<string, { sitelinks?: Record<string, { title?: string }> }>
-      | undefined;
-    if (!entities) return undefined;
     const story: Story = {};
     await Promise.all(
       (["fr", "en"] as const).map(async (lang) => {
-        const title = entities[item]?.sitelinks?.[`${lang}wiki`]?.title;
+        const title = sitelinks[`${lang}wiki`]?.title;
         if (!title) return;
         const name = encodeURIComponent(title.replace(/ /g, "_"));
-        const page = await get(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${name}`);
+        const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${name}`;
+        const page = await wikimedia(url, fetcher);
         if (page?.type !== "standard" || typeof page.extract !== "string" || !page.extract) return;
         story[lang] = {
           text: opening(page.extract),
@@ -55,6 +58,21 @@ export async function findStory(
       }),
     );
     return story.fr || story.en ? story : null;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The article of a Wikidata item: the item was reached by links, so it is the right homonym. `undefined` = failed. */
+export async function findStory(
+  item: string,
+  fetcher: typeof fetch,
+): Promise<Story | null | undefined> {
+  try {
+    const query = `action=wbgetentities&format=json&props=sitelinks&sitefilter=frwiki|enwiki&ids=${item}`;
+    const body = await wikimedia(`https://www.wikidata.org/w/api.php?${query}`, fetcher);
+    const entities = body?.entities as Record<string, { sitelinks?: Sitelinks }> | undefined;
+    return entities ? await articles(entities[item]?.sitelinks ?? {}, fetcher) : undefined;
   } catch {
     return undefined;
   }

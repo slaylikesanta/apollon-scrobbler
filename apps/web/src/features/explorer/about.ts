@@ -1,5 +1,5 @@
 /** What the catalogues say of an artist or a track, as the page writes it. What is not known is left out. */
-import type { ArtistSheet } from "../../edge/artist-sheet.ts";
+import type { ArtistSheet, Member } from "../../edge/artist-sheet.ts";
 import type { TrackCredits, TrackSheet } from "../../edge/track-sheet.ts";
 import type { Excerpt, Story } from "../../edge/wikipedia.ts";
 import {
@@ -7,7 +7,6 @@ import {
   formatPartialDate,
   formatTrackLength,
 } from "../../lib/format/index.ts";
-import { regionName } from "../../lib/locale.ts";
 import { m } from "../../paraglide/messages.js";
 import { getLocale } from "../../paraglide/runtime.js";
 
@@ -20,16 +19,20 @@ const line = (parts: (string | null | undefined | false)[]) => parts.filter(Bool
 const rows = (all: [string, string | null | undefined | false][]): Row[] =>
   all.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 
-/** "France · hip hop, pop rap" */
+const language = () => (getLocale() === "en" ? "en" : "fr");
+
+/** "France · hip-hop, pop" */
 export const artistFacts = (a: ArtistSheet) =>
-  line([a.country && regionName(a.country), a.genres.join(", ")]);
+  line([a.country?.[language()], a.genres.map((g) => g[language()]).join(", ")]);
 
 /** Birth and death of a person, start and end of a group, then the members or the person's groups. */
-export function artistRows(a: ArtistSheet): Row[] {
-  const begin = [a.begin && formatPartialDate(a.begin), a.from].filter(Boolean).join(", ");
+export function artistRows(a: ArtistSheet, members: Member[] = a.members): Row[] {
+  const begin = [a.begin && formatPartialDate(a.begin), a.from?.[language()]]
+    .filter(Boolean)
+    .join(", ");
   const end = a.end && formatPartialDate(a.end);
   const names = (present: boolean) =>
-    a.members
+    members
       .filter((x) => x.present === present)
       .map((x) => x.name)
       .join(", ");
@@ -37,7 +40,7 @@ export function artistRows(a: ArtistSheet): Row[] {
     return rows([
       [m.about_born(), begin],
       [m.about_died(), end],
-      [m.about_groups(), a.members.map((x) => x.name).join(", ")],
+      [m.about_groups(), members.map((x) => x.name).join(", ")],
     ]);
   return rows([
     [m.about_formed(), begin],
@@ -65,7 +68,7 @@ export const creditRows = (c: TrackCredits): Row[] =>
 
 /** The story in the page's language, else in the other one. */
 export function storyFor(story: Story | null): (Excerpt & { lang: "fr" | "en" }) | null {
-  const mine = getLocale() === "en" ? "en" : "fr";
+  const mine = language();
   for (const lang of [mine, mine === "en" ? "fr" : "en"] as const) {
     const excerpt = story?.[lang];
     if (excerpt) return { ...excerpt, lang };

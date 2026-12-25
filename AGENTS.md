@@ -71,8 +71,8 @@ packages/
   in the storage key when the lookup or the sheet's shape changes.
 - What outside catalogues say goes through `locals.catalogue` (`src/edge/catalogue.ts`), each answer kept in `ARTWORK`
   (`remembered.ts`: a sheet 90 days, a miss 7, a failure never) and streamed by the loader. An artist's sheet
-  (`artist-sheet.ts`) follows links, never names alone: the Deezer artist who has the library's albums, the MusicBrainz
-  artist linked to that page, their Wikipedia article (always shown with its link, CC BY-SA). A track's facts come from
+  (`artist-sheet.ts`) follows links, never names alone: the Deezer artist who has the library's albums, the Wikidata
+  item with that Deezer id (`wikidata.ts`; else the MusicBrainz artist linked to that page), their Wikipedia article (always shown with its link, CC BY-SA). A track's facts come from
   Deezer, its credits from Genius (`genius.ts`, secret `GENIUS_TOKEN`, optional), else MusicBrainz by ISRC (`track-sheet.ts`); an album's story by its bar code. MusicBrainz
   (`musicbrainz.ts`) takes about one request a second and is often busy: keep every call going through it.
 - An artist's releases are sorted into albums and singles/EPs by their type on Deezer (`releaseTypes` in the same file: the

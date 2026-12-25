@@ -3,19 +3,19 @@ import type { ArtistSheet } from "../../edge/artist-sheet.ts";
 import { artistFacts, artistRows, creditRows, storyFor, trackFacts } from "./about.ts";
 
 const person: ArtistSheet = {
+  deezerId: 1,
   kind: "person",
-  country: "FR",
-  from: "Melun",
+  country: { fr: "France", en: "France" },
+  from: { fr: "Melun", en: "Melun" },
   begin: "1994-01-30",
   end: "2025-05-17",
-  ended: true,
-  genres: ["hip hop"],
+  genres: [{ fr: "hip-hop", en: "hip-hop music" }],
   members: [],
   story: null,
 };
 
 test("a person: country, genres, birth and death", () => {
-  expect(artistFacts(person)).toBe("France · hip hop");
+  expect(artistFacts(person)).toBe("France · hip-hop");
   expect(artistRows(person).map((r) => [r.label, r.value])).toEqual([
     ["Naissance", "30 janv. 1994, Melun"],
     ["Mort", "17 mai 2025"],
@@ -35,12 +35,15 @@ test("a group: start, present and former members; what is not known is left out"
       { name: "Alex", present: false },
     ],
   };
-  expect(artistFacts(group)).toBe("hip hop");
+  expect(artistFacts(group)).toBe("hip-hop");
   expect(artistRows(group).map((r) => [r.label, r.value])).toEqual([
     ["Formation", "1995"],
     ["Membres", "Nicolas"],
     ["Anciens membres", "Alex"],
   ]);
+  // Members that came later, from another source.
+  const later = artistRows({ ...group, members: [] }, [{ name: "JB", present: true }]);
+  expect(later.at(-1)).toEqual({ label: "Membres", value: "JB" });
 });
 
 test("a track's line and credits", () => {

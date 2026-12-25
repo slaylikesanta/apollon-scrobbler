@@ -104,6 +104,7 @@ export async function loadExplorer(
       );
     });
   const artistEver = ever ?? artist;
+  const artistInfo = artistEver && !album && !titre ? sheetOfArtist(artistEver.artist) : null;
   const songEver = trackEver ?? track;
   const albumFacts = albumEver ? infoOf(albumEver) : null;
   const song = songEver && songEver.listenCount > 0 ? songEver : null;
@@ -136,7 +137,12 @@ export async function loadExplorer(
     /** The artist over all time, for their first and last listens. */
     artistEver,
     /** Who the artist is, on their own page. Like every fact below, not awaited: the page shows before it is known. */
-    artistInfo: artistEver && !album && !titre ? sheetOfArtist(artistEver.artist) : null,
+    artistInfo,
+    /** A group's members when its sheet has none, which take longer to come. */
+    artistMembers:
+      artistInfo?.then((a) =>
+        a?.kind === "group" && a.members.length === 0 ? catalogue.artistMembers(a.deezerId) : null,
+      ) ?? null,
     /** The artist's frozen moments, counted. */
     artistMoments: moments,
     /** The type of each of the artist's releases. */

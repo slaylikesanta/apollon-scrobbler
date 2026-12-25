@@ -4,6 +4,7 @@ import { findArtistSheet } from "./artist-sheet.ts";
 import { findGeniusCredits } from "./genius.ts";
 import { musicbrainz } from "./musicbrainz.ts";
 import { findRecordingCredits, findTrackCredits, findTrackSheet } from "./track-sheet.ts";
+import { findOnWikidata } from "./wikidata.ts";
 import { opening } from "./wikipedia.ts";
 
 const noWait = async () => {};
@@ -33,7 +34,7 @@ describe("an artist", () => {
     },
     "/artist/1/albums": { data: [{ title: "Somebody Else" }] },
     "/artist/2/albums": { data: [{ title: "Moon Safari (Deluxe)" }] },
-    "deezer.com/artist/2&": {},
+    "haswbstatement:P2722=2": { query: { search: [] } },
     "resource=https://www.deezer.com/artist/2": {
       relations: [{ artist: { id: "mb-air", name: "Air" } }],
     },
@@ -62,13 +63,16 @@ describe("an artist", () => {
 
   test("the homonym who made the library's albums, then followed by links", async () => {
     expect(await findArtistSheet("Air", ["Moon Safari"], web(answers), noWait)).toEqual({
+      deezerId: 2,
       kind: "group",
-      country: "FR",
-      from: "Versailles",
+      country: { fr: "France", en: "France" },
+      from: { fr: "Versailles", en: "Versailles" },
       begin: "1995",
       end: null,
-      ended: false,
-      genres: ["electronic", "downtempo"],
+      genres: [
+        { fr: "electronic", en: "electronic" },
+        { fr: "downtempo", en: "downtempo" },
+      ],
       members: [
         { name: "Nicolas", present: true },
         { name: "Alex", present: false },
@@ -80,6 +84,81 @@ describe("an artist", () => {
   test("homonyms that nothing tells apart have no sheet", async () => {
     expect(await findArtistSheet("Air", ["Unknown"], web(answers), noWait)).toBeNull();
     expect(await findArtistSheet("Air", [], web(answers), noWait)).toBeNull();
+  });
+});
+
+describe("an artist on Wikidata", () => {
+  const item = (id: string, more: object = {}) => ({
+    rank: "normal",
+    mainsnak: { datavalue: { value: { id } } },
+    ...more,
+  });
+  const time = (at: string, precision: number) => ({
+    rank: "normal",
+    mainsnak: { datavalue: { value: { time: `+${at}T00:00:00Z`, precision } } },
+  });
+  const label = (fr: string, en = fr) => ({ labels: { fr: { value: fr }, en: { value: en } } });
+  const on = (claims: object, search: unknown[] = [{ title: "Q1" }]) =>
+    web({
+      "haswbstatement:P2722=7": { query: { search } },
+      "props=claims": {
+        entities: { Q1: { claims, sitelinks: { frwiki: { title: "Air (groupe)" } } } },
+      },
+      "props=labels": {
+        entities: {
+          Q30: label("États-Unis", "United States"),
+          Q2: label("West Reading"),
+          Q3: label("Reading Hospital"),
+          Q4: label("pop", "pop music"),
+          Q6: label("Nicolas"),
+          Q7: label("Alex"),
+        },
+      },
+      ...wiki,
+    });
+
+  test("a person: names in both languages, the town and not the hospital", async () => {
+    const at = on({
+      P31: [item("Q5")],
+      P569: [time("1989-12-13", 11)],
+      P19: [item("Q2"), item("Q3", { rank: "preferred", qualifiers: { P7452: [] } })],
+      P27: [item("Q9", { rank: "deprecated" }), item("Q30")],
+      P136: [item("Q4")],
+    });
+    expect(await findOnWikidata(7, at, noWait)).toEqual({
+      deezerId: 7,
+      kind: "person",
+      country: { fr: "États-Unis", en: "United States" },
+      from: { fr: "West Reading", en: "West Reading" },
+      begin: "1989-12-13",
+      end: null,
+      genres: [{ fr: "pop", en: "pop music" }],
+      members: [],
+      story,
+    });
+  });
+
+  test("a group: a year only, present members before former ones", async () => {
+    const at = on({
+      P31: [item("Q215380")],
+      P571: [time("1995-00-00", 9)],
+      P527: [item("Q7", { qualifiers: { P582: [] } }), item("Q6")],
+    });
+    expect(await findOnWikidata(7, at, noWait)).toMatchObject({
+      kind: "group",
+      begin: "1995",
+      members: [
+        { name: "Nicolas", present: true },
+        { name: "Alex", present: false },
+      ],
+    });
+  });
+
+  test("no item, or several, is a miss; an error answered with 200 is a failure", async () => {
+    expect(await findOnWikidata(7, on({}, []), noWait)).toBeNull();
+    expect(await findOnWikidata(7, on({}, [{ title: "Q1" }, { title: "Q2" }]), noWait)).toBeNull();
+    const busy = web({ haswbstatement: { error: { code: "ratelimited" } } });
+    expect(await findOnWikidata(7, busy, noWait)).toBeUndefined();
   });
 });
 
