@@ -5,7 +5,7 @@
 import type { Handle } from "@sveltejs/kit/hooks";
 import { getRequestEvent } from "$app/server";
 import { apiWith, serverTransport } from "./api/index.ts";
-import { albumSheet, releaseTypes } from "./edge/album-sheet.ts";
+import { createCatalogue } from "./edge/catalogue.ts";
 import { COVERS_PATH, handleCovers } from "./edge/covers.ts";
 import { apiTarget, type WebEnv } from "./edge/env.ts";
 import { instanceOwner } from "./edge/owner.ts";
@@ -35,13 +35,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (renamed) return new Response(null, { status: 308, headers: { location: renamed } });
 
   event.locals.api = apiWith(serverTransport(event.request, target));
-  event.locals.albumSheet = (artist, album) => albumSheet(artist, album, { bucket: env.ARTWORK });
-  event.locals.releaseTypes = (artist) => {
-    const types = releaseTypes(artist, { bucket: env.ARTWORK });
-    // A page that did not wait for the answer still leaves it stored for the next one.
-    event.platform?.ctx?.waitUntil(types);
-    return types;
-  };
+  event.locals.catalogue = createCatalogue({ bucket: env.ARTWORK }, (work) =>
+    event.platform?.ctx?.waitUntil(work),
+  );
   event.locals.utcOffset = offsetFromCookie(event.request.headers.get("cookie"));
   event.locals.owner = await instanceOwner(() => event.locals.api.instance.get());
 

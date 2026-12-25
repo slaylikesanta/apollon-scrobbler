@@ -1,21 +1,13 @@
 /**
  * What the catalogue says of an album: its type, release date, label, length and tracks, from Deezer's public API.
  *
- * Found once by name, then kept as JSON in the artwork bucket, so a page does not depend on Deezer. A sheet is
- * looked up again after SHEET_TTL (a release announced early gets its other tracks later), a miss after MISS_TTL;
- * when Deezer does not answer, the old sheet stays and nothing is stored.
- *
  * Names must be the same, not just close as for a sleeve: "Red", "Red (Taylor's Version)" and a chapter of it are
  * three lists of tracks. No sheet is better than another album's.
  */
-import {
-  type ArtworkBucket,
-  artistAliases,
-  artistVariants,
-  deezer,
-  fold,
-  otherScript,
-} from "./covers.ts";
+import { artistAliases, artistVariants, deezer, fold, otherScript } from "./covers.ts";
+import { musicbrainz, wikidataId } from "./musicbrainz.ts";
+import { pause, type Sleep } from "./remembered.ts";
+import { findStory, type Story } from "./wikipedia.ts";
 
 export type AlbumType = "album" | "ep" | "single";
 
@@ -24,15 +16,14 @@ export interface AlbumSheet {
   /** "1998-01-16". */
   releaseDate: string | null;
   label: string | null;
+  genres: string[];
+  /** The release's bar code, by which other catalogues know it. */
+  upc: string | null;
   /** The whole album, in seconds. */
   duration: number;
   /** In the album's order. */
   tracks: { title: string; duration: number }[];
 }
-
-const DAY_MS = 86_400_000;
-const SHEET_TTL = 90 * DAY_MS;
-const MISS_TTL = 7 * DAY_MS;
 
 interface Candidate {
   id: number;
@@ -58,6 +49,10 @@ export const plainAlbum = (album: string) =>
       "",
     )
     .trim() || album;
+
+/** The keys an album goes by: its name, and its plain name. */
+export const albumKeys = (album: string) =>
+  album ? [...new Set([key(album), key(plainAlbum(album))])] : [];
 
 /**
  * The album asked for among the results: the very name first, then its plain name or another edition; for the same
@@ -85,9 +80,6 @@ function candidate(item: unknown): Candidate[] {
     ? [{ id: i.id, title, artist, type: albumType(i.record_type) }]
     : [];
 }
-
-type Sleep = (ms: number) => Promise<void>;
-const pause: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The sheet, `null` when Deezer has no such album, `undefined` when it could not answer. */
 export async function findAlbumSheet(
@@ -158,79 +150,52 @@ export async function findAlbumSheet(
     releaseDate:
       date && /^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date) ? date : null,
     label: text(sheet.label),
+    genres: ((sheet.genres as { data?: { name?: unknown }[] } | undefined)?.data ?? []).flatMap(
+      (g) => text(g.name) ?? [],
+    ),
+    upc: text(sheet.upc),
     duration: seconds(sheet.duration) || tracks.reduce((sum, t) => sum + t.duration, 0),
     tracks,
   };
 }
 
-interface Stored<T> {
-  at: number;
-  value: T | null;
-}
-
-interface Deps {
-  bucket?: ArtworkBucket | undefined;
-  fetcher?: typeof fetch;
-  sleep?: Sleep;
-  now?: () => number;
-}
-
-async function storageKey(kind: string, names: string[]): Promise<string> {
-  const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
-  const bytes = new TextEncoder().encode(names.map(norm).join("\u0000"));
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  // Change the version when a lookup gets smarter, or what is stored gets another shape.
-  return `sheets/v3/${kind}/${[...digest].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-}
-
-/** What is stored, or what `find` gives (then stored, a miss too). Pages show without it: any failure is null. */
-async function remembered<T>(
-  kind: string,
-  names: string[],
-  ttl: number,
-  deps: Deps,
-  find: () => Promise<T | null | undefined>,
-): Promise<T | null> {
-  let old: Stored<T> | undefined;
-  try {
-    const now = (deps.now ?? Date.now)();
-    const at = await storageKey(kind, names);
-    const object = await deps.bucket?.get(at);
-    if (object) old = JSON.parse(new TextDecoder().decode(await object.arrayBuffer())) as Stored<T>;
-    if (old && now - old.at < (old.value ? ttl : MISS_TTL)) return old.value;
-    const value = await find();
-    if (value === undefined) return old?.value ?? null;
-    await deps.bucket?.put(at, JSON.stringify({ at: now, value } satisfies Stored<T>), {
-      httpMetadata: { contentType: "application/json" },
-    });
-    return value;
-  } catch {
-    return old?.value ?? null;
-  }
-}
-
-export const albumSheet = (artist: string, album: string, deps: Deps = {}) =>
-  remembered<AlbumSheet>("album", [artist, album], SHEET_TTL, deps, () =>
-    findAlbumSheet(artist, album, deps.fetcher, deps.sleep),
+/** The opening of the album's Wikipedia article, reached by its bar code and MusicBrainz's links. */
+export async function findAlbumStory(
+  upc: string,
+  fetcher: typeof fetch = fetch,
+  sleep: Sleep = pause,
+): Promise<Story | null | undefined> {
+  if (!/^\d{8,14}$/.test(upc)) return null;
+  // Catalogues write the same code with or without its leading zeros.
+  const codes = new Set([upc, upc.replace(/^0+/, ""), upc.padStart(13, "0")]);
+  const query = encodeURIComponent([...codes].map((c) => `barcode:${c}`).join(" OR "));
+  const found = await musicbrainz(`/release?fmt=json&limit=5&query=${query}`, fetcher, sleep);
+  if (!found) return found;
+  const releases = (found.releases ?? []) as { "release-group"?: { id?: string } }[];
+  const groups = new Set(releases.flatMap((r) => r["release-group"]?.id ?? []));
+  if (groups.size !== 1) return null;
+  const group = await musicbrainz(
+    `/release-group/${[...groups][0]}?fmt=json&inc=url-rels`,
+    fetcher,
+    sleep,
   );
+  if (!group) return group;
+  const item = wikidataId(group);
+  return item ? findStory(item, fetcher) : null;
+}
 
 /** The type of each release of an artist, by the key of its name (`releaseType` reads it). */
 export type ReleaseTypes = Record<string, AlbumType>;
 
-/** New releases come out: a discography is read again sooner than an album's sheet. */
-const DISCOGRAPHY_TTL = 7 * DAY_MS;
 /** Artists of the very same name whose discographies are read, most followed first. */
 const HOMONYMS = 3;
 
-/**
- * Every release of an artist with its type, in one request per artist of that very name. For homonyms, the most
- * followed one's releases win; the others only add names it does not have.
- */
-export async function findReleaseTypes(
+/** The artists of that very name on Deezer (or one of its other scripts), most followed first. */
+export async function artistsNamed(
   artist: string,
-  fetcher: typeof fetch = fetch,
-  sleep: Sleep = pause,
-): Promise<ReleaseTypes | null | undefined> {
+  fetcher: typeof fetch,
+  sleep: Sleep,
+): Promise<{ id: number; name: string; fans: number }[] | null | undefined> {
   const path = `/search/artist?q=${encodeURIComponent(artist)}&limit=25`;
   const body = await deezer(path, fetcher, sleep, (b) => Array.isArray(b.data));
   if (!body) return undefined;
@@ -250,11 +215,23 @@ export async function findReleaseTypes(
     if (!aliases) return undefined;
     same = named(aliases);
   }
-  if (same.length === 0) return null;
+  return same.length > 0 ? same.sort((a, b) => b.fans - a.fans) : null;
+}
+
+/**
+ * Every release of an artist with its type, in one request per artist of that very name. For homonyms, the most
+ * followed one's releases win; the others only add names it does not have.
+ */
+export async function findReleaseTypes(
+  artist: string,
+  fetcher: typeof fetch = fetch,
+  sleep: Sleep = pause,
+): Promise<ReleaseTypes | null | undefined> {
+  const same = await artistsNamed(artist, fetcher, sleep);
+  if (!same) return same;
 
   const lists = await Promise.all(
     same
-      .sort((a, b) => b.fans - a.fans)
       .slice(0, HOMONYMS)
       .map((a) =>
         deezer(`/artist/${a.id}/albums?limit=500`, fetcher, sleep, (b) => Array.isArray(b.data)),
@@ -283,12 +260,7 @@ const order = (type: AlbumType) => ["album", "ep", "single"].indexOf(type);
 
 /** The type of a release: its very name's, else its plain name's; undefined when the catalogue has neither. */
 export function releaseType(types: ReleaseTypes, album: string): AlbumType | undefined {
-  return [key(album), key(plainAlbum(album))]
+  return albumKeys(album)
     .filter((name) => Object.hasOwn(types, name))
     .map((name) => types[name])[0];
 }
-
-export const releaseTypes = (artist: string, deps: Deps = {}) =>
-  remembered<ReleaseTypes>("artist", [artist], DISCOGRAPHY_TTL, deps, () =>
-    findReleaseTypes(artist, deps.fetcher, deps.sleep),
-  );

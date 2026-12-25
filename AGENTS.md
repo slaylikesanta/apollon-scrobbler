@@ -69,6 +69,12 @@ packages/
   The loader streams them (`albumInfo` in `features/explorer/load.ts`, not awaited): the page never waits for Deezer nor fails
   with it. The progress (`features/explorer/album.ts`) counts a track heard on any release of the artist. Change the version
   in the storage key when the lookup or the sheet's shape changes.
+- What outside catalogues say goes through `locals.catalogue` (`src/edge/catalogue.ts`), each answer kept in `ARTWORK`
+  (`remembered.ts`: a sheet 90 days, a miss 7, a failure never) and streamed by the loader. An artist's sheet
+  (`artist-sheet.ts`) follows links, never names alone: the Deezer artist who has the library's albums, the MusicBrainz
+  artist linked to that page, their Wikipedia article (always shown with its link, CC BY-SA). A track's facts come from
+  Deezer, its credits from MusicBrainz by ISRC (`track-sheet.ts`); an album's story by its bar code. MusicBrainz
+  (`musicbrainz.ts`) takes about one request a second and is often busy: keep every call going through it.
 - An artist's releases are sorted into albums and singles/EPs by their type on Deezer (`releaseTypes` in the same file: the
   whole discography in one request, kept 7 days). The page waits at most `TYPES_WAIT_MS` for it; a release Deezer does not
   have is an album from four tracks heard (`albumGroups`).

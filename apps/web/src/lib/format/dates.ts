@@ -60,6 +60,14 @@ export function formatPeriodMonth(period: string): string {
   return monthYear().format(new Date(Date.UTC(y ?? 1970, (mo ?? 1) - 1, 1)));
 }
 
+/** A date known to the day, the month or the year only: "14 janv. 1990", "janv. 1990", "1990". */
+export const formatPartialDate = (date: string) =>
+  date.length === 10
+    ? formatDayStringWithYear(date)
+    : date.length === 7
+      ? formatPeriodMonth(date)
+      : date;
+
 /** "2025-05" → "Mai". */
 export function formatMonthName(period: string): string {
   const [y, mo] = period.split("-").map(Number);

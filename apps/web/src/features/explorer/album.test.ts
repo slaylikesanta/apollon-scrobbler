@@ -1,12 +1,15 @@
 import { expect, test } from "vite-plus/test";
 import type { AlbumSheet } from "../../edge/album-sheet.ts";
 import { statementText } from "../../ui/kit/statement.ts";
-import { albumFacts, albumInfo, albumProgress, songKey } from "./album.ts";
+import { songKey } from "../../edge/track-sheet.ts";
+import { albumFacts, albumInfo, albumProgress } from "./album.ts";
 
 const sheet = (titles: string[]): AlbumSheet => ({
   type: "album",
   releaseDate: "1998-01-16",
   label: "Parlophone",
+  genres: ["Electro"],
+  upc: null,
   duration: 2618,
   tracks: titles.map((title) => ({ title, duration: 200 })),
 });
@@ -41,8 +44,10 @@ test("the progress names the tracks never heard, in the album's order", () => {
 
 test("the facts leave out what is not known", () => {
   const info = albumInfo(sheet(["A", "B"]), []);
-  expect(plain(albumFacts(info))).toBe("Album · 16 janv. 1998 · Parlophone · 2 titres · 44 min");
+  expect(plain(albumFacts(info))).toBe(
+    "Album · 16 janv. 1998 · Electro · Parlophone · 2 titres · 44 min",
+  );
   expect(
     plain(albumFacts({ ...info, type: "ep", releaseDate: null, label: null, duration: 0 })),
-  ).toBe("EP · 2 titres");
+  ).toBe("EP · Electro · 2 titres");
 });

@@ -16,6 +16,10 @@ export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFo
   return f;
 }
 
+/** A country in the interface's language: "FR" → "France". */
+export const regionName = (code: string) =>
+  new Intl.DisplayNames(intlLocale(), { type: "region", fallback: "none" }).of(code) ?? null;
+
 export function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const locale = intlLocale();
   const key = `n${locale}${JSON.stringify(options)}`;

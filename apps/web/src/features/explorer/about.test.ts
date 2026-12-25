@@ -1,0 +1,61 @@
+import { expect, test } from "vite-plus/test";
+import type { ArtistSheet } from "../../edge/artist-sheet.ts";
+import { artistFacts, artistRows, creditRows, storyFor, trackFacts } from "./about.ts";
+
+const person: ArtistSheet = {
+  kind: "person",
+  country: "FR",
+  from: "Melun",
+  begin: "1994-01-30",
+  end: "2025-05-17",
+  ended: true,
+  genres: ["hip hop"],
+  members: [],
+  story: null,
+};
+
+test("a person: country, genres, birth and death", () => {
+  expect(artistFacts(person)).toBe("France · hip hop");
+  expect(artistRows(person).map((r) => [r.label, r.value])).toEqual([
+    ["Naissance", "30 janv. 1994, Melun"],
+    ["Mort", "17 mai 2025"],
+  ]);
+});
+
+test("a group: start, present and former members; what is not known is left out", () => {
+  const group: ArtistSheet = {
+    ...person,
+    kind: "group",
+    country: null,
+    from: null,
+    begin: "1995",
+    end: null,
+    members: [
+      { name: "Nicolas", present: true },
+      { name: "Alex", present: false },
+    ],
+  };
+  expect(artistFacts(group)).toBe("hip hop");
+  expect(artistRows(group).map((r) => [r.label, r.value])).toEqual([
+    ["Formation", "1995"],
+    ["Membres", "Nicolas"],
+    ["Anciens membres", "Alex"],
+  ]);
+});
+
+test("a track's line and credits", () => {
+  const t = { duration: 200, releaseDate: "2022-10-21", album: "Midnights", isrc: null };
+  expect(trackFacts(t, null)).toBe("3:20 · 21 oct. 2022 · Midnights");
+  expect(trackFacts(t, "Hits")).toBe("3:20 · 21 oct. 2022 · Hits");
+  expect(creditRows({ writers: ["A", "B"], producers: [], mixers: [] })).toEqual([
+    { label: "Écriture", value: "A, B" },
+  ]);
+});
+
+test("the story in the page's language, else the other", () => {
+  const en = { text: "A duo.", url: "https://en.wikipedia.org/wiki/Air" };
+  const fr = { text: "Un duo.", url: "https://fr.wikipedia.org/wiki/Air" };
+  expect(storyFor({ en, fr })?.lang).toBe("fr");
+  expect(storyFor({ en })).toEqual({ ...en, lang: "en" });
+  expect(storyFor(null)).toBeNull();
+});

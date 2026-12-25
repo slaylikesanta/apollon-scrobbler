@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 import {
-  albumSheet,
   findAlbumSheet,
   findReleaseTypes,
   pickAlbum,
   plainAlbum,
   releaseType,
 } from "./album-sheet.ts";
+import { createCatalogue } from "./catalogue.ts";
 import type { ArtworkBucket } from "./covers.ts";
 
 const DAY = 86_400_000;
@@ -40,6 +40,8 @@ const deezer = (results: unknown[], sheet: object = {}) =>
       id,
       record_type: "album",
       label: "L",
+      genres: { data: [{ name: "Electro" }] },
+      upc: "724384497828",
       release_date: "2012-10-22",
       duration: 150,
       ...sheet,
@@ -97,6 +99,8 @@ describe("the sheet", () => {
       type: "album",
       releaseDate: "2012-10-22",
       label: "L",
+      genres: ["Electro"],
+      upc: "724384497828",
       duration: 150,
       tracks: [
         { title: "One", duration: 100 },
@@ -141,7 +145,10 @@ describe("storage", () => {
     const bucket = memoryBucket();
     const fetcher = deezer([item(4, "Air", "Moon Safari")]);
     const at = (now: number, f: unknown = fetcher) =>
-      albumSheet("Air", "Moon Safari", { bucket, fetcher: as(f), sleep: noWait, now: () => now });
+      createCatalogue({ bucket, fetcher: as(f), sleep: noWait, now: () => now }).albumSheet(
+        "Air",
+        "Moon Safari",
+      );
     const first = await at(0);
     expect(first?.tracks).toHaveLength(2);
     const calls = fetcher.mock.calls.length;
@@ -158,7 +165,10 @@ describe("storage", () => {
     const none = deezer([]);
     const down = vi.fn(async () => new Response(null, { status: 500 }));
     const ask = (f: unknown, now = 0) =>
-      albumSheet("Nobody", "Nothing", { bucket, fetcher: as(f), sleep: noWait, now: () => now });
+      createCatalogue({ bucket, fetcher: as(f), sleep: noWait, now: () => now }).albumSheet(
+        "Nobody",
+        "Nothing",
+      );
     expect(await ask(down)).toBeNull();
     expect(await ask(none)).toBeNull();
     const calls = none.mock.calls.length;

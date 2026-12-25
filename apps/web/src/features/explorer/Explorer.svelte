@@ -28,6 +28,8 @@
   import { FirstLast } from "../listens/index.ts";
   import { FreezeMoment } from "../moments/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
+  import { artistFacts, artistRows, creditRows, trackFacts } from "./about.ts";
+  import About from "./About.svelte";
   import { albumFacts } from "./album.ts";
   import AlbumProgress from "./AlbumProgress.svelte";
   import ArtistLists from "./ArtistLists.svelte";
@@ -103,6 +105,29 @@
   {@render artistStep(artiste)}
 {/if}
 
+{#snippet artistLine()}
+  <!-- The line keeps its room while the catalogues answer. -->
+  <p class="num facts">{#await data.artistInfo then info}{#if info}{artistFacts(info)}{/if}{/await}</p>
+{/snippet}
+
+{#snippet aboutArtist()}
+  {#await data.artistInfo then info}
+    {#if info}<About title={m.about_title()} story={info.story} rows={artistRows(info)} />{/if}
+  {/await}
+{/snippet}
+
+{#snippet aboutAlbum()}
+  {#await data.albumStory then story}
+    {#if story}<About title={m.about_title()} {story} />{/if}
+  {/await}
+{/snippet}
+
+{#snippet credits()}
+  {#await data.trackCredits then found}
+    {#if found}<About title={m.about_credits()} rows={creditRows(found)} />{/if}
+  {/await}
+{/snippet}
+
 {#snippet artistStep(name: string)}
   {#if data.artist}
     {@const a = data.artist}
@@ -113,13 +138,17 @@
           <span class="photo"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
           <h1>{a.artist}</h1>
         </header>
+        {@render artistLine()}
         <Statement text={artistStatement(a, periode)} />
         {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
         <FreezeMoment artist={a.artist} count={data.artistMoments} {canEdit} />
       </div>
 
       {#key `${a.artist} ${periode}`}
-        <div class="pad stack"><ArtistLists {owner} first={a} {periode} types={data.releaseTypes} /></div>
+        <div class="pad stack">
+          {@render aboutArtist()}
+          <ArtistLists {owner} first={a} {periode} types={data.releaseTypes} />
+        </div>
       {/key}
     </div>
   {:else if data.artistEver}
@@ -131,10 +160,12 @@
           <span class="photo"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
           <h1>{data.artistEver.artist}</h1>
         </header>
+        {@render artistLine()}
         <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
         <FreezeMoment artist={data.artistEver.artist} count={data.artistMoments} {canEdit} />
       </div>
       {@render nothing(name)}
+      <div class="pad stack">{@render aboutArtist()}</div>
     </div>
   {:else}
     {@render nothing(name)}
@@ -188,6 +219,7 @@
           />
         </Section>
         {@render progress()}
+        {@render aboutAlbum()}
       </div>
     </div>
   {:else if data.albumEver}
@@ -195,7 +227,7 @@
     <div class="page">
       <div class="pad detail-head">{@render albumHead(artist, data.albumEver)}</div>
       {@render nothing(name)}
-      <div class="pad stack">{@render progress()}</div>
+      <div class="pad stack">{@render progress()}{@render aboutAlbum()}</div>
     </div>
   {:else}
     {@render nothing(name)}
@@ -211,6 +243,7 @@
       <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
         <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
       </a>
+      <p class="num facts">{#await data.trackInfo then info}{#if info}{trackFacts(info, ever.album)}{/if}{/await}</p>
     </div>
   </header>
 {/snippet}
@@ -284,6 +317,7 @@
           </Section>
         </div>
       {/if}
+      <div class="pad stack">{@render credits()}</div>
     </div>
   {:else if data.trackEver && data.trackEver.listenCount > 0}
     <!-- Not heard in the period: the track as it is and when it was heard, then the way to all time. -->
@@ -293,6 +327,7 @@
         {@render trackDates(data.trackEver)}
       </div>
       {@render nothing(name)}
+      <div class="pad stack">{@render credits()}</div>
     </div>
   {:else if periode !== "all_time"}
     {@render nothing(name)}
@@ -311,6 +346,9 @@
   }
   .pad {
     padding: var(--page-top) var(--page-x) 0;
+  }
+  .stack:empty {
+    display: none;
   }
   .stack {
     display: grid;

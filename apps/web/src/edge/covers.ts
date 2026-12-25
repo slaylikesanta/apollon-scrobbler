@@ -9,6 +9,9 @@
  * is known. Misses are stored too (as a small marker, retried after MISS_TTL). Only a lookup that failed
  * (outside service down or over quota) is not stored, so the next view retries it.
  */
+import { musicbrainz } from "./musicbrainz.ts";
+import { pause } from "./remembered.ts";
+
 export const COVERS_PATH = "/covers";
 
 const DEEZER = "https://api.deezer.com";
@@ -316,12 +319,6 @@ function itemArtist(item: DeezerItem): string | undefined {
   return typeof name === "string" ? name : undefined;
 }
 
-const MUSICBRAINZ = "https://musicbrainz.org/ws/2";
-/** MusicBrainz asks clients to identify themselves and to stay around one request per second. */
-const MB_USER_AGENT =
-  "Apollon-Scrobbler/1.0 ( https://github.com/slaylikesanta/apollon-scrobbler )";
-let mbNext = 0;
-
 /**
  * Other names of an artist (spellings, scripts, real name) from MusicBrainz: the artists whose name or alias
  * matches, with a good score. `undefined` when MusicBrainz could not answer.
@@ -330,25 +327,27 @@ export async function artistAliases(
   name: string,
   fetcher: typeof fetch = fetch,
 ): Promise<string[] | undefined> {
-  const wait = mbNext - Date.now();
-  mbNext = Math.max(Date.now(), mbNext) + 1100;
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   try {
     const query = encodeURIComponent(
       `artist:"${name.replace(/"/g, "")}" OR alias:"${name.replace(/"/g, "")}"`,
     );
-    const res = await fetcher(`${MUSICBRAINZ}/artist/?fmt=json&limit=5&query=${query}`, {
-      headers: { "user-agent": MB_USER_AGENT, accept: "application/json" },
-    });
-    if (!res.ok) return undefined;
-    const body = (await res.json()) as {
-      artists?: {
-        score?: number;
-        name?: string;
-        "sort-name"?: string;
-        aliases?: { name?: string }[];
-      }[];
-    };
+    const body = (await musicbrainz(
+      `/artist/?fmt=json&limit=5&query=${query}`,
+      fetcher,
+      pause,
+      [],
+    )) as
+      | {
+          artists?: {
+            score?: number;
+            name?: string;
+            "sort-name"?: string;
+            aliases?: { name?: string }[];
+          }[];
+        }
+      | null
+      | undefined;
+    if (!body) return undefined;
     if (!Array.isArray(body.artists)) return undefined;
     // Only artists that really carry this name (as their name or one of their aliases) lend their other
     // names; search scores alone vary too much (Heize scores 74 for her own Hangul alias).

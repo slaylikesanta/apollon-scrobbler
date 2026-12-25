@@ -1,6 +1,7 @@
 import type { AlbumPage, Api, ArtistPage, TrackPage } from "../../api/index.ts";
 import { orEmpty } from "../../api/or-empty.ts";
-import type { AlbumSheet, ReleaseTypes } from "../../edge/album-sheet.ts";
+import { splitArtistCredit } from "@scrobbler/core";
+import type { Catalogue } from "../../edge/catalogue.ts";
 import { pageArtist } from "../paths/index.ts";
 import { type AlbumInfo, albumInfo } from "./album.ts";
 import { DEFAULT_PERIOD, DEFAULT_VIEW, type ExplorerSearch, isDaily, VIEWS } from "./model.ts";
@@ -18,11 +19,7 @@ export async function loadExplorer(
   userName: string,
   search: ExplorerSearch,
   utcOffset: number,
-  /** What the catalogue knows (App.Locals). */
-  catalogue: {
-    albumSheet: (artist: string, album: string) => Promise<AlbumSheet | null>;
-    releaseTypes: (artist: string) => Promise<ReleaseTypes | null>;
-  },
+  catalogue: Catalogue,
 ) {
   const range = search.periode ?? DEFAULT_PERIOD;
   const { artiste, album, titre } = search;
@@ -98,6 +95,24 @@ export async function loadExplorer(
       return null;
     }
   };
+  /** Which homonym the artist is shows in the albums the library has of them. */
+  const sheetOfArtist = (name: string) =>
+    catalogue.artistSheet(name, async () => {
+      const all = await artistPage("all_time", 1000);
+      return (
+        all && { albums: all.albums.filter((a) => a.artist === all.artist).map((a) => a.album) }
+      );
+    });
+  const artistEver = ever ?? artist;
+  const songEver = trackEver ?? track;
+  const albumFacts = albumEver ? infoOf(albumEver) : null;
+  const trackInfo =
+    songEver && songEver.listenCount > 0
+      ? catalogue.trackSheet(pageArtist(songEver.credit), songEver.track, async () => ({
+          artists: [...new Set([...splitArtistCredit(songEver.credit), songEver.credit])],
+          album: songEver.album,
+        }))
+      : null;
   return {
     range,
     view,
@@ -109,7 +124,9 @@ export async function loadExplorer(
     sources,
     artist,
     /** The artist over all time, for their first and last listens. */
-    artistEver: ever ?? artist,
+    artistEver,
+    /** Who the artist is, on their own page. Like every fact below, not awaited: the page shows before it is known. */
+    artistInfo: artistEver && !album && !titre ? sheetOfArtist(artistEver.artist) : null,
     /** The artist's frozen moments, counted. */
     artistMoments: moments,
     /** The type of each of the artist's releases. */
@@ -117,11 +134,14 @@ export async function loadExplorer(
     album: albumPage,
     /** The album over all time, for its page when the period has no listen of it. */
     albumEver,
-    /** The album's facts and progress: not awaited, the page shows before the catalogue answers. */
-    albumInfo: albumEver ? infoOf(albumEver) : null,
+    /** The album's facts and progress. */
+    albumInfo: albumFacts,
+    albumStory: albumFacts?.then((a) => (a?.upc ? catalogue.albumStory(a.upc) : null)) ?? null,
     track,
     /** The track over all time, for its first and last listens. */
-    trackEver: trackEver ?? track,
+    trackEver: songEver,
+    trackInfo,
+    trackCredits: trackInfo?.then((t) => (t?.isrc ? catalogue.trackCredits(t.isrc) : null)) ?? null,
   };
 }
 
