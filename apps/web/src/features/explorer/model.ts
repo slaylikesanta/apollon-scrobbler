@@ -6,6 +6,7 @@
 import type { Entity, Range } from "../../api/index.ts";
 import { formatPlays, formatTracks } from "../../lib/format/index.ts";
 import { rangeLabel, rangeLead } from "../../lib/ranges.ts";
+import { type ReleaseTypes, releaseType } from "../../edge/album-sheet.ts";
 import { m } from "../../paraglide/messages.js";
 import { strong } from "../../ui/kit/statement.ts";
 
@@ -85,25 +86,35 @@ export function parseExplorerSearch(search: Record<string, unknown>): ExplorerSe
   };
 }
 
-/** Tracks listened from a release from which it counts as an album. */
+/** Tracks listened from a release from which it counts as an album, when its type is not known. */
 const ALBUM_TRACKS = 4;
 
 /** An artist's releases, as the artist page lists them. */
 interface Release {
+  /** Whose release it is: another artist's on a guest's page. */
+  artist: string;
   album: string;
   trackCount: number;
 }
 
 /**
- * The artist's releases in two grids: albums (four tracks or more listened from them), then singles
- * and EPs (fewer). The listens carry no release type, so the tracks listened decide. Empty groups go.
+ * The artist's releases in two grids: albums, then singles and EPs. The catalogue's type decides, for an
+ * album made with another artist too; a release it does not have is an album from four tracks listened. Empty groups go.
  */
 export function albumGroups<T extends Release>(
   albums: T[],
+  artist: string,
+  types: ReleaseTypes,
 ): { kind: "albums" | "singles"; items: T[] }[] {
+  const isAlbum = (a: T) => {
+    const type = releaseType(types, a.album);
+    if (type === "album") return true;
+    // Another artist's album may only share its name with a single of this one.
+    return type && a.artist === artist ? false : a.trackCount >= ALBUM_TRACKS;
+  };
   const groups = [
-    { kind: "albums" as const, items: albums.filter((a) => a.trackCount >= ALBUM_TRACKS) },
-    { kind: "singles" as const, items: albums.filter((a) => a.trackCount < ALBUM_TRACKS) },
+    { kind: "albums" as const, items: albums.filter(isAlbum) },
+    { kind: "singles" as const, items: albums.filter((a) => !isAlbum(a)) },
   ];
   return groups.filter((g) => g.items.length > 0);
 }

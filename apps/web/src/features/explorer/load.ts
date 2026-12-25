@@ -1,9 +1,12 @@
 import type { AlbumPage, Api, ArtistPage, TrackPage } from "../../api/index.ts";
 import { orEmpty } from "../../api/or-empty.ts";
-import type { AlbumSheet } from "../../edge/album-sheet.ts";
+import type { AlbumSheet, ReleaseTypes } from "../../edge/album-sheet.ts";
 import { pageArtist } from "../paths/index.ts";
 import { type AlbumInfo, albumInfo } from "./album.ts";
 import { DEFAULT_PERIOD, DEFAULT_VIEW, type ExplorerSearch, isDaily, VIEWS } from "./model.ts";
+
+/** The longest an artist's page waits for the types of their releases, asked along with the rest. */
+const TYPES_WAIT_MS = 1500;
 
 /**
  * Everything one explorer view shows, in parallel: the period's ranking of artists, albums or tracks, where its
@@ -15,8 +18,11 @@ export async function loadExplorer(
   userName: string,
   search: ExplorerSearch,
   utcOffset: number,
-  /** The catalogue's sheet of an album (locals.albumSheet). */
-  sheetOf: (artist: string, album: string) => Promise<AlbumSheet | null>,
+  /** What the catalogue knows (App.Locals). */
+  catalogue: {
+    albumSheet: (artist: string, album: string) => Promise<AlbumSheet | null>;
+    releaseTypes: (artist: string) => Promise<ReleaseTypes | null>;
+  },
 ) {
   const range = search.periode ?? DEFAULT_PERIOD;
   const { artiste, album, titre } = search;
@@ -41,7 +47,7 @@ export async function loadExplorer(
       api.library.album(userName, artiste ?? "", album ?? "", { range: r }),
       () => null,
     );
-  const [top, sources, artist, ever, albumPage, track, trackEver, years, moments] =
+  const [top, sources, artist, ever, albumPage, track, trackEver, years, moments, types] =
     await Promise.all([
       artiste || view === "sources"
         ? null
@@ -62,6 +68,13 @@ export async function loadExplorer(
             () => 0,
           )
         : 0,
+      // The artist's releases by type. Late, they are sorted by what was heard, and right on the next visit.
+      artiste && !album && !titre
+        ? Promise.race([
+            catalogue.releaseTypes(artiste),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), TYPES_WAIT_MS)),
+          ])
+        : null,
     ]);
   // Only an album with no listen in the period costs a second request.
   const albumEver =
@@ -72,7 +85,7 @@ export async function loadExplorer(
   const infoOf = async (al: AlbumPage): Promise<AlbumInfo | null> => {
     try {
       const [sheet, all] = await Promise.all([
-        sheetOf(pageArtist(al.credit), al.album),
+        catalogue.albumSheet(pageArtist(al.credit), al.album),
         artistPage("all_time", 1000),
       ]);
       if (!sheet) return null;
@@ -99,6 +112,8 @@ export async function loadExplorer(
     artistEver: ever ?? artist,
     /** The artist's frozen moments, counted. */
     artistMoments: moments,
+    /** The type of each of the artist's releases. */
+    releaseTypes: types ?? {},
     album: albumPage,
     /** The album over all time, for its page when the period has no listen of it. */
     albumEver,

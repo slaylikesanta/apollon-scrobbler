@@ -119,7 +119,7 @@
       </div>
 
       {#key `${a.artist} ${periode}`}
-        <div class="pad stack"><ArtistLists {owner} first={a} {periode} /></div>
+        <div class="pad stack"><ArtistLists {owner} first={a} {periode} types={data.releaseTypes} /></div>
       {/key}
     </div>
   {:else if data.artistEver}

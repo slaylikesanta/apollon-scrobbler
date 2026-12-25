@@ -1,5 +1,12 @@
 import { describe, expect, test, vi } from "vite-plus/test";
-import { albumSheet, findAlbumSheet, pickAlbum, plainAlbum } from "./album-sheet.ts";
+import {
+  albumSheet,
+  findAlbumSheet,
+  findReleaseTypes,
+  pickAlbum,
+  plainAlbum,
+  releaseType,
+} from "./album-sheet.ts";
 import type { ArtworkBucket } from "./covers.ts";
 
 const DAY = 86_400_000;
@@ -160,5 +167,54 @@ describe("storage", () => {
     expect(none.mock.calls.length).toBe(calls);
     await ask(none, 8 * DAY);
     expect(none.mock.calls.length).toBeGreaterThan(calls);
+  });
+});
+
+describe("an artist's releases by type", () => {
+  const artists = [
+    { id: 1, name: "Air", nb_fan: 10 },
+    { id: 2, name: "AIR", nb_fan: 900 },
+    { id: 3, name: "Air Supply", nb_fan: 9000 },
+  ];
+  const lists: Record<string, [string, string][]> = {
+    1: [
+      ["Moon Safari", "single"],
+      ["Other", "ep"],
+    ],
+    2: [
+      ["Moon Safari", "single"],
+      ["Moon Safari", "album"],
+      ["Best of", "compile"],
+    ],
+    3: [["Lost in Love", "album"]],
+  };
+  const fetcher = as(async (input: string) => {
+    if (input.includes("/search/artist")) return Response.json({ data: artists });
+    const id = /artist\/(\d+)\/albums/.exec(input)![1]!;
+    return Response.json({
+      data: lists[id]!.map(([title, record_type]) => ({ title, record_type })),
+    });
+  });
+
+  test("the album over its single, the most followed homonym first, no other name", async () => {
+    expect(await findReleaseTypes("Air", fetcher, noWait)).toEqual({
+      "moon safari": "album",
+      "best of": "album",
+      other: "ep",
+    });
+  });
+
+  test("an unknown artist is a miss, a failure is not", async () => {
+    expect(await findReleaseTypes("Nobody", fetcher, noWait)).toBeNull();
+    const down = as(async () => new Response(null, { status: 500 }));
+    expect(await findReleaseTypes("Air", down, noWait)).toBeUndefined();
+  });
+
+  test("a release is read by its name, then its plain name", () => {
+    const types = { red: "album", "red deluxe edition": "ep" } as const;
+    expect(releaseType(types, "Red (Deluxe Edition)")).toBe("ep");
+    expect(releaseType(types, "Red (Bonus Tracks)")).toBe("album");
+    expect(releaseType(types, "Red (Taylor's Version)")).toBeUndefined();
+    expect(releaseType(types, "constructor")).toBeUndefined();
   });
 });

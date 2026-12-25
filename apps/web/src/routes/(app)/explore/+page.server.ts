@@ -14,12 +14,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   }
   const search = parseExplorerSearch(Object.fromEntries(url.searchParams));
   return {
-    explorer: await loadExplorer(
-      locals.api,
-      ownerOf(locals),
-      search,
-      locals.utcOffset,
-      locals.albumSheet,
-    ),
+    explorer: await loadExplorer(locals.api, ownerOf(locals), search, locals.utcOffset, locals),
   };
 };

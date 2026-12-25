@@ -11,6 +11,10 @@ declare global {
         artist: string,
         album: string,
       ) => Promise<import("./edge/album-sheet.ts").AlbumSheet | null>;
+      /** The type of each release of an artist; null when the artist is not known. Never throws. */
+      releaseTypes: (
+        artist: string,
+      ) => Promise<import("./edge/album-sheet.ts").ReleaseTypes | null>;
       /** The visitor's UTC offset in minutes (cookie `utc_offset`, 0 until the browser sets it). */
       utcOffset: number;
       /** User name of the instance owner: a personal instance shows that one profile. Null before sign-up. */
@@ -18,6 +22,7 @@ declare global {
     }
     interface Platform {
       env: WebEnv;
+      ctx?: { waitUntil(promise: Promise<unknown>): void };
     }
   }
 }

@@ -69,6 +69,9 @@ packages/
   The loader streams them (`albumInfo` in `features/explorer/load.ts`, not awaited): the page never waits for Deezer nor fails
   with it. The progress (`features/explorer/album.ts`) counts a track heard on any release of the artist. Change the version
   in the storage key when the lookup or the sheet's shape changes.
+- An artist's releases are sorted into albums and singles/EPs by their type on Deezer (`releaseTypes` in the same file: the
+  whole discography in one request, kept 7 days). The page waits at most `TYPES_WAIT_MS` for it; a release Deezer does not
+  have is an album from four tracks heard (`albumGroups`).
 - `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: the sidebar on computers (name, search, sections, account), a burger menu holding the same links on phones),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.

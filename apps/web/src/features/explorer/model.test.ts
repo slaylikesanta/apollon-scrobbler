@@ -72,17 +72,43 @@ test("a short period day by day: every day from the first to the last, in local 
   ]);
 });
 
-test("an artist's releases: albums first, then singles and EPs; empty groups dropped", () => {
-  const groups = albumGroups([
-    { album: "A", trackCount: 12 },
-    { album: "S", trackCount: 1 },
-    { album: "B", trackCount: 4 },
-  ]);
-  expect(groups.map((g) => [g.kind, g.items.map((i) => i.album)])).toEqual([
-    ["albums", ["A", "B"]],
-    ["singles", ["S"]],
-  ]);
-  expect(albumGroups([{ album: "S", trackCount: 2 }]).map((g) => g.kind)).toEqual(["singles"]);
+describe("an artist's releases", () => {
+  const release = (album: string, trackCount: number, artist = "Air") => ({
+    artist,
+    album,
+    trackCount,
+  });
+  const names = (albums: ReturnType<typeof release>[], types: Parameters<typeof albumGroups>[2]) =>
+    albumGroups(albums, "Air", types).map((g) => [g.kind, g.items.map((i) => i.album)]);
+
+  test("the catalogue's type decides, whatever was heard; an edition is its album", () => {
+    expect(
+      names(
+        [
+          release("Moon Safari", 1),
+          release("Premiers Symptômes", 5),
+          release("Talkie (Deluxe)", 2),
+        ],
+        { "moon safari": "album", "premiers symptomes": "ep", talkie: "album" },
+      ),
+    ).toEqual([
+      ["albums", ["Moon Safari", "Talkie (Deluxe)"]],
+      ["singles", ["Premiers Symptômes"]],
+    ]);
+  });
+
+  test("unknown: four tracks make an album; empty groups dropped", () => {
+    expect(names([release("A", 12), release("S", 1), release("B", 4)], {})).toEqual([
+      ["albums", ["A", "B"]],
+      ["singles", ["S"]],
+    ]);
+  });
+
+  test("an album made with another artist is one; a single of the same name says nothing of theirs", () => {
+    expect(names([release("Duo", 1, "Beck")], { duo: "album" })).toEqual([["albums", ["Duo"]]]);
+    expect(names([release("Duo", 9, "Beck")], { duo: "single" })).toEqual([["albums", ["Duo"]]]);
+    expect(names([release("Duo", 9)], { duo: "single" })).toEqual([["singles", ["Duo"]]]);
+  });
 });
 
 test("an artist's sentence: listens in the period, the tracks behind them", () => {

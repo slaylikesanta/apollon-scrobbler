@@ -163,44 +163,132 @@ export async function findAlbumSheet(
   };
 }
 
-interface Stored {
+interface Stored<T> {
   at: number;
-  sheet: AlbumSheet | null;
+  value: T | null;
 }
 
-async function storageKey(artist: string, album: string): Promise<string> {
+interface Deps {
+  bucket?: ArtworkBucket | undefined;
+  fetcher?: typeof fetch;
+  sleep?: Sleep;
+  now?: () => number;
+}
+
+async function storageKey(kind: string, names: string[]): Promise<string> {
   const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
-  const bytes = new TextEncoder().encode(`${norm(artist)}\u0000${norm(album)}`);
+  const bytes = new TextEncoder().encode(names.map(norm).join("\u0000"));
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  // Change the version when the lookup gets smarter, or the sheet gets another shape.
-  return `sheets/v2/album/${[...digest].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  // Change the version when a lookup gets smarter, or what is stored gets another shape.
+  return `sheets/v3/${kind}/${[...digest].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** The stored sheet, or the one Deezer gives. The page shows without it: any failure is null. */
-export async function albumSheet(
-  artist: string,
-  album: string,
-  deps: {
-    bucket?: ArtworkBucket | undefined;
-    fetcher?: typeof fetch;
-    sleep?: Sleep;
-    now?: () => number;
-  } = {},
-): Promise<AlbumSheet | null> {
-  let old: Stored | undefined;
+/** What is stored, or what `find` gives (then stored, a miss too). Pages show without it: any failure is null. */
+async function remembered<T>(
+  kind: string,
+  names: string[],
+  ttl: number,
+  deps: Deps,
+  find: () => Promise<T | null | undefined>,
+): Promise<T | null> {
+  let old: Stored<T> | undefined;
   try {
     const now = (deps.now ?? Date.now)();
-    const at = await storageKey(artist, album);
+    const at = await storageKey(kind, names);
     const object = await deps.bucket?.get(at);
-    if (object) old = JSON.parse(new TextDecoder().decode(await object.arrayBuffer())) as Stored;
-    if (old && now - old.at < (old.sheet ? SHEET_TTL : MISS_TTL)) return old.sheet;
-    const sheet = await findAlbumSheet(artist, album, deps.fetcher, deps.sleep);
-    if (sheet === undefined) return old?.sheet ?? null;
-    await deps.bucket?.put(at, JSON.stringify({ at: now, sheet } satisfies Stored), {
+    if (object) old = JSON.parse(new TextDecoder().decode(await object.arrayBuffer())) as Stored<T>;
+    if (old && now - old.at < (old.value ? ttl : MISS_TTL)) return old.value;
+    const value = await find();
+    if (value === undefined) return old?.value ?? null;
+    await deps.bucket?.put(at, JSON.stringify({ at: now, value } satisfies Stored<T>), {
       httpMetadata: { contentType: "application/json" },
     });
-    return sheet;
+    return value;
   } catch {
-    return old?.sheet ?? null;
+    return old?.value ?? null;
   }
 }
+
+export const albumSheet = (artist: string, album: string, deps: Deps = {}) =>
+  remembered<AlbumSheet>("album", [artist, album], SHEET_TTL, deps, () =>
+    findAlbumSheet(artist, album, deps.fetcher, deps.sleep),
+  );
+
+/** The type of each release of an artist, by the key of its name (`releaseType` reads it). */
+export type ReleaseTypes = Record<string, AlbumType>;
+
+/** New releases come out: a discography is read again sooner than an album's sheet. */
+const DISCOGRAPHY_TTL = 7 * DAY_MS;
+/** Artists of the very same name whose discographies are read, most followed first. */
+const HOMONYMS = 3;
+
+/**
+ * Every release of an artist with its type, in one request per artist of that very name. For homonyms, the most
+ * followed one's releases win; the others only add names it does not have.
+ */
+export async function findReleaseTypes(
+  artist: string,
+  fetcher: typeof fetch = fetch,
+  sleep: Sleep = pause,
+): Promise<ReleaseTypes | null | undefined> {
+  const path = `/search/artist?q=${encodeURIComponent(artist)}&limit=25`;
+  const body = await deezer(path, fetcher, sleep, (b) => Array.isArray(b.data));
+  if (!body) return undefined;
+  const found = (body.data as Record<string, unknown>[]).flatMap((a) => {
+    const name = text(a.name);
+    return name && typeof a.id === "number"
+      ? [{ id: a.id, name, fans: typeof a.nb_fan === "number" ? a.nb_fan : 0 }]
+      : [];
+  });
+  const named = (names: string[]) => {
+    const keys = new Set(names.map(key));
+    return found.filter((a) => keys.has(key(a.name)));
+  };
+  let same = named(artistVariants(artist));
+  if (same.length === 0 && found.some((a) => otherScript(artist, a.name))) {
+    const aliases = await artistAliases(artist, fetcher);
+    if (!aliases) return undefined;
+    same = named(aliases);
+  }
+  if (same.length === 0) return null;
+
+  const lists = await Promise.all(
+    same
+      .sort((a, b) => b.fans - a.fans)
+      .slice(0, HOMONYMS)
+      .map((a) =>
+        deezer(`/artist/${a.id}/albums?limit=500`, fetcher, sleep, (b) => Array.isArray(b.data)),
+      ),
+  );
+  const types: ReleaseTypes = {};
+  for (const list of lists) {
+    if (!list) return undefined;
+    const mine: ReleaseTypes = {};
+    for (const release of list.data as Record<string, unknown>[]) {
+      const title = text(release.title);
+      if (!title) continue;
+      // Anything else Deezer names ("compile") is a full-length release.
+      const type = albumType(release.record_type) ?? "album";
+      const name = key(title);
+      // A single often has its album's name: the album wins.
+      if (!Object.hasOwn(mine, name) || order(type) < order(mine[name]!)) mine[name] = type;
+    }
+    for (const [name, type] of Object.entries(mine))
+      if (!Object.hasOwn(types, name)) types[name] = type;
+  }
+  return types;
+}
+
+const order = (type: AlbumType) => ["album", "ep", "single"].indexOf(type);
+
+/** The type of a release: its very name's, else its plain name's; undefined when the catalogue has neither. */
+export function releaseType(types: ReleaseTypes, album: string): AlbumType | undefined {
+  return [key(album), key(plainAlbum(album))]
+    .filter((name) => Object.hasOwn(types, name))
+    .map((name) => types[name])[0];
+}
+
+export const releaseTypes = (artist: string, deps: Deps = {}) =>
+  remembered<ReleaseTypes>("artist", [artist], DISCOGRAPHY_TTL, deps, () =>
+    findReleaseTypes(artist, deps.fetcher, deps.sleep),
+  );

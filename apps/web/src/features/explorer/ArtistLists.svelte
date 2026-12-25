@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { api, type ArtistPage } from "../../api/index.ts";
+  import type { ReleaseTypes } from "../../edge/album-sheet.ts";
   import { formatCount, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { CoverGrid, Section, TrackTable } from "../../ui/kit/index.ts";
@@ -14,8 +15,10 @@
     owner: string;
     first: ArtistPage;
     periode: ExplorerPeriod;
+    /** The type of each of the artist's releases. */
+    types: ReleaseTypes;
   }
-  let { owner, first, periode }: Props = $props();
+  let { owner, first, periode, types }: Props = $props();
 
   /** The most the API gives of each list. */
   const ALL = 1000;
@@ -73,7 +76,7 @@
     </div>
   </Section>
 {/if}
-{#each albumGroups(albums) as group (group.kind)}
+{#each albumGroups(albums, first.artist, types) as group (group.kind)}
   <Section title={group.kind === "albums" ? m.artist_albums() : m.artist_singles()}>
     <CoverGrid
       items={group.items.map((al) => ({
