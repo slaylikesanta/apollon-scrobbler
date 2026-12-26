@@ -92,7 +92,7 @@ Why another scrobbler?
 - **MCP server** at `/mcp`, so AI assistants (claude.ai, Claude Desktop and Code, Cursor, VS Code…) can read your history and stats, search your library, love tracks and add or delete listens. Sign in with OAuth or an API token.
 - **Accounts and API tokens** with Better Auth (username + password, per-app API keys that you can revoke), and an OAuth 2.1 authorization server for MCP clients.
 - **Single-user by default**: sign-up closes once the first account exists, and the owner can reopen it from the settings.
-- **Private profiles**: hide your listens and stats from everyone but yourself.
+- **Private profiles**: hide your listens and stats from everyone but yourself; only the track playing now stays public.
 - **English and French**.
 - **Rate limiting** on the API and auth endpoints.
 

@@ -36,6 +36,11 @@ export async function readableUser(c: Context<AppEnv>, name: string): Promise<Us
   return c.var.services.users.requireReadable(name, await optionalViewer(c));
 }
 
+/** The user named in the path, for what anyone reads even on a private profile: the track playing now, nothing else. */
+export async function publicUser(c: Context<AppEnv>, name: string): Promise<User> {
+  return c.var.services.users.requireByName(name);
+}
+
 /** The user named in the path, if they are the one reading: for what stays theirs on a public profile (404 for others). */
 export async function ownUser(c: Context<AppEnv>, name: string): Promise<User> {
   return c.var.services.users.requireOwn(name, await optionalViewer(c));

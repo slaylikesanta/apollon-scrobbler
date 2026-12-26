@@ -210,7 +210,7 @@
   "period_label": "Période",
   "plays": "{count} écoutes",
   "plays_one": "{count} écoute",
-  "private_help": "Activé, tes écoutes et tes stats ne sont visibles que par toi, une fois connecté. Désactivé, n'importe qui avec l'adresse de ton profil peut les voir.",
+  "private_help": "Activé, tes écoutes et tes stats ne sont visibles que par toi, une fois connecté. Seul le titre en cours d'écoute reste public. Désactivé, n'importe qui avec l'adresse de ton profil peut les voir.",
   "private_profile": "Profil privé",
   "range_all_time": "Depuis toujours",
   "range_half_yearly": "Semestre passé",

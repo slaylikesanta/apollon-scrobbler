@@ -29,8 +29,9 @@ Interactive reference: \`/v1/docs\`. Raw document: \`/v1/openapi.json\`.
   everything. Weeks start on Monday. Periods are computed in UTC.
 - **Names** of users are case-insensitive. Artist, track and album names in paths are exact and URL-encoded.
 - **Errors** always look like \`{ "code": 404, "error": "Cannot find user: bob" }\`.
-- **Private profiles**: a user who set \`private: true\` is invisible to everyone else. Every read about them
-  answers 404, exactly like an unknown user, unless the request carries their own token or session.
+- **Private profiles**: a user who set \`private: true\` is hidden from everyone else. Every read about them
+  answers 404, exactly like an unknown user, unless the request carries their own token or session. Only the track
+  playing now stays public.
 - **Freshness**: statistics are computed from the stored listens; for large histories they are cached until
   the next listen arrives, so they are always up to date.
 - **Limits**: about 600 requests per minute per token or IP, 10 sign-in / sign-up attempts per minute per IP.
@@ -76,7 +77,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "updateMe",
     tag: "Account",
     description:
-      "Changes settings of the signed-in user. Only the fields sent are changed. `accent` sets the profile colour (`#rrggbb`, or null for the default). `private: true` hides the profile: its listens, now playing and every statistic answer 404 to anyone but the owner, as if the user did not exist.",
+      "Changes settings of the signed-in user. Only the fields sent are changed. `accent` sets the profile colour (`#rrggbb`, or null for the default). `private: true` hides the profile: its listens and every statistic answer 404 to anyone but the owner, as if the user did not exist. Only the track playing now stays readable by all.",
     requestExample: { private: true },
   },
   "PUT /me/loved": {
@@ -239,7 +240,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "getNowPlaying",
     tag: "Listens",
     description:
-      "What the user is playing right now, or `nowPlaying: null` when nothing is playing (or the entry expired).",
+      "What the user is playing right now, or `nowPlaying: null` when nothing is playing (or the entry expired). Readable by anyone, even when the profile is private.",
   },
   "GET /users/{userName}/stats/{entity}": {
     operationId: "getTop",
@@ -402,7 +403,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
 /** Default descriptions of parameters, by name, used wherever a parameter has none of its own. */
 export const PARAMETERS: Record<string, string> = {
   userName:
-    "The user's name, case-insensitive. A private profile is readable only with its owner's token or session; anyone else gets 404.",
+    "The user's name, case-insensitive. A private profile is readable only with its owner's token or session; anyone else gets 404 (except for the track playing now).",
   range:
     "Time range. `this_*` = current period so far; `week`, `month`, `quarter`, `half_yearly`, `year` = last complete one; `all_time` = everything; a year (`2025`) = that calendar year, so far for the current one (UTC).",
   utcOffset:

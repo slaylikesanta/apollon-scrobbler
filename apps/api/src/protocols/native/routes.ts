@@ -5,7 +5,12 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { AppEnv } from "../../env.ts";
 import { jsonBody } from "../../http/errors.ts";
-import { optionalViewer, readableUser, requireUserOrSession } from "../../http/require-user.ts";
+import {
+  optionalViewer,
+  publicUser,
+  readableUser,
+  requireUserOrSession,
+} from "../../http/require-user.ts";
 import {
   fromApiListen,
   fromTrackMetadata,
@@ -130,7 +135,7 @@ export const nativeRoutes = new Hono<AppEnv>()
     });
   })
   .get("/users/:userName/now-playing", async (c) => {
-    const user = await readableUser(c, c.req.param("userName"));
+    const user = await publicUser(c, c.req.param("userName"));
     const track = await c.var.services.listens.current(user);
     return c.json({ userName: user.name, nowPlaying: track ? fromTrackMetadata(track) : null });
   })

@@ -273,14 +273,12 @@ describe("private profiles", () => {
 
     const paths = [
       "/v1/users/alice/listens",
-      "/v1/users/alice/now-playing",
       "/v1/users/alice/stats/artists",
       "/v1/users/alice/stats/summary",
       "/v1/users/alice/stats/activity",
       "/v1/users/alice/artists/Air",
       "/1/user/alice/listens",
       "/1/user/alice/listen-count",
-      "/1/user/alice/playing-now",
       "/1/stats/user/alice/artists",
       "/1/latest-import?user_name=alice",
     ];
@@ -298,6 +296,15 @@ describe("private profiles", () => {
         `owner ${path}`,
       ).toBe(200);
     }
+    // What plays now stays readable by all, on both APIs: the track alone.
+    const nowPlaying = { artist: "Air", track: "Run" };
+    await api.json("/v1/now-playing", send("PUT", nowPlaying));
+    const native = await api.json("/v1/users/alice/now-playing");
+    expect(native.status).toBe(200);
+    expect(native.body.nowPlaying).toMatchObject(nowPlaying);
+    expect(Object.keys(native.body).sort()).toEqual(["nowPlaying", "userName"]);
+    const listenbrainz = await api.json("/1/user/alice/playing-now");
+    expect(listenbrainz.body.payload.listens[0].track_metadata.track_name).toBe("Run");
     // The owner's browser session works too.
     expect(
       (await api.json("/v1/users/alice/listens", { headers: { cookie: api.cookies.Alice! } }))
