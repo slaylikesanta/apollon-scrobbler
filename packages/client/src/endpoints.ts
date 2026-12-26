@@ -41,7 +41,7 @@ export function createEndpoints(http: Http) {
       clearObsession: () => http.delete<void>(`${v1}/me/obsession`),
       deleteObsessionPeriod: (id: number) => http.delete<void>(`${v1}/me/obsessions/${id}`),
     },
-    /** Artists a user lost sight of and has not decided about; only they decide. */
+    /** Artists a user lost sight of and has not decided about; only they read it (404 for others) and decide. */
     lost: {
       list: (name: string) => http.get<T.LostArtists>(`${user(name)}/lost-artists`),
       /** `hide` leaves the artist out everywhere, joint credits included; no listen is deleted. */

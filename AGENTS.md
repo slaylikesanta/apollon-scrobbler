@@ -168,7 +168,7 @@ the container. Better Auth needs its own adapter for that database too.
 
 - Lost artists ("Perdus de vue", core `lost/service.ts`): no listen for `LOST_AFTER_YEARS` and at least `LOST_MIN_LISTENS`
   of them, one at a time on the owner's home,
-  all of them on `/lost`; visitors see both without the buttons. The answer goes to `artist_choices` (0019): `kept` or `hidden`.
+  all of them on `/lost`. Only the owner reads them, even on a public profile (`ownUser()`, 404 for others). The answer goes to `artist_choices` (0019): `kept` or `hidden`.
   Hiding never touches listens: every read that names an artist, album or track carries `VISIBLE`
   (`packages/db-d1/src/artists.ts`), which leaves out the artist and the joint credits naming them; a new read must too
   (`apps/api/tests/lost.test.ts` checks every documented one). Plain totals (listens, time, streaks, clock) keep counting them.
@@ -188,7 +188,7 @@ the container. Better Auth needs its own adapter for that database too.
 - Players love tracks through `/1/feedback/*` (ListenBrainz's feedback API, the track named by `artist_name` and `track_name` since
   this server has no MSID lookup) and set the obsession through `/1/obsession` (GET, POST, DELETE, or POST with `active: false`; this server's own).
 - The scrobbler profile (`users` row) is created by the `user.create.after` hook; its `name` is the username.
-- Private profiles (`users.is_private`): every read of a user's data goes through `readableUser()` (apps/api/src/http/require-user.ts), which 404s for anyone but the owner. New read routes must use it.
+- Private profiles (`users.is_private`): every read of a user's data goes through `readableUser()` (apps/api/src/http/require-user.ts), which 404s for anyone but the owner. New read routes must use it, or `ownUser()` for what stays the user's own on a public profile.
 - Token checks are cached per isolate for 60 s (`AUTH_CACHE_TTL`), so a revoked key keeps working up to that long.
 
 ## Commands

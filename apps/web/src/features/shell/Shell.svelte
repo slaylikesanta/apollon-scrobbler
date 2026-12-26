@@ -27,9 +27,11 @@
 
   interface Props {
     viewer: Me | null;
+    /** The viewer is the owner: their own sections show too. */
+    owner: boolean;
     children: Snippet;
   }
-  let { viewer, children }: Props = $props();
+  let { viewer, owner, children }: Props = $props();
 
   const current = $derived(sectionOf(page.url.pathname));
 
@@ -41,7 +43,9 @@
   const library: NavLink[] = $derived([
     { section: "history", href: historyPath(), label: m.nav_history(), icon: "history" },
     { section: "favourites", href: favouritesPath(), label: m.nav_favourites(), icon: "heart" },
-    { section: "lost", href: lostPath(), label: m.lost_title(), icon: "hourglass" },
+    ...(owner
+      ? [{ section: "lost", href: lostPath(), label: m.lost_title(), icon: "hourglass" } as const]
+      : []),
   ]);
   async function account(value: string) {
     if (value === "settings") await goto(settingsPath());

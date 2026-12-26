@@ -35,3 +35,8 @@ export async function optionalViewer(c: Context<AppEnv>): Promise<User | null> {
 export async function readableUser(c: Context<AppEnv>, name: string): Promise<User> {
   return c.var.services.users.requireReadable(name, await optionalViewer(c));
 }
+
+/** The user named in the path, if they are the one reading: for what stays theirs on a public profile (404 for others). */
+export async function ownUser(c: Context<AppEnv>, name: string): Promise<User> {
+  return c.var.services.users.requireOwn(name, await optionalViewer(c));
+}

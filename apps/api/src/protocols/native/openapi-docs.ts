@@ -113,7 +113,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "listLostArtists",
     tag: "Favourites",
     description:
-      "Artists the user played at least `minListens` times but not once in the last `years` years, and has not decided about yet, most played first, with the first and last tracks heard from them. `next` is the first of `artists`. The user decides with `PUT /me/artist-choices`.",
+      "Artists the user played at least `minListens` times but not once in the last `years` years, and has not decided about yet, most played first, with the first and last tracks heard from them. `next` is the first of `artists`. Only the user reads it: 404 for anyone else, even on a public profile. They decide with `PUT /me/artist-choices`.",
   },
   "PUT /me/artist-choices": {
     operationId: "chooseArtist",

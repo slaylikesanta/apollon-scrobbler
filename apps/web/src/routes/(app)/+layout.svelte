@@ -4,6 +4,6 @@
   let { data, children } = $props();
 </script>
 
-<Shell viewer={data.viewer}>
+<Shell viewer={data.viewer} owner={data.viewer?.userName === data.owner}>
   {@render children()}
 </Shell>

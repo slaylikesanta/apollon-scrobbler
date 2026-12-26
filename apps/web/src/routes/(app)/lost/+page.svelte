@@ -7,4 +7,4 @@
 
 <svelte:head><title>{m.lost_title()} · Apollon</title></svelte:head>
 
-<LostList lost={data.lost} canEdit={data.viewer?.userName === data.owner} />
+<LostList lost={data.lost} />

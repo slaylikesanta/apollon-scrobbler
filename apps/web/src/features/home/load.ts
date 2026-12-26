@@ -1,4 +1,4 @@
-import type { Api } from "../../api/index.ts";
+import { type Api, orEmpty } from "../../api/index.ts";
 import { DEFAULT_PERIOD, type Period } from "../explorer/model.ts";
 import { loadFavourites } from "../favourites/data.ts";
 
@@ -17,7 +17,8 @@ export async function loadHome(api: Api, owner: string, period: Period, utcOffse
       api.stats.top(owner, "releases", { range: period, limit: 6 }),
       api.stats.top(owner, "recordings", { range: period, limit: 10 }),
       api.stats.streaks(owner, { utcOffset }),
-      api.lost.list(owner),
+      // The owner's alone: a visitor's home goes without it.
+      orEmpty(api.lost.list(owner), () => null),
     ]);
   return {
     period,
@@ -31,7 +32,7 @@ export async function loadHome(api: Api, owner: string, period: Period, utcOffse
     tracks: tracks.items,
     streaks,
     // Only the first artist: the whole list has its own page.
-    lost: {
+    lost: lostArtists && {
       years: lostArtists.years,
       remaining: lostArtists.remaining,
       next: lostArtists.next,

@@ -1,5 +1,5 @@
-<!-- Every artist lost sight of, most played first, each with the two answers for the owner (the row leaves
-  once answered) and nothing to press for visitors. -->
+<!-- Every artist lost sight of, most played first, each with the two answers (the row leaves once answered).
+  Only the owner gets it. -->
 <script lang="ts">
   import { Button } from "@ui-sdk/svelte/button";
   import { SvelteSet } from "svelte/reactivity";
@@ -12,7 +12,7 @@
   import { hideArtist, keepArtist } from "./actions.ts";
   import { lostStatement } from "./model.ts";
 
-  let { lost, canEdit }: { lost: LostArtists; canEdit: boolean } = $props();
+  let { lost }: { lost: LostArtists } = $props();
 
   /** Artists whose answer is on its way: the other rows stay usable. */
   const busy = new SvelteSet<string>();
@@ -31,7 +31,7 @@
   <PageHead
     kind={m.lost_title()}
     statement={lostStatement(lost.remaining, lost.years)}
-    lead={`${m.lost_lead({ min: lost.minListens })}${canEdit ? ` ${m.lost_lead_owner()}` : ""}`}
+    lead={`${m.lost_lead({ min: lost.minListens })} ${m.lost_lead_owner()}`}
   />
 
   {#if lost.artists.length > 0}
@@ -46,23 +46,21 @@
               {formatPlays(a.listenCount)} · {m.lost_last({ track: a.lastTrack, date: formatDate(a.lastListenedAt) })}
             </p>
           </div>
-          {#if canEdit}
-            <div class="actions">
-              <Button
-                type="button"
-                aria-label={`${m.lost_keep()} : ${a.artist}`}
-                disabled={busy.has(a.artist)}
-                onclick={() => answer(keepArtist, a.artist)}>{m.lost_keep()}</Button
-              >
-              <Button
-                type="button"
-                data-variant="quiet"
-                aria-label={`${m.lost_hide()} : ${a.artist}`}
-                disabled={busy.has(a.artist)}
-                onclick={() => answer(hideArtist, a.artist)}>{m.lost_hide()}</Button
-              >
-            </div>
-          {/if}
+          <div class="actions">
+            <Button
+              type="button"
+              aria-label={`${m.lost_keep()} : ${a.artist}`}
+              disabled={busy.has(a.artist)}
+              onclick={() => answer(keepArtist, a.artist)}>{m.lost_keep()}</Button
+            >
+            <Button
+              type="button"
+              data-variant="quiet"
+              aria-label={`${m.lost_hide()} : ${a.artist}`}
+              disabled={busy.has(a.artist)}
+              onclick={() => answer(hideArtist, a.artist)}>{m.lost_hide()}</Button
+            >
+          </div>
         </li>
       {/each}
     </ul>

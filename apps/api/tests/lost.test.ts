@@ -106,12 +106,15 @@ describe("one artist at a time", () => {
     });
   });
 
-  test("anyone reads the list, unless the profile is private", async () => {
+  test("only the user reads the list, on a public profile too", async () => {
     const path = "/v1/users/alice/lost-artists";
-    expect((await api.json(path)).body).toMatchObject({ userName: "alice", remaining: 2 });
-    await api.json("/v1/me", send("PATCH", { private: true }));
-    expect((await api.json(path)).status).toBe(404);
-    expect((await api.json(path, send("GET"))).status).toBe(200);
+    const bob = await api.signUp("bob");
+    expect((await api.json("/v1/users/alice")).status).toBe(200);
+    for (const res of [await api.json(path), await api.json(path, send("GET", undefined, bob))]) {
+      expect(res.status).toBe(404);
+      expect(JSON.stringify(res.body)).not.toContain("Zorblax");
+    }
+    expect((await api.json(path, send("GET"))).body).toMatchObject({ remaining: 2 });
   });
 
   test("only the signed-in user decides; wrong input is refused", async () => {

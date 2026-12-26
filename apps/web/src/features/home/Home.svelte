@@ -1,7 +1,7 @@
 <!--
   The home: the period in one sentence (with what plays now, or played last, on the line above it), three
   figures, top artists as tall ranked photos, top albums as a row of sleeves, top tracks, the last
-  listens, an artist lost sight of, and the way to the year in review.
+  listens, an artist lost sight of (for the owner), and the way to the year in review.
 -->
 <script lang="ts">
   import { formatAgo } from "../../lib/format/index.ts";
@@ -122,7 +122,7 @@
     {/if}
   </Section>
 
-  <LostArtists lost={data.lost} canEdit={owner} />
+  {#if data.lost}<LostArtists lost={data.lost} />{/if}
 
   <a class="retro" href={retrospectivePath()}>
     <span class="retro-over">{m.nav_retro()}</span>
