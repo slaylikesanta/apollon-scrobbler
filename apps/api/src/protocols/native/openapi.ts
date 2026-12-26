@@ -21,7 +21,7 @@ const userName = {
   required: true,
   schema: { type: "string" },
   description:
-    "Case-insensitive. A private profile is readable only by its owner (send the token or session); others get 404, except for the track playing now.",
+    "Case-insensitive. A private profile is readable only by its owner (send the token or session); others get 404, except for the track playing now and the last listen.",
 };
 const range = {
   name: "range",
@@ -946,7 +946,7 @@ const baseDocument = {
       patch: {
         summary: "Update the signed-in user's settings",
         description:
-          "`private: true` hides the profile: its listens and stats answer 404 to everyone but the owner (with their token or session), exactly as for an unknown user. The track playing now stays public.",
+          "`private: true` hides the profile: its listens and stats answer 404 to everyone but the owner (with their token or session), exactly as for an unknown user. The track playing now and the last listen stay public.",
         security: secured,
         requestBody: {
           required: true,

@@ -109,8 +109,29 @@ export const nativeRoutes = new Hono<AppEnv>()
     return c.body(null, 204);
   })
   .get("/users/:userName/listens", async (c) => {
-    const user = await readableUser(c, c.req.param("userName"));
     const { before, after, limit, includeHidden } = c.req.query();
+    // The last listen alone stays public on a private profile: no cursor, no count, nothing to page from.
+    if (limit === "1" && !before && !after && !includeHidden) {
+      const named = await publicUser(c, c.req.param("userName"));
+      if (named.isPrivate && (await optionalViewer(c))?.id !== named.id) {
+        const { listens } = await c.var.services.listens.list(named, { count: "1" });
+        const latest = listens.map(fromApiListen).map(({ listenedAt, artist, track, album }) => ({
+          listenedAt,
+          artist,
+          track,
+          album,
+        }));
+        return c.json({
+          userName: named.name,
+          count: latest.length,
+          listens: latest,
+          oldestListenedAt: null,
+          latestListenedAt: latest[0]?.listenedAt ?? null,
+          next: null,
+        });
+      }
+    }
+    const user = await readableUser(c, c.req.param("userName"));
     const withHidden = includeHidden === "true";
     if (withHidden && (await optionalViewer(c))?.id !== user.id)
       throw ApiError.forbidden("Only the user can read the listens of the artists they hid.");

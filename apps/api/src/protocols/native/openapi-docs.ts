@@ -31,7 +31,7 @@ Interactive reference: \`/v1/docs\`. Raw document: \`/v1/openapi.json\`.
 - **Errors** always look like \`{ "code": 404, "error": "Cannot find user: bob" }\`.
 - **Private profiles**: a user who set \`private: true\` is hidden from everyone else. Every read about them
   answers 404, exactly like an unknown user, unless the request carries their own token or session. Only the track
-  playing now stays public.
+  playing now and the last listen (\`GET /users/{userName}/listens?limit=1\`) stay public.
 - **Freshness**: statistics are computed from the stored listens; for large histories they are cached until
   the next listen arrives, so they are always up to date.
 - **Limits**: about 600 requests per minute per token or IP, 10 sign-in / sign-up attempts per minute per IP.
@@ -77,7 +77,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "updateMe",
     tag: "Account",
     description:
-      "Changes settings of the signed-in user. Only the fields sent are changed. `accent` sets the profile colour (`#rrggbb`, or null for the default). `private: true` hides the profile: its listens and every statistic answer 404 to anyone but the owner, as if the user did not exist. Only the track playing now stays readable by all.",
+      "Changes settings of the signed-in user. Only the fields sent are changed. `accent` sets the profile colour (`#rrggbb`, or null for the default). `private: true` hides the profile: its listens and every statistic answer 404 to anyone but the owner, as if the user did not exist. Only the track playing now and the last listen stay readable by all.",
     requestExample: { private: true },
   },
   "PUT /me/loved": {
@@ -234,7 +234,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
     operationId: "listListens",
     tag: "Listens",
     description:
-      "A user's listens, newest first, `limit` per page (max 1000). To page backwards, pass the `next` value of a response as `before` in the next request; `next` is null on the last page. `after` returns the listens just after a time (still newest first).",
+      "A user's listens, newest first, `limit` per page (max 1000). To page backwards, pass the `next` value of a response as `before` in the next request; `next` is null on the last page. `after` returns the listens just after a time (still newest first).\n\nOn a private profile, others can only read the last listen: `limit=1` and nothing else answers its artist, track, album and time; any other request answers 404.",
   },
   "GET /users/{userName}/now-playing": {
     operationId: "getNowPlaying",
@@ -403,7 +403,7 @@ export const OPERATIONS: Record<string, OperationDoc> = {
 /** Default descriptions of parameters, by name, used wherever a parameter has none of its own. */
 export const PARAMETERS: Record<string, string> = {
   userName:
-    "The user's name, case-insensitive. A private profile is readable only with its owner's token or session; anyone else gets 404 (except for the track playing now).",
+    "The user's name, case-insensitive. A private profile is readable only with its owner's token or session; anyone else gets 404 (except for the track playing now and the last listen).",
   range:
     "Time range. `this_*` = current period so far; `week`, `month`, `quarter`, `half_yearly`, `year` = last complete one; `all_time` = everything; a year (`2025`) = that calendar year, so far for the current one (UTC).",
   utcOffset:

@@ -303,6 +303,28 @@ describe("private profiles", () => {
     expect(native.status).toBe(200);
     expect(native.body.nowPlaying).toMatchObject(nowPlaying);
     expect(Object.keys(native.body).sort()).toEqual(["nowPlaying", "userName"]);
+    // So does the last listen, and nothing before it.
+    const older = { listenedAt: T0 - 3600, artist: "Older", track: "Before", source: "web" };
+    await api.json("/v1/listens", send("POST", { listens: [older] }));
+    const last = "/v1/users/alice/listens?limit=1";
+    expect((await api.json(last)).body).toEqual({
+      userName: "Alice",
+      count: 1,
+      listens: [{ listenedAt: T0, artist: "Air", track: "x", album: null }],
+      oldestListenedAt: null,
+      latestListenedAt: T0,
+      next: null,
+    });
+    for (const more of [
+      `${last}&before=${T0}`,
+      `${last}&after=1`,
+      `${last}&includeHidden=true`,
+      `${last}&limit=5&before=${T0}`,
+      "/v1/users/alice/listens?limit=2",
+      "/v1/users/alice/listens?limit=01",
+      "/1/user/alice/listens?count=1",
+    ])
+      expect((await api.json(more)).status, more).toBe(404);
     const listenbrainz = await api.json("/1/user/alice/playing-now");
     expect(listenbrainz.body.payload.listens[0].track_metadata.track_name).toBe("Run");
     // The owner's browser session works too.

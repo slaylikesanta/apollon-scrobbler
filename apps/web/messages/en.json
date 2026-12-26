@@ -210,7 +210,7 @@
   "period_label": "Period",
   "plays": "{count} plays",
   "plays_one": "{count} listen",
-  "private_help": "When on, your plays and stats are only visible to you, once signed in. Only the track playing now stays public. When off, anyone with your profile address can see them.",
+  "private_help": "When on, your plays and stats are only visible to you, once signed in. Only the track playing now, or the last one played, stays public. When off, anyone with your profile address can see them.",
   "private_profile": "Private profile",
   "range_all_time": "All time",
   "range_half_yearly": "Last six months",
