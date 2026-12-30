@@ -14,10 +14,13 @@
   /* Between the sections of a page. */
   --section-gap: var(--mtrl-space-500);
   --content-max: 1200px;
+  /* The app bar over the page: compact windows only, the rail has its actions above. */
+  --app-bar: 64px;
 }
 @media (min-width: 600px) {
   :root {
     --page-x: var(--mtrl-space-300);
+    --app-bar: 0px;
   }
 }
 
@@ -69,6 +72,11 @@ img {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--section-gap);
   padding: var(--mtrl-space-200) var(--page-x) 0;
+}
+@media (min-width: 600px) {
+  .page {
+    padding-top: var(--mtrl-space-300);
+  }
 }
 
 /* A screen that opens with tabs: they sit against the app bar. */

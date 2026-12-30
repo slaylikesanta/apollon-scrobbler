@@ -1,5 +1,6 @@
 export { default as Bars } from "./Bars.svelte";
 export { default as CardRow } from "./CardRow.svelte";
+export { default as Choice } from "./Choice.svelte";
 export { default as CoverGrid } from "./CoverGrid.svelte";
 export { default as Empty } from "./Empty.svelte";
 export { default as Facts } from "./Facts.svelte";
@@ -11,7 +12,7 @@ export type { Bar, Fact, Figure, Highlight, Item, Tab } from "./items.ts";
 export { default as LinkButton } from "./LinkButton.svelte";
 export { default as More } from "./More.svelte";
 export { default as PageHead } from "./PageHead.svelte";
-export { default as PeriodSelect } from "./PeriodSelect.svelte";
+export { default as PeriodChips } from "./PeriodChips.svelte";
 export { default as Statement } from "./Statement.svelte";
 export { statementText, strong } from "./statement.ts";
 export { default as Section } from "./Section.svelte";

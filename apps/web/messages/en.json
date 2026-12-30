@@ -194,6 +194,7 @@
   "obsession_since": "since {date}",
   "password_hide": "Hide password",
   "password_show": "Show password",
+  "period_by_year": "By year",
   "period_empty": "Nothing in this period.",
   "period_label": "Period",
   "plays": "{count} plays",

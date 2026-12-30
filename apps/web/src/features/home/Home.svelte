@@ -15,7 +15,7 @@
     iconMarkup,
     LinkButton,
     PageHead,
-    PeriodSelect,
+    PeriodChips,
     Section,
     TrackRows,
   } from "../../ui/kit/index.ts";
@@ -52,18 +52,10 @@
   const trackHref = $derived(t && explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track }));
 </script>
 
-{#snippet picker()}
-  <PeriodSelect
-    label={m.period_label()}
-    value={periode}
-    options={periodOptions()}
-    href={(v) => homePath(v as typeof periode)}
-  />
-{/snippet}
-
 <div class="page">
   <header class="lead">
-    <PageHead statement={empty ? m.period_empty() : homeStatement(data, periode)} aside={picker} />
+    <PeriodChips value={periode} options={periodOptions()} href={(v) => homePath(v as typeof periode)} />
+    <PageHead statement={empty ? m.period_empty() : homeStatement(data, periode)} />
     {#if latest && t && sleeve}
       <div class="mtrl-card mtrl-card--filled mtrl-card--interactive mtrl-card--link now">
         <a class="mtrl-card__link" href={trackHref} aria-labelledby="now-track"></a>

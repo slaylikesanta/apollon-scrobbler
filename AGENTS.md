@@ -52,7 +52,7 @@ packages/
 - `src/ui`: covers (`ui/cover`), the snackbar (`ui/snackbar`: `toast()`, one host in the root layout) and the kit (`ui/kit`: Statement (the
   sentence a page opens with; models mark its figures with `strong()`), PageHead (a sentence or a title, a line under it, a control beside it; the
   screen's name is in the app bar), Section, Tabs, More (the end of an infinite list), TrackRows (a list), CardRow and CoverGrid (MediaCards in a
-  row that scrolls, or a grid), PeriodSelect, Figures, Facts, Highlights, Bars, LinkButton, Empty, Icon). No data fetching there.
+  row that scrolls, or a grid), PeriodChips (the period as filter chips, right above what it changes; past years behind one chip), Choice (a select), Figures, Facts, Highlights, Bars, LinkButton, Empty, Icon). No data fetching there.
 - The look is Material 3 (https://next.md3.io) as the `material` package ships it: its baseline theme, untouched, light or dark with the system,
   its components (`import { Button } from "material/svelte"`) and its stylesheets (imported once in the root layout). Look a component up in its
   documentation before writing one. Its elements draw on the server through `material/ssr/svelte` (`hooks.server.ts`): what is inside one is drawn
@@ -81,7 +81,7 @@ packages/
 - An artist's releases are sorted into albums and singles/EPs by their type on Deezer (`releaseTypes` in the same file: the
   whole discography in one request, kept 7 days). The page waits at most `TYPES_WAIT_MS` for it; a release Deezer does not
   have is an album from four tracks heard (`albumGroups`).
-- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: an app bar (search, account), the sections in a navigation bar on compact windows and a navigation rail above),
+- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: on compact windows an app bar (search, account) and the sections in a navigation bar; above, no app bar, a navigation rail with the search first and the account at its foot),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.
 - The explorer's "Sources" tab (`?view=sources`, `features/explorer/sources.ts`) says where the period's listens were played

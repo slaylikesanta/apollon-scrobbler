@@ -10,7 +10,7 @@
   import { api, type ApiKey, type InstanceSettings, type Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
-  import { Icon, type IconName, LinkButton, PageHead, PeriodSelect } from "../../ui/kit/index.ts";
+  import { Choice, Icon, type IconName, LinkButton, PageHead } from "../../ui/kit/index.ts";
   import { toast } from "../../ui/snackbar/index.ts";
   import { settingsPath } from "../paths/index.ts";
   import { m } from "../../paraglide/messages.js";
@@ -226,7 +226,7 @@
         />
       </Row>
       <Row label={m.language()}>
-        <PeriodSelect
+        <Choice
           label={m.language()}
           value={getLocale()}
           options={locales.map((l) => ({ value: l, label: languageName(l) }))}
@@ -385,7 +385,7 @@
     }
     nav {
       position: sticky;
-      top: 80px;
+      top: var(--mtrl-space-300);
     }
     .back {
       display: none;

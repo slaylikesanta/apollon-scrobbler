@@ -17,7 +17,7 @@
     Bars,
     Empty,
     Figures,
-    PeriodSelect,
+    PeriodChips,
     Section,
     Statement,
     Tabs,
@@ -37,11 +37,12 @@
   import {
     artistStatement,
     daySeries,
-    explorerPeriodOptions,
     isDaily,
     isoDay,
     monthSeries,
     monthTicks,
+    pastYears,
+    periodOptions,
     trackStatement,
   } from "./model.ts";
 
@@ -64,10 +65,10 @@
 </script>
 
 {#snippet picker()}
-  <PeriodSelect
-    label={m.period_label()}
+  <PeriodChips
     value={periode}
-    options={explorerPeriodOptions(data.years, new Date().getUTCFullYear(), periode)}
+    options={periodOptions()}
+    years={pastYears(data.years, new Date().getUTCFullYear(), periode)}
     href={(v) => explorerPath({ periode: v as typeof periode, vue: data.view, artiste, album, titre })}
   />
 {/snippet}
@@ -85,7 +86,7 @@
   <div class="page tabbed">
     <div class="head">
       <Tabs variant="primary" label={m.explore_views()} tabs={views} />
-      <div class="picker">{@render picker()}</div>
+      {@render picker()}
     </div>
     {#if data.view === "sources"}
       {#if data.sources}<Sources sources={data.sources} {periode} />{/if}
@@ -137,13 +138,16 @@
     {@const a = data.artist}
     <div class="stack">
       <div class="head">
-        <div class="topline"><span class="mtrl-label-large quiet">{m.field_artist()}</span>{@render picker()}</div>
+        <span class="mtrl-label-large quiet">{m.field_artist()}</span>
         <header class="artist">
           <span class="photo"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
           <h1 class="mtrl-display-small">{a.artist}</h1>
         </header>
         {@render artistLine()}
-        <Statement text={artistStatement(a, periode)} />
+        <div class="reading">
+          {@render picker()}
+          <Statement text={artistStatement(a, periode)} />
+        </div>
         {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
         <FreezeMoment artist={a.artist} count={data.artistMoments} {canEdit} />
       </div>
@@ -159,16 +163,16 @@
     <!-- Not heard in the period: who it is and when they were heard, then the way to all time. -->
     <div class="stack">
       <div class="head">
-        <div class="topline"><span class="mtrl-label-large quiet">{m.field_artist()}</span>{@render picker()}</div>
+        <span class="mtrl-label-large quiet">{m.field_artist()}</span>
         <header class="artist">
           <span class="photo"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
           <h1 class="mtrl-display-small">{data.artistEver.artist}</h1>
         </header>
         {@render artistLine()}
+        <div class="reading">{@render picker()}{@render nothing(name)}</div>
         <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
         <FreezeMoment artist={data.artistEver.artist} count={data.artistMoments} {canEdit} />
       </div>
-      {@render nothing(name)}
       <div class="stack">{@render aboutArtist()}</div>
     </div>
   {:else}
@@ -177,7 +181,7 @@
 {/snippet}
 
 {#snippet albumHead(artist: string, al: NonNullable<ExplorerData["album"]>)}
-  <div class="topline"><span class="mtrl-label-large quiet">{m.field_album()}</span>{@render picker()}</div>
+  <span class="mtrl-label-large quiet">{m.field_album()}</span>
   <header class="sleeve-hero">
     <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--mtrl-sys-shape-corner-large)" /></span>
     <div class="hero-text">
@@ -205,7 +209,10 @@
     <div class="stack">
       <div class="head">
         {@render albumHead(artist, al)}
-        <Statement text={artistStatement({ listenCount: al.listenCount, trackCount: al.tracks.length }, periode)} />
+        <div class="reading">
+          {@render picker()}
+          <Statement text={artistStatement({ listenCount: al.listenCount, trackCount: al.tracks.length }, periode)} />
+        </div>
       </div>
       <div class="stack">
         <Section title={m.top_tracks()}>
@@ -227,8 +234,10 @@
   {:else if data.albumEver}
     <!-- Not heard in the period: the album as it is, then the way to all time. -->
     <div class="stack">
-      <div class="head">{@render albumHead(artist, data.albumEver)}</div>
-      {@render nothing(name)}
+      <div class="head">
+        {@render albumHead(artist, data.albumEver)}
+        <div class="reading">{@render picker()}{@render nothing(name)}</div>
+      </div>
       <div class="stack">{@render progress()}{@render aboutAlbum()}</div>
     </div>
   {:else}
@@ -237,7 +246,7 @@
 {/snippet}
 
 {#snippet trackHead(t: NonNullable<ExplorerData["track"]>, ever: NonNullable<ExplorerData["track"]>)}
-  <div class="topline"><span class="mtrl-label-large quiet">{m.field_track()}</span>{@render picker()}</div>
+  <span class="mtrl-label-large quiet">{m.field_track()}</span>
   <header class="sleeve-hero">
     <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--mtrl-sys-shape-corner-large)" /></span>
     <div class="hero-text">
@@ -272,13 +281,16 @@
     <div class="stack">
       <div class="head">
         {@render trackHead(t, ever)}
-        <Statement
-          text={trackStatement(
-            t.listenCount,
-            periode,
-            peak && t.byMonth.length > 1 ? { month: formatPeriodMonth(peak.period), listenCount: peak.listenCount } : null,
-          )}
-        />
+        <div class="reading">
+          {@render picker()}
+          <Statement
+            text={trackStatement(
+              t.listenCount,
+              periode,
+              peak && t.byMonth.length > 1 ? { month: formatPeriodMonth(peak.period), listenCount: peak.listenCount } : null,
+            )}
+          />
+        </div>
         {@render trackDates(ever)}
       </div>
       {#if days.length > 1}
@@ -324,9 +336,9 @@
     <div class="stack">
       <div class="head">
         {@render trackHead(data.trackEver, data.trackEver)}
+        <div class="reading">{@render picker()}{@render nothing(name)}</div>
         {@render trackDates(data.trackEver)}
       </div>
-      {@render nothing(name)}
       <div class="stack">{@render credits()}</div>
     </div>
   {:else if periode !== "all_time"}
@@ -343,24 +355,20 @@
     gap: var(--mtrl-space-300);
     min-width: 0;
   }
-  @media (min-width: 600px) {
-    .picker {
-      justify-self: end;
-    }
-  }
   .stack {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--section-gap);
   }
+  /* The period, right above what it changes. */
+  .reading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-100);
+    min-width: 0;
+  }
   .stack:empty {
     display: none;
-  }
-  .topline {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--mtrl-space-150);
   }
   h1 {
     min-width: 0;

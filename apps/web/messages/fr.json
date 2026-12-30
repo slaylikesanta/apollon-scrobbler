@@ -194,6 +194,7 @@
   "obsession_since": "depuis le {date}",
   "password_hide": "Masquer le mot de passe",
   "password_show": "Afficher le mot de passe",
+  "period_by_year": "Par année",
   "period_empty": "Rien sur cette période.",
   "period_label": "Période",
   "plays": "{count} écoutes",

@@ -4,12 +4,12 @@ import {
   albumGroups,
   artistStatement,
   daySeries,
-  explorerPeriodOptions,
   isoDay,
   isPeriod,
   monthSeries,
   monthTicks,
   parseExplorerSearch,
+  pastYears,
   trackStatement,
 } from "./model.ts";
 
@@ -42,15 +42,9 @@ describe("explorer state", () => {
     expect(parseExplorerSearch({ period: "2025" }).periode).toBe("2025");
     expect(parseExplorerSearch({ period: "1999" }).periode).toBeUndefined();
     // Newest first after the four periods, without the current year ("Cette année" is it).
-    expect(
-      explorerPeriodOptions([2026, 2025, 2019], 2026, "this_month").map((o) => o.value),
-    ).toEqual(["this_week", "this_month", "this_year", "all_time", "2025", "2019"]);
+    expect(pastYears([2026, 2019, 2025], 2026, "this_month")).toEqual([2025, 2019]);
     // A year from the address is listed even with no listen.
-    expect(
-      explorerPeriodOptions([2025], 2026, "2021")
-        .map((o) => o.value)
-        .slice(4),
-    ).toEqual(["2025", "2021"]);
+    expect(pastYears([2025], 2026, "2021")).toEqual([2025, 2021]);
     expect(statementText(artistStatement({ listenCount: 3, trackCount: 2 }, "2025"))).toContain(
       "2025",
     );

@@ -5,6 +5,7 @@
   import "material/styles/icon-button";
   import "material/styles/card";
   import "material/styles/list";
+  import "material/styles/chips";
   import "material/elements/preupgrade.css";
   import "../app.css";
   import { onMount } from "svelte";

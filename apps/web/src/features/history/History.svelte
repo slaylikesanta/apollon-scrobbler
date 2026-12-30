@@ -1,6 +1,6 @@
 <!--
   Every listen, newest first: the count in one sentence, then a block per day under its date, which
-  stays in sight under the app bar while its listens scroll. Older ones load as the end comes near.
+  stays in sight at the top while its listens scroll. Older ones load as the end comes near.
 -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -95,7 +95,7 @@
   h2 {
     position: sticky;
     z-index: 2;
-    top: 64px;
+    top: var(--app-bar);
     display: flex;
     align-items: center;
     justify-content: space-between;

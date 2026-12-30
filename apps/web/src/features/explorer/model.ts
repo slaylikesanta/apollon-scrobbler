@@ -35,16 +35,13 @@ export const isYearPeriod = (v: unknown): v is YearPeriod =>
 export const isExplorerPeriod = (v: unknown): v is ExplorerPeriod => isPeriod(v) || isYearPeriod(v);
 
 /**
- * The explorer's choices: the four periods, then the years listened, newest first. The current year is
- * "Cette année" already. A year chosen by its address stays in the list even with no listen.
+ * The past years listened, newest first, to choose one from: the current one is "Cette année" already. A year
+ * chosen by its address stays in the list even with no listen.
  */
-export function explorerPeriodOptions(years: number[], thisYear: number, chosen: ExplorerPeriod) {
+export function pastYears(years: number[], thisYear: number, chosen: ExplorerPeriod): number[] {
   const listed = new Set(years.filter((y) => y !== thisYear));
   if (isYearPeriod(chosen)) listed.add(Number(chosen));
-  return [
-    ...periodOptions(),
-    ...[...listed].sort((a, b) => b - a).map((y) => ({ value: String(y), label: String(y) })),
-  ];
+  return [...listed].sort((a, b) => b - a);
 }
 
 /** What the explorer ranks, by its name in the address (`?vue=albums`), and the API's name for it. */

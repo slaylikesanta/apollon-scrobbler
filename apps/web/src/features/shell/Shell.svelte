@@ -1,6 +1,7 @@
 <!--
-  The frame of every screen, as Material lays it out: an app bar (the screen's name, the search, the account) over
-  the page, and the sections in a navigation bar at the foot of a compact window, in a navigation rail beside it above.
+  The frame of every screen. Compact window: an app bar (the screen's name, the search, the account) over the page
+  and the sections in a navigation bar at its foot. Wider: a navigation rail beside the page, with the search first,
+  then the sections, and the account at its foot.
 -->
 <script lang="ts">
   import { AppBar, IconButton, Menu, MenuItem, NavigationBar, NavigationBarItem, NavigationRail, NavigationRailItem } from "material/svelte";
@@ -10,7 +11,7 @@
   import type { Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { iconMarkup, LinkButton } from "../../ui/kit/index.ts";
+  import { Icon, iconMarkup, LinkButton } from "../../ui/kit/index.ts";
   import {
     explorerPath,
     favouritesPath,
@@ -63,36 +64,48 @@
   const signIn = $derived(`/login?redirect=${encodeURIComponent(here.pathname + here.search)}`);
 </script>
 
+{#snippet accountMenu(id: string, position: string)}
+  <IconButton {id} icon={iconMarkup("user")} ariaLabel={viewer?.userName} />
+  <Menu anchor={id} {position} onselect={(event: CustomEvent<{ value: string }>) => account(event.detail.value)}>
+    {#if owner}<MenuItem value="lost" icon={iconMarkup("hourglass")}>{others.lost.label}</MenuItem>{/if}
+    <MenuItem value="settings" icon={iconMarkup("settings")}>{others.settings.label}</MenuItem>
+    <MenuItem value="signout" icon={iconMarkup("logout")}>{m.signout()}</MenuItem>
+  </Menu>
+{/snippet}
+
 <div class="frame">
   <div class="rail">
-    <NavigationRail value={current ?? ""} noToggle ariaLabel={m.nav_label()}>
-      {#each links as link (link.section)}
-        <NavigationRailItem
-          value={link.section}
-          href={link.href}
-          icon={iconMarkup(link.icon)}
-          selectedIcon={iconMarkup(link.icon, true)}>{link.short ?? link.label}</NavigationRailItem
-        >
-      {/each}
-    </NavigationRail>
+    <div class="sections">
+      <NavigationRail value={current ?? ""} noToggle ariaLabel={m.nav_label()}>
+        <NavigationRailItem value="search" href={searchPath()} icon={iconMarkup("search")}>{m.nav_search()}</NavigationRailItem>
+        {#each links as link (link.section)}
+          <NavigationRailItem
+            value={link.section}
+            href={link.href}
+            icon={iconMarkup(link.icon)}
+            selectedIcon={iconMarkup(link.icon, true)}>{link.short ?? link.label}</NavigationRailItem
+          >
+        {/each}
+      </NavigationRail>
+    </div>
+    {#if viewer}
+      {@render accountMenu("account-rail", "top-start")}
+    {:else}
+      <a class="sign-in" href={signIn}>
+        <Icon name="user" /><span class="mtrl-label-medium">{m.signin_submit()}</span>
+      </a>
+    {/if}
   </div>
 
   <div class="body">
     <AppBar headline={title} ariaLabel={title}>
       {#snippet trailing()}
         <IconButton icon={iconMarkup("search")} ariaLabel={m.nav_search()} onclick={() => goto(searchPath())} />
-        {#if viewer}
-          <IconButton id="account" icon={iconMarkup("user")} ariaLabel={viewer.userName} />
-          <Menu anchor="account" position="bottom-end" onselect={(event: CustomEvent<{ value: string }>) => account(event.detail.value)}>
-            {#if owner}<MenuItem value="lost" icon={iconMarkup("hourglass")}>{others.lost.label}</MenuItem>{/if}
-            <MenuItem value="settings" icon={iconMarkup("settings")}>{others.settings.label}</MenuItem>
-            <MenuItem value="signout" icon={iconMarkup("logout")}>{m.signout()}</MenuItem>
-          </Menu>
-        {:else}
-          <LinkButton href={signIn}>{m.signin_submit()}</LinkButton>
-        {/if}
+        {#if viewer}{@render accountMenu("account", "bottom-end")}
+        {:else}<LinkButton href={signIn}>{m.signin_submit()}</LinkButton>{/if}
       {/snippet}
     </AppBar>
+    <h1 class="visually-hidden">{title}</h1>
 
     <main>
       {@render children()}
@@ -133,6 +146,9 @@
   footer {
     padding: var(--mtrl-space-600) var(--page-x) var(--mtrl-space-300);
   }
+  h1 {
+    display: none;
+  }
   .bar {
     position: fixed;
     z-index: 40;
@@ -149,8 +165,34 @@
     .rail {
       position: sticky;
       top: 0;
-      display: block;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 96px;
       height: 100dvh;
+      padding-bottom: var(--mtrl-space-200);
+    }
+    .sections {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .sign-in {
+      display: grid;
+      flex: none;
+      justify-items: center;
+      gap: var(--mtrl-space-50);
+      padding: var(--mtrl-space-100) 0;
+      color: var(--mtrl-sys-color-on-surface-variant);
+      text-align: center;
+    }
+    /* The rail names the screen: the app bar would only repeat it. */
+    .body > :global(m-app-bar) {
+      display: none;
+    }
+    h1 {
+      display: block;
     }
     .bar {
       display: none;
