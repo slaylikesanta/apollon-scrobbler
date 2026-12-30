@@ -1,22 +1,23 @@
 <!--
-  The home: the period in one sentence (with what plays now, or played last, on the line above it), three
-  figures, top artists as tall ranked photos, top albums as a row of sleeves, top tracks, the last
+  The home: the period in one sentence (with what plays now, or played last, in a card under it), three
+  figures, top artists and top albums as rows of cards, top tracks, the last
   listens, an artist lost sight of (for the owner), and the way to the year in review.
 -->
 <script lang="ts">
+  import { IconButton } from "material/svelte";
   import { formatAgo } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-    import {
-    Carousel,
+  import {
+    CardRow,
     Empty,
     Figures,
-    Icon,
+    iconMarkup,
+    LinkButton,
+    PageHead,
     PeriodSelect,
-    Portraits,
     Section,
-    Statement,
-    TrackTable,
+    TrackRows,
   } from "../../ui/kit/index.ts";
   import { topItems } from "../explorer/items.ts";
   import { periodOptions } from "../explorer/model.ts";
@@ -32,7 +33,7 @@
   const periode = $derived(data.period);
   const year = new Date().getUTCFullYear();
 
-  const artists = $derived(topItems("artists", data.artists, periode).slice(0, 5));
+  const artists = $derived(topItems("artists", data.artists, periode).slice(0, 10));
   const albums = $derived(topItems("albums", data.albums, periode));
   const tracks = $derived(topItems("tracks", data.tracks, periode));
   const loved = $derived(lovedSet(data.loved));
@@ -51,45 +52,40 @@
   const trackHref = $derived(t && explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track }));
 </script>
 
+{#snippet picker()}
+  <PeriodSelect
+    label={m.period_label()}
+    value={periode}
+    options={periodOptions()}
+    href={(v) => homePath(v as typeof periode)}
+  />
+{/snippet}
+
 <div class="page">
   <header class="lead">
-    <div class="topline">
-      <span class="kind">{m.nav_home()}</span>
-      <PeriodSelect
-        label={m.period_label()}
-        value={periode}
-        options={periodOptions()}
-        href={(v) => homePath(v as typeof periode)}
-      />
-    </div>
-    <div class="opening">
-      <Statement tag="h1" text={empty ? m.period_empty() : homeStatement(data, periode)} />
-    </div>
+    <PageHead statement={empty ? m.period_empty() : homeStatement(data, periode)} aside={picker} />
     {#if latest && t && sleeve}
-      <div class={["now", { live: latest.live }]}>
-        <a class="sleeve" href={trackHref} tabindex="-1" aria-hidden="true">
-          <Cover mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} radius="var(--radius-l)" />
-        </a>
+      <div class="mtrl-card mtrl-card--filled mtrl-card--interactive mtrl-card--link now">
+        <a class="mtrl-card__link" href={trackHref} aria-labelledby="now-track"></a>
+        <span class="sleeve"><Cover radius="0" mbid={t.mbids?.release} lookup={sleeve} fallback={{ kind: "artist", artist: t.artist }} /></span>
         <div class="now-text">
-          <span class="when">
-            {#if latest.live}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{m.now_playing()}
-            {:else}{m.home_last_played({ when: formatAgo(latest.at ?? 0) })}{/if}
+          <span class="mtrl-label-large quiet">
+            {latest.live ? m.now_playing() : m.home_last_played({ when: formatAgo(latest.at ?? 0) })}
           </span>
-          <a class="track" href={trackHref}>{t.track}</a>
-          <span class="by">
-            <a href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>{#if t.album}<span class="sep">·</span><a href={explorerPath({ periode: "all_time", artiste: t.artist, album: t.album })}>{t.album}</a>{/if}
+          <span class="mtrl-title-large mtrl-truncate" id="now-track">{t.track}</span>
+          <span class="mtrl-body-medium quiet mtrl-truncate">
+            <a href={explorerPath({ periode: "all_time", artiste: t.artist })}>{t.artist}</a>{#if t.album}{" · "}<a href={explorerPath({ periode: "all_time", artiste: t.artist, album: t.album })}>{t.album}</a>{/if}
           </span>
         </div>
         {#if owner}
-          <button
-            type="button"
-            class="love"
-            aria-label={isFav ? m.unlove() : m.love()}
-            aria-pressed={isFav}
-            onclick={() => (isFav ? unlove(t) : love(t))}
-          >
-            <Icon name="heart" size={20} filled={isFav} />
-          </button>
+          <IconButton
+            toggle
+            selected={isFav}
+            icon={iconMarkup("heart")}
+            selectedIcon={iconMarkup("heart", true)}
+            ariaLabel={isFav ? m.unlove() : m.love()}
+            onchange={() => (isFav ? unlove(t) : love(t))}
+          />
         {/if}
       </div>
     {/if}
@@ -98,25 +94,25 @@
 
   {#if artists.length > 0}
     <Section title={m.top_artists()} href={explorerPath({ periode })} arrows>
-      <Portraits items={artists} />
+      <CardRow items={artists} ranked />
     </Section>
   {/if}
 
   {#if albums.length > 0}
     <Section title={m.top_albums()} href={explorerPath({ periode, vue: "albums" })} arrows>
-      <Carousel items={albums} ranked />
+      <CardRow items={albums} ranked />
     </Section>
   {/if}
 
   {#if tracks.length > 0}
     <Section title={m.top_tracks()} href={explorerPath({ periode, vue: "tracks" })}>
-      <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={m.col_listens()} />
+      <TrackRows items={tracks} ranked />
     </Section>
   {/if}
 
   <Section title={m.home_recent()} href={historyPath()}>
     {#if data.listens.length > 0}
-      <ListenList listens={data.listens.slice(0, 8)} {loved} {owner} albums />
+      <ListenList listens={data.listens.slice(0, 8)} {loved} {owner} />
     {:else}
       <Empty>{m.home_empty()}</Empty>
     {/if}
@@ -124,211 +120,41 @@
 
   {#if data.lost}<LostArtists lost={data.lost} />{/if}
 
-  <a class="retro" href={retrospectivePath()}>
-    <span class="retro-over">{m.nav_retro()}</span>
-    <strong>{m.home_retro({ year })}</strong>
-    <span class="retro-lead">{m.home_retro_lead()}</span>
-    <span class="retro-go">{m.home_retro_open({ year })}<Icon name="chevron" size={16} /></span>
-  </a>
+  <div class="mtrl-card mtrl-card--filled retro">
+    <h2 class="mtrl-headline-small">{m.home_retro({ year })}</h2>
+    <p class="mtrl-body-large quiet">{m.home_retro_lead()}</p>
+    <LinkButton variant="tonal" href={retrospectivePath()}>{m.home_retro_open({ year })}</LinkButton>
+  </div>
 </div>
 
 <style>
-  .page {
-    display: grid;
-    gap: var(--space-section);
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  /*
-   * The opening: the period and its sentence, beside them what plays now (or played last) with its sleeve
-   * large, then the figures across. On a phone the listen comes first, as a row.
-   */
   .lead {
     display: grid;
-    gap: var(--space-6);
-    min-width: 0;
-  }
-  .lead :global(.figures) {
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line);
-  }
-  /* The page's name and, at the right as on every page, the period. */
-  .topline {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    order: -2;
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
-  }
-  .opening {
-    display: grid;
-    justify-items: start;
-    align-content: start;
-    gap: var(--space-5);
-    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-200);
   }
   .now {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) auto;
+    flex-direction: row;
     align-items: center;
-    gap: var(--space-4);
-    order: -1;
-    min-width: 0;
+    padding-right: var(--mtrl-space-100);
   }
-  .sleeve:hover {
-    opacity: 0.85;
+  .sleeve {
+    width: 112px;
+    flex: none;
   }
   .now-text {
     display: grid;
-    gap: 2px;
+    flex: 1;
+    gap: var(--mtrl-space-25);
     min-width: 0;
+    padding: var(--mtrl-space-200);
   }
-  .when {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 2px;
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-  .live .when {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .track,
-  .by {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .track {
-    font-size: var(--text-figure);
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-  }
-  .by {
-    color: var(--muted);
-    font-size: var(--text-l);
-  }
-  .track:hover,
-  .by a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .sep {
-    margin: 0 6px;
-  }
-  .love {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--raised);
-    color: var(--muted);
-    transition:
-      background-color 120ms,
-      color 120ms;
-  }
-  .love:hover {
-    background: var(--overlay);
-    color: var(--ink);
-  }
-  .love[aria-pressed="true"] {
-    color: var(--accent);
-  }
-  @media (min-width: 900px) {
-    .lead {
-      grid-template-columns: minmax(0, 1fr) 248px;
-      column-gap: var(--space-7);
-    }
-    .lead :global(.figures),
-    .topline {
-      grid-column: 1 / -1;
-    }
-    /* A card of its own: the sleeve over the words, the heart at the end of the title's line. */
-    .now {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: start;
-      align-content: start;
-      gap: var(--space-4) var(--space-3);
-      order: 0;
-    }
-    .sleeve {
-      grid-column: 1 / -1;
-    }
-  }
-  /* A small equalizer while a track plays; still when motion is reduced. */
-  .eq {
-    display: inline-flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 10px;
-  }
-  .eq i {
-    width: 2px;
-    height: 100%;
-    background: currentColor;
-    transform-origin: bottom;
-    animation: eq 900ms ease-in-out infinite alternate;
-  }
-  .eq i:nth-child(2) {
-    animation-delay: -300ms;
-  }
-  .eq i:nth-child(3) {
-    animation-delay: -600ms;
-  }
-  @keyframes eq {
-    from {
-      transform: scaleY(0.3);
-    }
-    to {
-      transform: scaleY(1);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .eq i {
-      animation: none;
-    }
-  }
-  /* The way to the year in review: a second sentence at the foot of the page, the whole of it a link. */
   .retro {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--line);
+    align-items: start;
+    gap: var(--mtrl-space-100);
+    padding: var(--mtrl-space-300);
   }
-  .retro-over {
-    color: var(--faint);
-    font-size: var(--text-s);
-  }
-  .retro strong {
-    font-size: var(--text-statement);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-  }
-  .retro-lead {
-    color: var(--muted);
-    font-size: var(--text-lead);
-  }
-  .retro-go {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: var(--space-3);
-    font-size: var(--text-m);
-    font-weight: 600;
-  }
-  .retro:hover .retro-go {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .retro :global(.mtrl-button) {
+    margin-top: var(--mtrl-space-100);
   }
 </style>

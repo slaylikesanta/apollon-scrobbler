@@ -3,11 +3,12 @@
   brings all of them, in one request for both. The page mounts it anew for another artist or period.
 -->
 <script lang="ts">
+  import { Button } from "material/svelte";
   import { api, type ArtistPage } from "../../api/index.ts";
   import type { ReleaseTypes } from "../../edge/album-sheet.ts";
   import { formatCount, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { CoverGrid, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { CoverGrid, Section, TrackRows } from "../../ui/kit/index.ts";
   import { explorerPath, pageArtist } from "../paths/index.ts";
   import { albumGroups, type ExplorerPeriod } from "./model.ts";
 
@@ -48,23 +49,23 @@
 </script>
 
 {#snippet more(list: "tracks" | "albums", label: string)}
-  <button type="button" class="more" onclick={() => showAll(list)} disabled={loading}>
-    {loading ? m.loading() : failed ? m.retry() : label}
-  </button>
+  <div class="more">
+    <Button variant="tonal" onclick={() => showAll(list)} disabled={loading}>
+      {loading ? m.loading() : failed ? m.retry() : label}
+    </Button>
+  </div>
 {/snippet}
 
 {#if tracks.length > 0}
   <Section title={m.top_tracks()}>
     <div class="list">
-      <TrackTable
-        title={m.col_title()}
-        extra={m.col_album()}
-        value={m.col_listens()}
+      <TrackRows
+        ranked
         items={tracks.map((t) => ({
           title: t.track,
           extra: t.album ?? "",
           extraHref: t.album ? explorerPath({ periode, artiste: t.artist, album: t.album }) : undefined,
-          detail: formatCount(t.listenCount),
+          detail: formatPlays(t.listenCount),
           href: explorerPath({ periode, artiste: t.artist, titre: t.track }),
           // The sleeve is under the artist whose track it is, not the guest whose page this is.
           lookup: { kind: "album", artist: pageArtist(t.artist), album: t.album, track: t.track },
@@ -96,17 +97,10 @@
 <style>
   .list {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--mtrl-space-200);
   }
   .more {
-    justify-self: center;
-    padding: 10px 20px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--raised);
-    font-weight: 600;
-  }
-  .more:hover {
-    background: var(--hover);
+    display: grid;
+    justify-items: center;
   }
 </style>

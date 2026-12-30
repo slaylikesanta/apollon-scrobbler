@@ -1,23 +1,22 @@
-<!-- One setting: what it is (and a line of help) on the left, its control on the right. -->
+<!-- One setting: its name and what it does, its control at the end of the line, or under them when `stacked`. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
 
   interface Props {
     label: string;
     help?: string;
-    /** Stack the control under the text (forms, long values). */
     stacked?: boolean;
-    children?: Snippet;
+    children: Snippet;
   }
   let { label, help, stacked = false, children }: Props = $props();
 </script>
 
 <div class={["row", { stacked }]}>
   <div class="text">
-    <span class="label">{label}</span>
-    {#if help}<span class="help">{help}</span>{/if}
+    <h3 class="mtrl-body-large">{label}</h3>
+    {#if help}<p class="mtrl-body-medium quiet">{help}</p>{/if}
   </div>
-  {#if children}<div class="control">{@render children()}</div>{/if}
+  <div class="control">{@render children()}</div>
 </div>
 
 <style>
@@ -25,42 +24,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
-    min-height: 64px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
+    gap: var(--mtrl-space-200) var(--mtrl-space-300);
+    min-height: 56px;
   }
   .stacked {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+    justify-content: stretch;
   }
   .text {
-    flex: 1 1 auto;
-    display: grid;
-    gap: 3px;
     min-width: 0;
   }
-  .label {
-    font-size: var(--text-l);
-    font-weight: 600;
-  }
-  .help {
-    max-width: 56ch;
-    color: var(--muted);
-    font-size: var(--text-m);
-    line-height: 1.45;
-  }
   .control {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    flex: 0 0 auto;
+    flex: none;
   }
   .stacked .control {
-    flex: initial;
-    width: 100%;
+    display: grid;
     min-width: 0;
   }
 </style>

@@ -1,13 +1,14 @@
 <!--
-  The obsession of the moment in one sentence, its sleeve large beside it; the ones before it; then every
+  The obsession of the moment in one sentence, then its card; the ones before it; then every
   loved track (the next ones load as the end comes near).
 -->
 <script lang="ts">
+  import { Button, IconButton } from "material/svelte";
   import { api, type Favourite, type ObsessionPeriod } from "../../api/index.ts";
   import { formatDate } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Empty, Icon, type Item, More, Section, Statement, TrackRows } from "../../ui/kit/index.ts";
+  import { Empty, iconMarkup, type Item, More, PageHead, Section, TrackRows } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { clearObsession, removeObsessionPeriod, unloveTrack } from "./actions.ts";
   import { obsessionStatement } from "./model.ts";
@@ -66,29 +67,24 @@
 
 <div class="page">
   <header class="lead">
-    <div class="opening">
-      <span class="kind">{m.favourites_title()}</span>
-      <Statement
-        tag="h1"
-        text={o ? obsessionStatement(o) : canEdit ? m.obsession_none_owner() : m.obsession_none()}
-      />
-      {#if o && canEdit}
-        <button class="quiet" onclick={clearObsession}>{m.obsession_clear()}</button>
-      {/if}
-    </div>
+    <PageHead statement={o ? obsessionStatement(o) : canEdit ? m.obsession_none_owner() : m.obsession_none()} />
     {#if o}
-      <div class="sleeve">
-        <a href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })} tabindex="-1" aria-hidden="true">
+      <div class="mtrl-card mtrl-card--filled obsession">
+        <a class="sleeve" href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })} tabindex="-1" aria-hidden="true">
           <Cover
-            radius="var(--radius-l)"
+            radius="0"
             mbid={o.mbids.release}
             lookup={{ kind: "album", artist: o.artist, album: o.album, track: o.track }}
           />
         </a>
-        <p class="note num">
-          {#if o.album}<a href={explorerPath({ periode: "all_time", artiste: o.artist, album: o.album })}>{o.album}</a>{/if}
-          {#if o.since}<span>{m.obsession_since({ date: formatDate(o.since) })}</span>{/if}
-        </p>
+        <div class="text">
+          <a class="title" href={explorerPath({ periode: "all_time", artiste: o.artist, titre: o.track })}><span class="mtrl-title-large">{o.track}</span></a>
+          <span class="mtrl-body-medium quiet">
+            <a href={explorerPath({ periode: "all_time", artiste: o.artist })}>{o.artist}</a>{#if o.album}{" · "}<a href={explorerPath({ periode: "all_time", artiste: o.artist, album: o.album })}>{o.album}</a>{/if}
+          </span>
+          {#if o.since}<span class="since mtrl-body-medium quiet num">{m.obsession_since({ date: formatDate(o.since) })}</span>{/if}
+          {#if canEdit}<div class="clear"><Button variant="text" onclick={clearObsession}>{m.obsession_clear()}</Button></div>{/if}
+        </div>
       </div>
     {/if}
   </header>
@@ -99,29 +95,17 @@
         items={earlier.map((p) =>
           item(p, `${formatDate(p.since ?? 0)} → ${formatDate(p.until ?? 0)}`),
         )}
-      >
-        {#snippet trailing(i)}
-          {#if canEdit}
-            <button class="icon" aria-label={m.obsession_remove()} onclick={() => removeObsessionPeriod(earlier[i]!.id)}>
-              <Icon name="close" size={16} />
-            </button>
-          {/if}
-        {/snippet}
-      </TrackRows>
+        trailing={canEdit ? removePast : undefined}
+      />
     </Section>
   {/if}
 
   <Section title={`${m.loved_title()} · ${lovedTotal}`}>
     {#if loved.length > 0}
-      <TrackRows items={loved.map((f) => item(f, f.lovedAt ? formatDate(f.lovedAt) : undefined))}>
-        {#snippet trailing(i)}
-          {#if canEdit}
-            <button class="icon heart" aria-label={m.unlove()} onclick={() => unloveTrack(loved[i]!)}>
-              <Icon name="heart" size={18} filled />
-            </button>
-          {/if}
-        {/snippet}
-      </TrackRows>
+      <TrackRows
+        items={loved.map((f) => item(f, f.lovedAt ? formatDate(f.lovedAt) : undefined))}
+        trailing={canEdit ? unlove : undefined}
+      />
       {#if !done}<More {loading} {failed} onmore={loadMore} />{/if}
     {:else}
       <Empty>{canEdit ? m.loved_none_owner() : m.loved_none()}</Empty>
@@ -129,96 +113,42 @@
   </Section>
 </div>
 
+{#snippet removePast(i: number)}
+  <IconButton icon={iconMarkup("close")} ariaLabel={m.obsession_remove()} onclick={() => removeObsessionPeriod(earlier[i]!.id)} />
+{/snippet}
+{#snippet unlove(i: number)}
+  <IconButton icon={iconMarkup("heart", true)} ariaLabel={m.unlove()} onclick={() => unloveTrack(loved[i]!)} />
+{/snippet}
+
 <style>
-  .page {
-    display: grid;
-    gap: var(--space-section);
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  /* The opening: the sentence, and beside it the obsession's sleeve with its album and its date. */
   .lead {
     display: grid;
-    gap: var(--space-5);
-    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-200);
   }
-  .opening {
-    display: grid;
-    justify-items: start;
-    align-content: start;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
+  .obsession {
+    flex-direction: row;
+    align-items: center;
   }
   .sleeve {
+    width: clamp(112px, 24vw, 200px);
+    flex: none;
+  }
+  .text {
     display: grid;
-    gap: var(--space-3);
-    width: min(100%, 248px);
+    justify-items: start;
+    min-width: 0;
+    padding: var(--mtrl-space-200);
+    overflow-wrap: anywhere;
   }
-  .sleeve a:hover :global(.cover) {
-    opacity: 0.85;
-  }
-  .note {
-    display: grid;
-    gap: 2px;
-    color: var(--muted);
-    font-size: var(--text-m);
-  }
-  .note a {
-    overflow: hidden;
-    color: var(--ink);
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .note a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .note span::first-letter {
+  .since::first-letter {
     text-transform: uppercase;
   }
-  @media (max-width: 899px) {
-    .sleeve {
-      width: 144px;
-    }
+  .since {
+    display: block;
   }
-  @media (min-width: 900px) {
-    .lead {
-      grid-template-columns: minmax(0, 1fr) 248px;
-      column-gap: var(--space-7);
-    }
-  }
-  .quiet {
-    height: 36px;
-    margin-top: var(--space-3);
-    padding: 0 var(--space-4);
-    border: 0;
-    border-radius: 999px;
-    background: var(--raised);
-    color: var(--ink);
-    font-size: var(--text-m);
-    font-weight: 600;
-    transition: background-color 120ms;
-  }
-  .quiet:hover {
-    background: var(--overlay);
-  }
-  .icon {
-    display: flex;
-    padding: 6px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--faint);
-  }
-  .icon:hover {
-    background: var(--hover);
-    color: var(--ink);
-  }
-  .icon.heart {
-    color: var(--accent);
+  /* The text button's own padding is outside the text's edge. */
+  .clear {
+    margin-left: calc(-1 * var(--mtrl-space-150));
   }
 </style>

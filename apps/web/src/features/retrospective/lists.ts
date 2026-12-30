@@ -1,6 +1,6 @@
-/** The full lists behind the retrospective ("Voir tout"): their titles, columns and rows (no I/O, no UI). */
+/** The full lists behind the retrospective ("Voir tout"): their titles and rows (no I/O, no UI). */
 import type { YearList } from "../../api/index.ts";
-import { formatCount, formatDate } from "../../lib/format/index.ts";
+import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
 import { m } from "../../paraglide/messages.js";
 import type { Item } from "../../ui/kit/items.ts";
 import type { Period } from "../explorer/model.ts";
@@ -38,19 +38,22 @@ export function listLead(page: Pick<YearList, "total" | "year" | "items">): stri
 }
 
 /**
- * Rows of the table. The figure at the end is the one that orders the list, the only one a phone shows:
- * the listening time in a list ranked by time (the listens then go in the middle), else the listens
- * (with the discovery date in the middle, for discoveries).
+ * Rows of the list. The figure at the end is the one that orders it: the listening time in a list ranked by
+ * time (the listens then go under the title), else the listens (with the discovery date under the title,
+ * for discoveries).
  */
 export function listItems(rows: Rows, periode: Period): Item[] {
   // Discoveries are ordered by their date, whatever durations they carry.
   const timed = isTimed(rows) && !rows.some((r) => r.firstListenedAt);
   return rows.map((r) => {
     const artist = r.artistName;
-    const listens = formatCount(r.listenCount);
+    const listens = formatPlays(r.listenCount);
     const row = timed
       ? { detail: minutesOrPlays(r.listeningTimeMs ?? 0, r.listenCount), extra: listens }
-      : { detail: listens, extra: r.firstListenedAt ? formatDate(r.firstListenedAt) : "" };
+      : {
+          detail: listens,
+          extra: r.firstListenedAt ? m.retro_found_on({ date: formatDate(r.firstListenedAt) }) : "",
+        };
     const byArtist = { subtitle: artist, subtitleHref: explorerPath({ periode, artiste: artist }) };
     if (r.trackName)
       return {

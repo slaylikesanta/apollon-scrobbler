@@ -11,11 +11,13 @@ export type Section =
   | "search"
   | "settings";
 
-/** A link of the navigation, in the sidebar and in the phone's menu. */
+/** A link of the navigation, in the rail and in the bar. */
 export interface NavLink {
   section: Section;
   href: string;
   label: string;
+  /** The label where the rail and the bar have less room than it takes. */
+  short?: string;
   icon: IconName;
 }
 

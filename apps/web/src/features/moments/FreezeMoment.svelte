@@ -1,7 +1,8 @@
 <!-- Under an artist's head: the owner's button that freezes the page, and for everyone the link to the moments already frozen. -->
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
+  import { Button } from "material/svelte";
   import { m } from "../../paraglide/messages.js";
+  import { iconMarkup, LinkButton } from "../../ui/kit/index.ts";
   import { momentsPath } from "../paths/index.ts";
   import { freezeMoment } from "./actions.ts";
 
@@ -28,10 +29,10 @@
 {#if canEdit || count > 0}
   <div class="moments">
     {#if canEdit}
-      <Button type="button" data-variant="quiet" disabled={busy} onclick={freeze}>{m.moment_freeze()}</Button>
+      <Button variant="tonal" icon={iconMarkup("freeze")} disabled={busy} onclick={freeze}>{m.moment_freeze()}</Button>
     {/if}
     {#if count > 0}
-      <a class="num" href={momentsPath(artist)}>{m.moments_link({ count })}</a>
+      <LinkButton href={momentsPath(artist)}>{m.moments_link({ count })}</LinkButton>
     {/if}
   </div>
 {/if}
@@ -41,14 +42,6 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-5);
-  }
-  a {
-    color: var(--muted);
-    font-size: var(--text-m);
-    text-decoration: underline;
-  }
-  a:hover {
-    color: var(--ink);
+    gap: var(--mtrl-space-100);
   }
 </style>

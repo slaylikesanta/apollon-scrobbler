@@ -1,51 +1,31 @@
-<!--
-  A row of links to the views of one screen (rankings, years), as plain words: the one shown in ink, the others grey.
-  Wider than the page, the row scrolls, with the one shown in sight.
--->
+<!-- The views of one screen (rankings, years) as Material's tabs; choosing one goes to its address. -->
 <script lang="ts">
+  import { Tabs as MaterialTabs, Tab as MaterialTab } from "material/svelte";
+  import { goto } from "$app/navigation";
   import type { Tab } from "./items.ts";
 
-  let { label, tabs }: { label: string; tabs: Tab[] } = $props();
+  interface Props {
+    label: string;
+    tabs: Tab[];
+    /** Primary for a screen's main views, secondary for a choice within one. */
+    variant?: "primary" | "secondary";
+  }
+  let { label, tabs, variant = "secondary" }: Props = $props();
 
-  let nav: HTMLElement | undefined = $state();
-  const current = $derived(tabs.findIndex((t) => t.current));
-  $effect(() => {
-    const chip = nav?.children[current];
-    if (!nav || !(chip instanceof HTMLElement)) return;
-    nav.scrollLeft = chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2;
-  });
+  // Tabs go by their label: their addresses change with the period, the choice does not.
+  const current = $derived(tabs.find((t) => t.current)?.label);
+  function choose(chosen: string | null) {
+    const tab = tabs.find((t) => t.label === chosen);
+    if (tab && !tab.current) void goto(tab.href, { reset: false });
+  }
 </script>
 
-<nav bind:this={nav} aria-label={label}>
-  {#each tabs as tab (tab.href)}
-    <a class="num" href={tab.href} aria-current={tab.current ? "page" : undefined}>{tab.label}</a>
-  {/each}
-</nav>
-
-<style>
-  /* Edge to edge, so chips scroll under the page's margins rather than stop at them. */
-  nav {
-    position: relative;
-    display: flex;
-    gap: var(--space-5);
-    margin: 0 calc(-1 * var(--page-x));
-    padding: 0 var(--page-x);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  a {
-    flex: none;
-    padding: var(--space-1) 0;
-    color: var(--faint);
-    font-size: var(--text-lead);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    transition: color 120ms;
-  }
-  a:hover {
-    color: var(--muted);
-  }
-  a[aria-current="page"] {
-    color: var(--ink);
-  }
-</style>
+<MaterialTabs
+  {variant}
+  scrollable={tabs.length > 5}
+  ariaLabel={label}
+  value={current}
+  onchange={(event: CustomEvent<{ value: string }>) => choose(event.detail.value)}
+>
+  {#each tabs as tab (tab.href)}<MaterialTab value={tab.label}>{tab.label}</MaterialTab>{/each}
+</MaterialTabs>

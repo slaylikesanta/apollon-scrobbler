@@ -15,16 +15,11 @@ test("each ranking links to its own kind of page, in the period shown", () => {
   });
 });
 
-test("each figure is measured against the first", () => {
-  const items = topItems("artists", [{ ...top, listenCount: 12 }, top], "this_year");
-  expect(items.map((i) => i.bar)).toEqual(["100%", "25%"]);
-});
-
 test("a track leads to its all-time page, and has no album link without an album", () => {
   const [item] = topItems("tracks", [{ ...top, album: null }], "this_month");
   expect(item).toMatchObject({
     title: "Talisman",
-    detail: "3",
+    detail: "3 écoutes",
     href: "/explore?period=all_time&artist=Air&track=Talisman",
   });
   expect(item?.extraHref).toBeUndefined();

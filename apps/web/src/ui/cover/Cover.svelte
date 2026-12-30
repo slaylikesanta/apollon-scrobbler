@@ -4,6 +4,7 @@
   loads; a note on it only once no source has any artwork.
 -->
 <script lang="ts">
+  import { iconPath } from "../kit/icons.ts";
   import { artworkSources, type Lookup } from "./artwork.ts";
 
   interface Props {
@@ -69,14 +70,10 @@
 <div
   class="cover"
   aria-hidden="true"
-  style:border-radius={round ? "50%" : (radius ?? "var(--radius-s)")}
+  style:border-radius={round ? "50%" : (radius ?? "var(--mtrl-sys-shape-corner-small)")}
 >
   {#if exhausted || sources.length === 0}
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-      <path d="M9 18V5l12-2v13" />
-      <circle cx="6" cy="18" r="3" />
-      <circle cx="18" cy="16" r="3" />
-    </svg>
+    <svg viewBox="0 -960 960 960" fill="currentColor"><path d={iconPath("note")} /></svg>
   {/if}
   {#if src}
     <img
@@ -99,8 +96,8 @@
     aspect-ratio: 1;
     overflow: hidden;
     flex: none;
-    background: var(--raised);
-    color: var(--faint);
+    background: var(--mtrl-sys-color-surface-container-highest);
+    color: var(--mtrl-sys-color-on-surface-variant);
   }
   svg {
     position: absolute;

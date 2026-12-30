@@ -2,6 +2,8 @@
  * Every request to the web Worker: API paths are relayed to the API Worker, /covers finds artwork,
  * everything else is rendered by SvelteKit in the visitor's language (Paraglide).
  */
+// Material's components come out of the server drawn, instead of empty until the page's script runs.
+import "material/ssr/svelte";
 import type { Handle } from "@sveltejs/kit/hooks";
 import { getRequestEvent } from "$app/server";
 import { apiWith, serverTransport } from "./api/index.ts";

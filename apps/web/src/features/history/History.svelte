@@ -1,6 +1,6 @@
 <!--
-  Every listen, newest first: the count in one sentence, then a block per day, its date beside its listens
-  on a wide screen (staying in sight while they scroll) and above them on a phone. Older ones load as the end comes near.
+  Every listen, newest first: the count in one sentence, then a block per day under its date, which
+  stays in sight under the app bar while its listens scroll. Older ones load as the end comes near.
 -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -8,7 +8,7 @@
   import { api, type Listen } from "../../api/index.ts";
   import { formatDayStringWithYear, formatPlays, formatWeekday } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty, More, Statement, strong } from "../../ui/kit/index.ts";
+  import { Empty, More, PageHead, strong } from "../../ui/kit/index.ts";
   import { ListenList, olderCursor, PAGE_SIZE } from "../listens/index.ts";
   import { byDay } from "./model.ts";
 
@@ -62,22 +62,18 @@
 </script>
 
 <div class="page">
-  <header>
-    <span class="kind">{m.history_title()}</span>
-    <Statement tag="h1" text={m.history_lead({ count: strong(formatPlays(total)) })} />
-  </header>
+  <PageHead statement={m.history_lead({ count: strong(formatPlays(total)) })} />
   {#if days.length === 0}
     <Empty>{m.home_empty()}</Empty>
   {/if}
   <div class="days">
     {#each days as [day, listens] (day)}
       <section>
-        <h2>
-          <span class="weekday">{formatWeekday(day)}</span>
-          <span class="date">{formatDayStringWithYear(day)}</span>
-          <span class="count num">{formatPlays(listens.length)}</span>
+        <h2 class="mtrl-title-medium">
+          <span class="date">{formatWeekday(day)} {formatDayStringWithYear(day)}</span>
+          <span class="mtrl-label-large quiet num">{formatPlays(listens.length)}</span>
         </h2>
-        <ListenList {listens} {loved} owner={canEdit} timeOnly albums />
+        <ListenList {listens} {loved} owner={canEdit} timeOnly />
       </section>
     {/each}
   </div>
@@ -86,79 +82,31 @@
 
 <style>
   .page {
-    display: grid;
-    gap: var(--space-7);
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  header {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
+    gap: var(--mtrl-space-200);
   }
   .days {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-200);
   }
   section {
-    display: grid;
-    align-items: start;
     min-width: 0;
-    padding: var(--space-3) 0 var(--space-5);
-    border-top: 1px solid var(--line);
   }
-  /* On a phone the day stays under the top bar while its listens scroll: the date, then the count at the end. */
   h2 {
     position: sticky;
     z-index: 2;
-    top: var(--topbar);
+    top: 64px;
     display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding: var(--space-2) 0;
-    background: var(--bg);
-    font-size: var(--text-lead);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mtrl-space-200);
+    min-height: 48px;
+    background: var(--mtrl-sys-color-surface);
   }
-  .weekday {
-    color: var(--muted);
-    font-weight: 500;
-  }
-  .weekday::first-letter {
+  .date::first-letter {
     text-transform: uppercase;
   }
-  .count {
-    margin-left: auto;
-    color: var(--faint);
-    font-size: var(--text-s);
-    font-weight: 500;
-    letter-spacing: 0;
-  }
-  /* On a wide screen the day is a column of its own, in sight beside its listens. */
-  @media (min-width: 900px) {
-    section {
-      grid-template-columns: 200px minmax(0, 1fr);
-      gap: var(--space-5);
-      padding: var(--space-5) 0 var(--space-6);
-    }
-    h2 {
-      top: var(--space-5);
-      display: grid;
-      gap: 2px;
-      padding: var(--space-2) 0 0;
-      background: none;
-      font-size: var(--text-figure);
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-    .weekday {
-      font-size: var(--text-s);
-      letter-spacing: 0;
-    }
-    .count {
-      margin: var(--space-1) 0 0;
-    }
+  .date {
+    display: inline-block;
   }
 </style>

@@ -345,7 +345,7 @@ your instance for every endpoint, parameter and response field.
 ```
 apps/
   api/        Hono Worker: /1 (ListenBrainz), /v1 (native API + OpenAPI), /api/auth (Better Auth)
-  web/        SvelteKit front (ui-sdk, plain CSS) on its own Worker, relays API paths via a service binding
+  web/        SvelteKit front (Material 3) on its own Worker, relays API paths via a service binding
   mcp/        Remote MCP server (Streamable HTTP) on its own Worker, calls /v1 with the caller's token
 packages/
   types/      Wire and domain types

@@ -2,7 +2,7 @@
  * What the owner can do to a listen from its row: love it, make it their obsession, delete it.
  * Each runs in the browser, says how it went in a toast, then reloads the page's data.
  */
-import { toast } from "@ui-sdk/svelte/toast";
+import { toast } from "../../ui/snackbar/index.ts";
 import { refreshAll } from "$app/navigation";
 import { api, type Listen, type Track } from "../../api/index.ts";
 import { m } from "../../paraglide/messages.js";

@@ -1,5 +1,5 @@
 <!--
-  One list of a year in full (every artist, track or album, or every discovery): a table that loads its
+  One list of a year in full (every artist, track or album, or every discovery): a list that loads its
   next rows when its end comes near. The year can be changed in place.
 -->
 <script lang="ts">
@@ -7,9 +7,9 @@
   import { snapshot } from "$app/navigation";
   import { api, type YearList } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Empty, More, PageHead, Tabs, TrackTable } from "../../ui/kit/index.ts";
+  import { Empty, More, PageHead, Tabs, TrackRows } from "../../ui/kit/index.ts";
   import { YEAR_LIST_SLUGS, yearListPath, type YearListSlug } from "../paths/index.ts";
-  import { isTimed, LIST_PAGE, listItems, listLead, listTitle } from "./lists.ts";
+  import { LIST_PAGE, listItems, listLead, listTitle } from "./lists.ts";
   import { yearTabs } from "./model.ts";
 
   interface Props {
@@ -32,8 +32,6 @@
   const done = $derived(ended || rows.length >= first.total);
   // The explorer's periods are relative: only this year can be opened there.
   const items = $derived(listItems(rows, first.year === thisYear ? "this_year" : "all_time"));
-  const found = $derived(list === "new-artists" || list === "new-tracks");
-  const timed = $derived(!found && isTimed(rows));
   const artists = $derived(list === "artists" || list === "new-artists");
 
   async function loadMore() {
@@ -68,42 +66,15 @@
   });
 </script>
 
-<div class="page">
-  <header>
-    <span class="kind">{m.nav_retro()}</span>
-    <Tabs label={m.retro_years()} tabs={yearTabs(years, first.year, (y) => yearListPath(y, list))} />
-    <PageHead title={listTitle(list)} lead={listLead(first)} />
-  </header>
+<div class="page tabbed">
+  <Tabs label={m.retro_years()} tabs={yearTabs(years, first.year, (y) => yearListPath(y, list))} />
+  <PageHead title={listTitle(list)} lead={listLead(first)} />
 
   {#if items.length === 0}
     <Empty>{m.retro_empty({ year: first.year })}</Empty>
   {:else}
-    <TrackTable
-      {items}
-      round={artists}
-      title={artists ? m.col_artist() : list === "albums" ? m.col_album() : m.col_title()}
-      extra={found ? m.col_found() : timed ? m.col_listens() : undefined}
-      value={timed ? m.col_time_listened() : m.col_listens()}
-    />
+    <TrackRows {items} ranked round={artists} />
   {/if}
 
   {#if !done}<More {loading} {failed} onmore={loadMore} />{/if}
 </div>
-
-<style>
-  .page {
-    display: grid;
-    gap: var(--space-6);
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  header {
-    display: grid;
-    gap: var(--space-5);
-    min-width: 0;
-  }
-  .kind {
-    margin-bottom: calc(-1 * var(--space-2));
-    color: var(--faint);
-    font-size: var(--text-s);
-  }
-</style>

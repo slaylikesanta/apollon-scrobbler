@@ -2,7 +2,7 @@
  * The owner freezes an artist's page: the API copies its figures over all time, with the picture the page shows.
  * The toast leads to the copy.
  */
-import { toast } from "@ui-sdk/svelte/toast";
+import { toast } from "../../ui/snackbar/index.ts";
 import { goto, refreshAll } from "$app/navigation";
 import { api } from "../../api/index.ts";
 import { m } from "../../paraglide/messages.js";

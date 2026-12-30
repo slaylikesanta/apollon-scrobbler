@@ -1,6 +1,6 @@
 <!--
-  A dense ranked list (tracks, artists): rank, small cover, title over subtitle, figure on the right, and
-  between them on wide screens a thin bar when the items carry one.
+  Items as Material's segmented list: rank, picture, title over its supporting line (the artist, then the album or a
+  note), the figure at the end, then a control when the caller gives one. The row leads to its item.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -10,125 +10,49 @@
   interface Props {
     items: Item[];
     ranked?: boolean;
+    /** Round pictures (artists). */
     round?: boolean;
-    /** Something at the end of each row (a menu), by index. */
+    /** No pictures (an album's own tracks). */
+    bare?: boolean;
+    /** Something at the end of each row (a button), by index. */
     trailing?: Snippet<[number]>;
-    /** The row of the item being shown elsewhere on the page. */
-    current?: number;
   }
-  let { items, ranked = false, round = false, trailing, current }: Props = $props();
+  let { items, ranked = false, round = false, bare = false, trailing }: Props = $props();
+  const id = $props.id();
 </script>
 
-<ol class={{ ranked, barred: items.some((i) => i.bar) }} style:--rank="{rankWidth(items.length)}px">
-  {#each items as item, i (item.title + (item.subtitle ?? "") + i)}
-    <li aria-current={i === current ? "true" : undefined}>
-      {#if ranked}<span class="rank num">{i + 1}</span>{/if}
-      <span class="art"
-        ><Cover small {round} lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} /></span
-      >
-      <span class="text">
-        {#if item.href}<a class="title" href={item.href}>{item.title}</a>
-        {:else}<span class="title">{item.title}</span>{/if}
-        {#if item.subtitle}
-          {#if item.subtitleHref}<a class="sub" href={item.subtitleHref}>{item.subtitle}</a>
-          {:else}<span class="sub">{item.subtitle}</span>{/if}
+<div class="mtrl-list mtrl-list--segmented mtrl-list--tone-surface-container" style:--rank="{rankWidth(items.length)}px">
+  <ol class="mtrl-list__content">
+    {#each items as item, i (item.title + (item.subtitle ?? "") + i)}
+      <li class={["mtrl-list__item", item.subtitle || item.extra ? "mtrl-list__item--two-line" : "mtrl-list__item--one-line"]}>
+        {#if item.href}<a class="mtrl-list__action" href={item.href} aria-labelledby="{id}-{i}"></a>{/if}
+        {#if ranked}<span class="mtrl-list__leading mtrl-list__leading--text rank num">{i + 1}</span>{/if}
+        {#if !bare}
+          <span class="mtrl-list__leading {round ? 'mtrl-list__leading--avatar' : 'mtrl-list__leading--image'}">
+            <Cover small {round} radius="0" lookup={item.lookup} mbid={item.mbid} youtube={item.youtube} />
+          </span>
         {/if}
-      </span>
-      {#if item.bar}<span class="bar" aria-hidden="true"><i style:width={item.bar}></i></span>{/if}
-      {#if item.detail}<span class="detail num">{item.detail}</span>{/if}
-      {#if trailing}{@render trailing(i)}{/if}
-    </li>
-  {/each}
-</ol>
+        <span class="mtrl-list__text">
+          <span class="mtrl-list__headline" id="{id}-{i}">{item.title}</span>
+          {#if item.subtitle || item.extra}
+            <span class="mtrl-list__supporting">
+              {#if item.subtitleHref}<a href={item.subtitleHref}>{item.subtitle}</a>{:else}{item.subtitle ?? ""}{/if}{#if item.subtitle && item.extra}{" · "}{/if}{#if item.extraHref}<a href={item.extraHref}>{item.extra}</a>{:else}{item.extra ?? ""}{/if}
+            </span>
+          {/if}
+        </span>
+        {#if item.detail}<span class="mtrl-list__trailing mtrl-list__trailing--text num">{item.detail}</span>{/if}
+        {#if trailing}<span class="mtrl-list__trailing" data-list-control>{@render trailing(i)}</span>{/if}
+      </li>
+    {/each}
+  </ol>
+</div>
 
 <style>
-  ol {
-    display: grid;
-    margin: 0 calc(-1 * var(--space-2));
-    padding: 0;
-    list-style: none;
-  }
-  li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 5px var(--space-2);
-    border-radius: var(--radius-s);
-  }
-  .ranked li {
-    grid-template-columns: var(--rank) 40px minmax(0, 1fr) auto auto;
-  }
-  .bar {
-    display: none;
-  }
-  @media (min-width: 900px) {
-    .barred.ranked li {
-      grid-template-columns: var(--rank) 40px minmax(0, 1fr) minmax(0, 1.6fr) 96px;
-    }
-    .barred .detail {
-      text-align: right;
-    }
-    .bar {
-      display: block;
-    }
-    .bar i {
-      display: block;
-      min-width: 2px;
-      height: 4px;
-      border-radius: var(--radius-s);
-      background: var(--bar-thin);
-    }
-    li:hover .bar i {
-      background: var(--faint);
-    }
-  }
-  li:hover {
-    background: var(--raised);
-  }
-  li[aria-current="true"] {
-    background: var(--hover);
+  .mtrl-list__headline {
+    display: block;
   }
   .rank {
-    color: var(--faint);
-    font-size: var(--text-m);
-    text-align: right;
-  }
-  .art {
-    width: 40px;
-  }
-  .text {
-    display: grid;
-    min-width: 0;
-  }
-  .title,
-  .sub {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .title {
-    font-size: var(--text-m);
-    font-weight: 600;
-  }
-  .sub {
-    font-size: var(--text-s);
-    color: var(--muted);
-  }
-  a.title:hover,
-  a.sub:hover {
-    text-decoration: underline;
-  }
-  a.sub:hover {
-    color: var(--ink);
-  }
-  .detail {
-    font-size: var(--text-s);
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  li > :global(:last-child:not(.detail):not(.text)) {
-    justify-self: end;
+    justify-content: end;
+    width: var(--rank);
   }
 </style>

@@ -27,18 +27,11 @@ const paraglide = plugin(
  * time and reload mid-request. Listed up front, they are bundled once.
  */
 const prebundle = [
-  "@ui-sdk/svelte/button",
-  "@ui-sdk/svelte/field",
-  "@ui-sdk/svelte/input",
-  "@ui-sdk/svelte/menu",
-  "@ui-sdk/svelte/segmented-control",
-  "@ui-sdk/svelte/select",
-  "@ui-sdk/svelte/switch",
-  "@ui-sdk/svelte/toast",
   "better-auth/client",
   "better-auth/client/plugins",
   "@better-auth/api-key/client",
   "@better-auth/oauth-provider/client",
+  "material/svelte",
 ];
 
 export default defineConfig({

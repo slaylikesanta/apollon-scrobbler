@@ -4,16 +4,14 @@
   Last.fm import and JSON export, sign-up on the instance, sign out.
 -->
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
-  import { Field, FieldLabel } from "@ui-sdk/svelte/field";
-  import { Input } from "@ui-sdk/svelte/input";
-    import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
-  import { toast } from "@ui-sdk/svelte/toast";
+  import { Button, Switch, TextField } from "material/svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { goto, refreshAll } from "$app/navigation";
   import { api, type ApiKey, type InstanceSettings, type Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { formatCount, formatDate } from "../../lib/format/index.ts";
-  import { Icon, PeriodSelect, Statement } from "../../ui/kit/index.ts";
+  import { Icon, type IconName, LinkButton, PageHead, PeriodSelect } from "../../ui/kit/index.ts";
+  import { toast } from "../../ui/snackbar/index.ts";
   import { settingsPath } from "../paths/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { getLocale, locales, setLocale } from "../../paraglide/runtime.js";
@@ -33,16 +31,16 @@
   }
   let { me, keys, instance, origin }: Props = $props();
 
-  const sections: { id: string; label: string }[] = $derived([
-    { id: "profile", label: m.settings_profile() },
-    { id: "players", label: m.settings_players() },
-    { id: "listen", label: m.settings_add_listen() },
-    { id: "import", label: m.settings_import_export() },
-    ...(instance ? [{ id: "instance", label: m.settings_instance() }] : []),
+  const sections: { id: string; label: string; icon: IconName }[] = $derived([
+    { id: "profile", label: m.settings_profile(), icon: "user" },
+    { id: "players", label: m.settings_players(), icon: "devices" },
+    { id: "listen", label: m.settings_add_listen(), icon: "add" },
+    { id: "import", label: m.settings_import_export(), icon: "transfer" },
+    ...(instance ? [{ id: "instance", label: m.settings_instance(), icon: "server" as const }] : []),
   ]);
 
-  // One section at a time, named by the address's #fragment. On a computer the first one shows when
-  // none is named; on a phone the list of sections shows instead, and a section opens over it.
+  // One section at a time, named by the address's #fragment. On a wide window the first one shows when
+  // none is named; on a compact one the list of sections shows instead, and a section replaces it.
   /** The anchors' former French names still open their section. */
   const FORMER: Record<string, string> = { profil: "profile", lecteurs: "players", ecoute: "listen" };
   const anchor = () => {
@@ -61,6 +59,9 @@
   });
   const active = $derived(sections.some((s) => s.id === hash) ? hash : "profile");
   const open = $derived(sections.some((s) => s.id === hash));
+  // The list marks the open section where it shows beside it.
+  const beside = new MediaQuery("min-width: 840px");
+  const chosen = $derived(open || beside.current ? active : null);
 
   async function save(action: () => Promise<unknown>, done = m.settings_saved()) {
     try {
@@ -128,6 +129,7 @@
   }
 
   // Import and export.
+  let picker: HTMLInputElement | undefined = $state();
   let progress = $state<string | null>(null);
   async function importFile(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
@@ -192,419 +194,239 @@
 </script>
 
 <div class={["page", { open }]}>
-  <header class="head">
-    <span class="kind">{m.nav_settings()}</span>
-    <Statement tag="h1" text={settingsStatement(me)} />
-  </header>
-  <aside class="menu">
-    <nav aria-label={m.nav_settings()}>
-      <ul>
-        {#each sections as s (s.id)}
-          <li>
-            <a href="#{s.id}" aria-current={active === s.id ? "page" : undefined}>
-              <span>{s.label}</span>
-              <span class="go"><Icon name="chevron" size={16} /></span>
-            </a>
-          </li>
-        {/each}
-        <li>
-          <button type="button" class="signout" onclick={signOut}>{m.signout()}</button>
+  <div class="intro"><PageHead statement={settingsStatement(me)} /></div>
+
+  <nav class="mtrl-list mtrl-list--segmented mtrl-list--tone-surface-container" aria-label={m.nav_settings()}>
+    <ul class="mtrl-list__content">
+      {#each sections as s (s.id)}
+        <li class={["mtrl-list__item mtrl-list__item--one-line", { "mtrl-list__item--selected": chosen === s.id }]}>
+          <a class="mtrl-list__action" href="#{s.id}" aria-labelledby="menu-{s.id}" aria-current={chosen === s.id ? "page" : undefined}></a>
+          <span class="mtrl-list__leading mtrl-list__leading--icon"><Icon name={s.icon} /></span>
+          <span class="mtrl-list__text"><span class="mtrl-list__headline" id="menu-{s.id}">{s.label}</span></span>
         </li>
-      </ul>
-    </nav>
-  </aside>
+      {/each}
+      <li class="mtrl-list__item mtrl-list__item--one-line">
+        <button type="button" class="mtrl-list__action" aria-labelledby="menu-signout" onclick={signOut}></button>
+        <span class="mtrl-list__leading mtrl-list__leading--icon"><Icon name="logout" /></span>
+        <span class="mtrl-list__text"><span class="mtrl-list__headline" id="menu-signout">{m.signout()}</span></span>
+      </li>
+    </ul>
+  </nav>
 
   <div class="panel">
-  <a class="back" href={settingsPath()}><Icon name="back" size={16} />{m.nav_settings()}</a>
-  <section id="profile" hidden={active !== "profile"}>
-    <h2>{m.settings_profile()}</h2>
-    <Row label={m.private_profile()} help={m.private_help()}>
-      <Switch
-        aria-label={m.private_profile()}
-        checked={me.private}
-        onCheckedChange={(next: boolean) => save(() => api.me.update({ private: next }))}
-      >
-        <SwitchThumb />
-      </Switch>
-    </Row>
-    <Row label={m.language()}>
-      <PeriodSelect
-        label={m.language()}
-        value={getLocale()}
-        options={locales.map((l) => ({ value: l, label: languageName(l) }))}
-        onchange={(v) => {
-          const next = locales.find((l) => l === v);
-          if (next && next !== getLocale()) setLocale(next);
-        }}
-      />
-    </Row>
-    <Row label={m.settings_account()} help={m.settings_signed_in_as({ name: me.userName })}>
-      <span class="value">{me.userName}</span>
-    </Row>
-  </section>
+    <div class="back"><LinkButton href={settingsPath()}>{m.nav_settings()}</LinkButton></div>
 
-  <section id="players" hidden={active !== "players"}>
-    <h2>{m.settings_players()}</h2>
-    <Row label={m.settings_server()} help={m.token_paste_help()} stacked>
-      <Copy value={serverAddress(origin)} label={m.settings_server()} />
-    </Row>
-    {#if newKey}
-      <Row label={m.settings_new_key()} help={m.settings_key_once()} stacked>
-        <Copy value={newKey} label={m.settings_new_key()} />
-      </Row>
-    {/if}
-    <Row label={m.settings_tokens()} stacked>
-      <form class="inline" onsubmit={createToken}>
-        <Input
-          name="name"
-          aria-label={m.token_name()}
-          placeholder={m.token_name_placeholder()}
-          maxlength={32}
-        />
-        <Button type="submit">{m.token_create()}</Button>
-      </form>
-    </Row>
-    {#if keys.length === 0}
-      <p class="empty">{m.settings_no_tokens()}</p>
-    {:else}
-      <ul class="keys">
-        {#each keys as key (key.id)}
-          <li>
-            <span class="key-text">
-              <span class="key-name">{keyName(key)}</span>
-              <span class="key-meta num">
-                <code>{keyPreview(key)}</code>
-                {" · "}{m.key_created({ date: formatDate(Date.parse(key.createdAt) / 1000) })}
-                {#if key.lastRequest}{" · "}{m.key_used({ date: formatDate(Date.parse(key.lastRequest) / 1000) })}{/if}
-              </span>
-            </span>
-            <Button
-              type="button"
-              data-variant="danger"
-              onclick={() => save(() => api.tokens.delete(key.id), m.key_revoked())}>{m.key_revoke()}</Button
-            >
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </section>
-
-  <section id="listen" hidden={active !== "listen"}>
-    <h2>{m.settings_add_listen()}</h2>
-    <p class="intro">{m.settings_add_listen_help()}</p>
-    <form class="listen" onsubmit={addListen} novalidate>
-      <Field invalid={errors.artist ? true : undefined}>
-        <FieldLabel>{m.field_artist()}</FieldLabel>
-        <Input name="artist" autocomplete="off" />
-        {#if errors.artist}<span class="field-error">{errors.artist}</span>{/if}
-      </Field>
-      <Field invalid={errors.track ? true : undefined}>
-        <FieldLabel>{m.field_track()}</FieldLabel>
-        <Input name="track" autocomplete="off" />
-        {#if errors.track}<span class="field-error">{errors.track}</span>{/if}
-      </Field>
-      <Field>
-        <FieldLabel>{m.field_album()}</FieldLabel>
-        <Input name="album" autocomplete="off" />
-      </Field>
-      <Field invalid={errors.duration ? true : undefined}>
-        <FieldLabel>{m.field_duration()}</FieldLabel>
-        <Input name="duration" inputmode="numeric" placeholder={m.field_duration_placeholder()} />
-        {#if errors.duration}<span class="field-error">{errors.duration}</span>{/if}
-      </Field>
-      <Field invalid={errors.date ? true : undefined}>
-        <FieldLabel>{m.manual_when()}</FieldLabel>
-        <Input name="when" type="datetime-local" />
-        <span class="hint">{errors.date ?? m.manual_when_hint()}</span>
-      </Field>
-      <div class="submit"><Button type="submit">{m.add_listen_submit()}</Button></div>
-    </form>
-  </section>
-
-  <section id="import" hidden={active !== "import"}>
-    <h2>{m.settings_import_export()}</h2>
-    <Row label={m.import_choose()} help={m.import_intro()}>
-      <label class="file">
-        <input type="file" accept=".csv,text/csv" onchange={importFile} disabled={progress !== null} />
-        <span>{m.import_choose_short()}</span>
-      </label>
-    </Row>
-    <Row label={m.export_all({ count: formatCount(me.listenCount) })} help={m.settings_export_help()}>
-      <Button type="button" data-variant="quiet" disabled={progress !== null} onclick={exportAll}
-        >{m.export_short()}</Button
-      >
-    </Row>
-    {#if progress}<p class="progress num" role="status">{progress}</p>{/if}
-  </section>
-
-  {#if instance}
-    <section id="instance" hidden={active !== "instance"}>
-      <h2>{m.settings_instance()}</h2>
-      <Row label={m.signup_open()} help={m.signup_open_help()}>
+    <section id="profile" hidden={active !== "profile"}>
+      <h2 class="mtrl-headline-small">{m.settings_profile()}</h2>
+      <Row label={m.private_profile()} help={m.private_help()}>
         <Switch
-          aria-label={m.signup_open()}
-          checked={instance.signupOpen}
-          onCheckedChange={(next: boolean) => save(() => api.instance.update({ signupOpen: next }))}
-        >
-          <SwitchThumb />
-        </Switch>
+          ariaLabel={m.private_profile()}
+          checked={me.private}
+          onchange={(event: CustomEvent<{ checked: boolean }>) => save(() => api.me.update({ private: event.detail.checked }))}
+        />
+      </Row>
+      <Row label={m.language()}>
+        <PeriodSelect
+          label={m.language()}
+          value={getLocale()}
+          options={locales.map((l) => ({ value: l, label: languageName(l) }))}
+          onchange={(v) => {
+            const next = locales.find((l) => l === v);
+            if (next && next !== getLocale()) setLocale(next);
+          }}
+        />
+      </Row>
+      <Row label={m.settings_account()} help={m.settings_signed_in_as({ name: me.userName })}>
+        <span class="mtrl-body-large quiet">{me.userName}</span>
       </Row>
     </section>
-  {/if}
+
+    <section id="players" hidden={active !== "players"}>
+      <h2 class="mtrl-headline-small">{m.settings_players()}</h2>
+      <Row label={m.settings_server()} help={m.token_paste_help()} stacked>
+        <Copy value={serverAddress(origin)} label={m.settings_server()} />
+      </Row>
+      {#if newKey}
+        <Row label={m.settings_new_key()} help={m.settings_key_once()} stacked>
+          <Copy value={newKey} label={m.settings_new_key()} />
+        </Row>
+      {/if}
+      <Row label={m.settings_tokens()} stacked>
+        <form class="inline" onsubmit={createToken}>
+          <TextField
+            variant="outlined"
+            name="name"
+            label={m.token_name()}
+            placeholder={m.token_name_placeholder()}
+            maxlength={32}
+          />
+          <Button type="submit" size="m">{m.token_create()}</Button>
+        </form>
+      </Row>
+      {#if keys.length === 0}
+        <p class="mtrl-body-medium quiet">{m.settings_no_tokens()}</p>
+      {:else}
+        <div class="mtrl-list mtrl-list--segmented mtrl-list--tone-surface-container">
+          <ul class="mtrl-list__content">
+            {#each keys as key (key.id)}
+              <li class="mtrl-list__item mtrl-list__item--two-line">
+                <span class="mtrl-list__text">
+                  <span class="mtrl-list__headline">{keyName(key)}</span>
+                  <span class="mtrl-list__supporting num">
+                    <code>{keyPreview(key)}</code>
+                    {" · "}{m.key_created({ date: formatDate(Date.parse(key.createdAt) / 1000) })}
+                    {#if key.lastRequest}{" · "}{m.key_used({ date: formatDate(Date.parse(key.lastRequest) / 1000) })}{/if}
+                  </span>
+                </span>
+                <span class="mtrl-list__trailing" data-list-control>
+                  <Button variant="text" onclick={() => save(() => api.tokens.delete(key.id), m.key_revoked())}
+                    >{m.key_revoke()}</Button
+                  >
+                </span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+    </section>
+
+    <section id="listen" hidden={active !== "listen"}>
+      <h2 class="mtrl-headline-small">{m.settings_add_listen()}</h2>
+      <p class="mtrl-body-medium quiet">{m.settings_add_listen_help()}</p>
+      <form class="listen" onsubmit={addListen} novalidate>
+        <TextField
+          variant="outlined"
+          name="artist"
+          label={m.field_artist()}
+          autocomplete="off"
+          error={Boolean(errors.artist)}
+          supportingText={errors.artist}
+        />
+        <TextField
+          variant="outlined"
+          name="track"
+          label={m.field_track()}
+          autocomplete="off"
+          error={Boolean(errors.track)}
+          supportingText={errors.track}
+        />
+        <TextField variant="outlined" name="album" label={m.field_album()} autocomplete="off" />
+        <TextField
+          variant="outlined"
+          name="duration"
+          label={m.field_duration()}
+          inputmode="numeric"
+          placeholder={m.field_duration_placeholder()}
+          error={Boolean(errors.duration)}
+          supportingText={errors.duration}
+        />
+        <TextField
+          variant="outlined"
+          name="when"
+          type="datetime-local"
+          label={m.manual_when()}
+          error={Boolean(errors.date)}
+          supportingText={errors.date ?? m.manual_when_hint()}
+        />
+        <div class="submit"><Button type="submit">{m.add_listen_submit()}</Button></div>
+      </form>
+    </section>
+
+    <section id="import" hidden={active !== "import"}>
+      <h2 class="mtrl-headline-small">{m.settings_import_export()}</h2>
+      <Row label={m.import_choose()} help={m.import_intro()}>
+        <input bind:this={picker} type="file" accept=".csv,text/csv" onchange={importFile} hidden />
+        <Button variant="tonal" disabled={progress !== null} onclick={() => picker?.click()}>{m.import_choose_short()}</Button>
+      </Row>
+      <Row label={m.export_all({ count: formatCount(me.listenCount) })} help={m.settings_export_help()}>
+        <Button variant="tonal" disabled={progress !== null} onclick={exportAll}>{m.export_short()}</Button>
+      </Row>
+      {#if progress}<p class="mtrl-body-medium quiet num" role="status">{progress}</p>{/if}
+    </section>
+
+    {#if instance}
+      <section id="instance" hidden={active !== "instance"}>
+        <h2 class="mtrl-headline-small">{m.settings_instance()}</h2>
+        <Row label={m.signup_open()} help={m.signup_open_help()}>
+          <Switch
+            ariaLabel={m.signup_open()}
+            checked={instance.signupOpen}
+            onchange={(event: CustomEvent<{ checked: boolean }>) => save(() => api.instance.update({ signupOpen: event.detail.checked }))}
+          />
+        </Row>
+      </section>
+    {/if}
   </div>
 </div>
 
 <style>
   /*
-    Phone: the sentence and the sections as large words, or one open section with a way back.
-    Computer: the sentence across, then the sections as a column of words beside the open one.
+    Material's list-detail layout. Compact and medium windows: the sentence and the list of sections, or one open
+    section with a way back. Expanded: the list beside the open section.
   */
-  .page {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  .page.open .head,
-  .page.open .menu,
+  .page.open .intro,
+  .page.open nav,
   .page:not(.open) .panel {
     display: none;
   }
-  .head {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
-  }
-  nav ul {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-  }
-  nav a,
-  .signout {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: 60px;
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: none;
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-figure);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    text-align: left;
-  }
-  .go {
-    display: flex;
-    color: var(--faint);
-  }
-  .signout {
-    border-bottom: 0;
-    color: var(--danger);
-    font-size: var(--text-l);
-    font-weight: 600;
-    letter-spacing: 0;
-  }
-  @media (min-width: 1024px) {
+  @media (min-width: 840px) {
     .page {
-      grid-template-columns: 220px minmax(0, 720px);
-      gap: var(--space-7) var(--space-7);
+      grid-template-columns: 300px minmax(0, 720px);
       align-items: start;
     }
-    .page.open .head,
-    .page:not(.open) .head {
-      display: grid;
+    .page.open .intro,
+    .page:not(.open) .intro {
+      display: block;
       grid-column: 1 / -1;
     }
-    .page.open .menu,
+    .page.open nav,
     .page:not(.open) .panel {
       display: grid;
     }
-    .menu {
+    nav {
       position: sticky;
-      top: var(--space-5);
+      top: 80px;
     }
-    .back,
-    .go {
-      display: none !important;
+    .back {
+      display: none;
     }
-    /* A column of words: grey, the open section in ink. */
-    nav ul {
-      gap: var(--space-1);
-      border-top: 0;
-    }
-    nav a,
-    .signout {
-      min-height: 36px;
-      border-bottom: 0;
-      color: var(--faint);
-      font-size: var(--text-lead);
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      transition: color 120ms;
-    }
-    nav a:hover,
-    nav a[aria-current="page"] {
-      color: var(--ink);
-    }
-    nav li:last-child {
-      margin-top: var(--space-4);
-      padding-top: var(--space-3);
-      border-top: 1px solid var(--line);
-    }
-    .signout {
-      color: var(--danger);
-      font-size: var(--text-m);
-    }
+  }
+  .mtrl-list__headline {
+    display: block;
   }
   .panel {
     display: grid;
     align-content: start;
-    gap: var(--space-4);
+    gap: var(--mtrl-space-100);
     min-width: 0;
   }
   .back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    justify-self: start;
-    color: var(--muted);
-    font-size: var(--text-m);
-    font-weight: 600;
-  }
-  .back:hover {
-    color: var(--ink);
-  }
-  .value {
-    color: var(--muted);
-    font-size: var(--text-l);
+    margin-left: calc(-1 * var(--mtrl-space-150));
   }
   section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-300);
   }
   section[hidden] {
     display: none;
   }
-  h2 {
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--line);
-    font-size: var(--text-section);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .intro,
-  .empty {
-    padding: 14px 0;
-    color: var(--muted);
-    font-size: var(--text-m);
-  }
-  .inline :global([data-slot="button"]) {
-    flex: none;
-    height: 44px;
-  }
-  .inline :global([data-slot="input"]) {
-    flex: 1;
-    min-width: 0;
-  }
   .inline {
-    display: flex;
-    gap: var(--space-2);
-    width: 100%;
-  }
-  .keys {
-    padding: 0;
-    list-style: none;
-  }
-  .keys li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 56px;
-    border-bottom: 1px solid var(--line);
-  }
-  .key-text {
     display: grid;
-    min-width: 0;
-  }
-  .key-name {
-    font-size: var(--text-m);
-    font-weight: 600;
-  }
-  .key-meta {
-    overflow: hidden;
-    color: var(--muted);
-    font-size: var(--text-s);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .key-meta code {
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--mtrl-space-200);
   }
   .listen {
     display: grid;
-    gap: var(--space-4);
-    padding-top: var(--space-2);
+    gap: var(--mtrl-space-200);
   }
-  @media (min-width: 700px) {
+  @media (min-width: 600px) {
     .listen {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  .hint {
-    font-size: var(--text-s);
-  }
-  .hint {
-    color: var(--faint);
-  }
-  :global([data-slot="field"][data-invalid]) .hint {
-    color: var(--danger);
-  }
   .submit {
     grid-column: 1 / -1;
-  }
-  .file {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 18px;
-    border-radius: 999px;
-    background: var(--raised);
-    font-size: var(--text-m);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .file:hover {
-    background: var(--overlay);
-  }
-  .file:has(input:focus-visible) {
-    outline: 1px solid var(--focus-ring);
-    outline-offset: 2px;
-  }
-  .file:has(input:disabled) {
-    background: var(--disabled);
-    color: var(--disabled-ink);
-  }
-  .file input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .progress {
-    padding-top: var(--space-3);
-    color: var(--muted);
-    font-size: var(--text-m);
   }
 </style>

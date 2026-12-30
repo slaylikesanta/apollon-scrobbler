@@ -1,5 +1,5 @@
 <!--
-  The one chart of the site: a column per value, the highest in the accent, the others grey.
+  The one chart of the site: a column per value, the highest in the primary colour, the others in its container's.
   Above it, the value of the column under the mouse, or of the one last clicked or tapped (the highest one at rest).
   Labels under every `labelEvery`-th column, centred and cut to its width; with `ticks`, the labels the
   caller left are written in full from their column's left edge, like the marks of an axis (the last
@@ -46,7 +46,7 @@
 </script>
 
 <div class={["chart", { ticks }]}>
-  <p class="readout num" aria-live="polite">{shown?.title ?? " "}</p>
+  <p class="readout mtrl-title-medium num" aria-live="polite">{shown?.title ?? " "}</p>
   <div class="scroll" bind:this={scroller}>
   <div class="track" style:min-width="{minWidth}px">
   <!-- A pointer's shortcut: the same values are read out in the label. -->
@@ -70,7 +70,7 @@
       </span>
     {/each}
   </div>
-  <div class="labels" aria-hidden="true" style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))">
+  <div class="labels mtrl-label-small" aria-hidden="true" style:grid-template-columns="repeat({bars.length}, minmax(0, 1fr))">
     {#each bars as bar, i (i)}
       <span class={{ on: !ticks && (active === i || (active === null && bar.highlight)) }}>{i % labelEvery === 0 ? bar.label : ""}</span>
     {/each}
@@ -86,9 +86,6 @@
   }
   .readout {
     min-height: 1.4em;
-    color: var(--ink);
-    font-size: var(--text-m);
-    font-weight: 600;
   }
   .bars,
   .labels {
@@ -111,21 +108,19 @@
   }
   .bar {
     width: 100%;
-    border-radius: 2px 2px 0 0;
-    background: var(--bar);
-    transition: background-color 120ms;
+    border-radius: var(--mtrl-sys-shape-corner-extra-small) var(--mtrl-sys-shape-corner-extra-small) 0 0;
+    background: var(--mtrl-sys-color-primary-container);
   }
   .col.on .bar {
-    background: var(--bar-on);
+    background: var(--mtrl-sys-color-secondary);
   }
   .bar.highlight,
   .col.on .bar.highlight {
-    background: var(--accent);
+    background: var(--mtrl-sys-color-primary);
   }
   .labels span {
     overflow: hidden;
-    color: var(--faint);
-    font-size: var(--text-label);
+    color: var(--mtrl-sys-color-on-surface-variant);
     text-align: center;
     white-space: nowrap;
   }
@@ -138,9 +133,9 @@
     justify-content: flex-end;
   }
   .ticks .bars {
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--mtrl-sys-color-outline-variant);
   }
   .labels span.on {
-    color: var(--ink);
+    color: var(--mtrl-sys-color-on-surface);
   }
 </style>

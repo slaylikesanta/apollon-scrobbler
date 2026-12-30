@@ -3,6 +3,7 @@
   button, for a retry after an error (which stops the automatic loading) and for keyboards.
 -->
 <script lang="ts">
+  import { Button, LoadingIndicator } from "material/svelte";
   import { m } from "../../paraglide/messages.js";
 
   interface Props {
@@ -27,20 +28,15 @@
   });
 </script>
 
-<button type="button" bind:this={end} onclick={onmore} disabled={loading}>
-  {loading ? m.loading() : failed ? m.retry() : m.see_more()}
-</button>
+<div bind:this={end}>
+  {#if loading}<LoadingIndicator ariaLabel={m.loading()} />
+  {:else}<Button variant="tonal" onclick={onmore}>{failed ? m.retry() : m.see_more()}</Button>{/if}
+</div>
 
 <style>
-  button {
-    justify-self: center;
-    padding: 10px 20px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--raised);
-    font-weight: 600;
-  }
-  button:hover {
-    background: var(--hover);
+  div {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
   }
 </style>

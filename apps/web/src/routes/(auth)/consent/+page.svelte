@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
+  import { Button } from "material/svelte";
   import { authClient, oauthRedirect } from "../../../auth/index.ts";
+  import { Icon } from "../../../ui/kit/index.ts";
   import { m } from "../../../paraglide/messages.js";
 
   let { data } = $props();
@@ -25,47 +26,33 @@
 
 <svelte:head><title>{m.title_consent()} · Apollon</title></svelte:head>
 
-<h1>{m.consent_title({ client })}</h1>
+<h1 class="mtrl-headline-large">{m.consent_title({ client })}</h1>
 {#if !data.valid || error}
-  <p class="notice error" role="alert">{error ?? m.consent_invalid()}</p>
+  <p class="mtrl-body-large error" role="alert">{error ?? m.consent_invalid()}</p>
 {:else}
-  <p class="lead">{m.consent_body({ client })}</p>
-  <ul>
-    <li>{m.consent_read()}</li>
-    <li>{m.consent_write()}</li>
+  <p class="mtrl-body-large">{m.consent_body({ client })}</p>
+  <ul class="mtrl-body-large">
+    {#each [m.consent_read(), m.consent_write()] as right (right)}<li><Icon name="check" /><span>{right}</span></li>{/each}
   </ul>
-  <p class="lead">{m.consent_as({ user: data.userName })}</p>
+  <p class="mtrl-body-medium quiet">{m.consent_as({ user: data.userName })}</p>
   <div class="actions">
-    <Button data-variant="quiet" onclick={() => answer(false)}>{m.consent_deny()}</Button>
+    <Button variant="text" onclick={() => answer(false)}>{m.consent_deny()}</Button>
     <Button onclick={() => answer(true)}>{m.consent_allow()}</Button>
   </div>
 {/if}
 
 <style>
-  /* What the client may do: two lines between hairlines. */
   ul {
     display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
+    gap: var(--mtrl-space-150);
   }
   li {
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--line);
-    font-size: var(--text-l);
-  }
-  li::first-letter {
-    text-transform: uppercase;
+    display: flex;
+    gap: var(--mtrl-space-200);
   }
   .actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
-    padding-top: var(--space-2);
-  }
-  .actions :global([data-slot="button"]) {
-    height: 48px;
-    font-size: var(--text-l);
+    display: flex;
+    justify-content: end;
+    gap: var(--mtrl-space-100);
   }
 </style>

@@ -7,13 +7,11 @@ export interface Item {
   subtitle?: string;
   /** Where the subtitle leads, when it is a link of its own. */
   subtitleHref?: string;
-  /** A middle column in tables (the album of a track). */
+  /** After the subtitle, on its line (the album of a track, a date). */
   extra?: string;
   extraHref?: string;
   /** The figure on the right or under the title ("312 écoutes"). */
   detail?: string;
-  /** Its part of the list's first figure, as a width ("48%"): a thin bar in rows, on wide screens. */
-  bar?: string;
   href?: string;
   lookup?: Lookup;
   mbid?: string | null;
@@ -42,7 +40,7 @@ export interface Figure {
   label: string;
   value: string;
   change?: { text: string; up: boolean; against: string };
-  /** A small grey line under the label ("record : 21 jours"). */
+  /** A small line under the value ("record : 21 jours"). */
   note?: string;
   /** A small round photo before the value (an artist). */
   lookup?: Lookup;

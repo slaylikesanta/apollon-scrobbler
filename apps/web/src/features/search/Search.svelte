@@ -1,36 +1,32 @@
 <!-- Search the library (the API matches within the all-time tops): artists, albums, tracks. -->
 <script lang="ts">
   import type { SearchResults } from "../../api/index.ts";
-  import { formatCount, formatPlays } from "../../lib/format/index.ts";
+  import { formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Carousel, Empty, PageHead, Section, TrackTable } from "../../ui/kit/index.ts";
+  import { CardRow, Empty, Section, TrackRows } from "../../ui/kit/index.ts";
   import { explorerPath } from "../paths/index.ts";
   import { byListens } from "./model.ts";
   import SearchField from "../shell/SearchField.svelte";
 
   let { q, results }: { q: string; results: SearchResults | null } = $props();
 
-    const none = $derived(
+  const none = $derived(
     results !== null &&
       results.artists.length + results.albums.length + results.tracks.length === 0,
   );
 </script>
 
 <div class="page">
-  <header>
-    <PageHead kind={m.search_title()} title={m.search_lead()} />
-    <div class="field"><SearchField autofocus={!q} /></div>
-  </header>
+  <SearchField />
 
   {#if !q}
-    <!-- The head says what to type. -->
+    <p class="mtrl-body-large quiet">{m.search_lead()}</p>
   {:else if none}
     <Empty>{m.search_none({ query: q })}</Empty>
   {:else if results}
     {#if results.artists.length > 0}
-      <Section title={m.stat_artists()}>
-        <Carousel
-          round
+      <Section title={m.stat_artists()} arrows>
+        <CardRow
           items={results.artists.map((a) => ({
             title: a.artist,
             detail: formatPlays(a.listenCount),
@@ -41,8 +37,8 @@
       </Section>
     {/if}
     {#if results.albums.length > 0}
-      <Section title={m.stat_albums()}>
-        <Carousel
+      <Section title={m.stat_albums()} arrows>
+        <CardRow
           items={byListens(results.albums, q, (a) => a.album).map((a) => ({
             title: a.album,
             subtitle: a.artist,
@@ -57,17 +53,14 @@
     {/if}
     {#if results.tracks.length > 0}
       <Section title={m.stat_tracks()}>
-        <TrackTable
-          title={m.col_title()}
-          extra={m.col_album()}
-          value={m.col_listens()}
+        <TrackRows
           items={byListens(results.tracks, q, (t) => t.track).map((t) => ({
             title: t.track,
             subtitle: t.artist,
             subtitleHref: explorerPath({ periode: "all_time", artiste: t.artist }),
             extra: t.album ?? "",
             extraHref: t.album ? explorerPath({ periode: "all_time", artiste: t.artist, album: t.album }) : undefined,
-            detail: formatCount(t.listenCount),
+            detail: formatPlays(t.listenCount),
             href: explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track }),
             mbid: t.mbids.release,
             lookup: { kind: "album", artist: t.artist, album: t.album, track: t.track },
@@ -77,21 +70,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .page {
-    display: grid;
-    gap: var(--space-section);
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  header {
-    display: grid;
-    gap: var(--space-4);
-  }
-  @media (min-width: 1024px) {
-    /* The sidebar has its own field there. */
-    .field {
-      display: none;
-    }
-  }
-</style>

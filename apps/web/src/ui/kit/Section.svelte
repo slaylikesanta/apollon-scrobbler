@@ -1,31 +1,24 @@
 <!--
-  A titled block of a page. On a computer: the title, then on the right the arrows of a row that scrolls (only when it is wider
-  than the page), a plain "Tout voir" link and any compact control given as `aside` (a select). On a phone: a grey "TOUT VOIR" pill. An optional overline
-  and small round picture go before the title.
+  A titled block of a page: the title, then on its line the arrows of a row that scrolls (where there is a
+  pointer and the row is wider than the page) and the way to the whole list.
 -->
 <script lang="ts">
+  import { IconButton } from "material/svelte";
   import type { Snippet } from "svelte";
   import { m } from "../../paraglide/messages.js";
-  import { Cover } from "../cover/index.ts";
-  import type { Lookup } from "../cover/artwork.ts";
-  import Icon from "./Icon.svelte";
+  import { iconMarkup } from "./icons.ts";
+  import LinkButton from "./LinkButton.svelte";
 
   interface Props {
     title: string;
     href?: string;
     /** The link's text; "Tout voir" by default. */
     more?: string;
-    /** Small grey line above the title. */
-    overline?: string;
-    /** A small round picture before the title. */
-    avatar?: Lookup;
-    /** Shows previous / next arrows for the row that scrolls inside (a Carousel). */
+    /** Shows previous / next arrows for the row that scrolls inside (a CardRow). */
     arrows?: boolean;
-    /** A compact control on the title's line, on the right: a select. */
-    aside?: Snippet;
     children: Snippet;
   }
-  let { title, href, more, overline, avatar, arrows = false, aside, children }: Props = $props();
+  let { title, href, more, arrows = false, children }: Props = $props();
 
   let section: HTMLElement | undefined = $state();
   /** Whether the row is wider than the page, and whether it can still move back or forward. */
@@ -34,7 +27,7 @@
   let atEnd = $state(false);
 
   $effect(() => {
-    const row = arrows ? section?.querySelector<HTMLElement>("[data-carousel]") : null;
+    const row = arrows ? section?.querySelector<HTMLElement>("[data-row]") : null;
     if (!row) return;
     const measure = () => {
       overflows = row.scrollWidth > row.clientWidth + 1;
@@ -52,26 +45,21 @@
   });
 
   function scroll(direction: 1 | -1) {
-    const row = section?.querySelector<HTMLElement>("[data-carousel]");
+    const row = section?.querySelector<HTMLElement>("[data-row]");
     row?.scrollBy({ left: direction * row.clientWidth * 0.9, behavior: "smooth" });
   }
 </script>
 
 <section bind:this={section}>
   <header>
-    {#if avatar}<span class="avatar"><Cover small round lookup={avatar} /></span>{/if}
-    <div class="titles">
-      {#if overline}<span class="overline">{overline}</span>{/if}
-      <h2>{#if href}<a {href}>{title}</a>{:else}{title}{/if}</h2>
-    </div>
+    <h2 class="mtrl-title-large">{title}</h2>
     {#if arrows && overflows}
       <span class="arrows">
-        <button type="button" aria-label={m.nav_back()} disabled={atStart} onclick={() => scroll(-1)}><Icon name="back" size={14} /></button>
-        <button type="button" aria-label={m.nav_forward()} disabled={atEnd} onclick={() => scroll(1)}><Icon name="chevron" size={14} /></button>
+        <IconButton icon={iconMarkup("back")} ariaLabel={m.nav_back()} disabled={atStart} onclick={() => scroll(-1)} />
+        <IconButton icon={iconMarkup("forward")} ariaLabel={m.nav_forward()} disabled={atEnd} onclick={() => scroll(1)} />
       </span>
     {/if}
-    {#if href}<a class="more" {href}>{more ?? m.see_all()}</a>{/if}
-    {#if aside}<div class="aside">{@render aside()}</div>{/if}
+    {#if href}<LinkButton {href}>{more ?? m.see_all()}</LinkButton>{/if}
   </header>
   {@render children()}
 </section>
@@ -79,84 +67,27 @@
 <style>
   section {
     display: grid;
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--mtrl-space-100);
     min-width: 0;
   }
   header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    min-height: 28px;
-  }
-  .aside {
-    flex: none;
-    min-width: 0;
-  }
-  .avatar {
-    width: 32px;
-    flex: none;
-  }
-  .titles {
-    display: grid;
-    flex: 1;
-    gap: 2px;
-    min-width: 0;
+    gap: var(--mtrl-space-100);
+    min-height: 48px;
   }
   h2 {
-    font-size: var(--text-section);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-  h2 a:hover {
-    text-decoration: underline;
+    flex: 1;
+    min-width: 0;
   }
   .arrows {
     display: none;
   }
-  .more {
-    flex: none;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: var(--chip);
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-  .more:hover {
-    color: var(--ink);
-  }
-  @media (min-width: 1024px) {
+  @media (min-width: 840px) and (hover: hover) {
     .arrows {
       display: flex;
-      gap: 6px;
-    }
-    .arrows button {
-      display: grid;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: var(--chip);
-      color: var(--muted);
-    }
-    .arrows button:hover:not(:disabled) {
-      background: var(--chip-hover);
-      color: var(--ink);
-    }
-    .arrows button:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-    .more {
-      padding: 0 0 0 4px;
-      background: none;
-      font-size: var(--text-s);
-      font-weight: 500;
-      letter-spacing: 0;
-      text-transform: none;
     }
   }
 </style>

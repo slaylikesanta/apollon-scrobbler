@@ -3,26 +3,23 @@
   artists, albums and tracks, the rhythm (months, hours or weekdays in one chart), discoveries, records.
 -->
 <script lang="ts">
+  import { ButtonGroup, ButtonGroupItem } from "material/svelte";
   import type { Wrapped } from "../../api/index.ts";
   import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import {
     Bars,
+    CardRow,
     Facts,
     Figures,
     Highlights,
     type Item,
-    PeriodSelect,
-    Carousel,
-    Portraits,
+    PageHead,
     Section,
-    Statement,
     Tabs,
     TrackRows,
-    TrackTable,
   } from "../../ui/kit/index.ts";
   import { explorerPath, retrospectivePath, yearListPath, type YearListSlug } from "../paths/index.ts";
-  import { isTimed } from "./lists.ts";
   import {
     dayChart,
     hourChart,
@@ -48,15 +45,7 @@
       : {};
 
   const artists: Item[] = $derived(
-    w.topArtists.slice(0, 5).map((a) => ({
-      title: a.artist,
-      detail: minutesOrPlays(a.listeningTimeMs, a.listenCount),
-      href: explorerPath({ periode, artiste: a.artist }),
-      lookup: { kind: "artist", artist: a.artist },
-    })),
-  );
-  const moreArtists: Item[] = $derived(
-    w.topArtists.slice(5, 10).map((a) => ({
+    w.topArtists.slice(0, 10).map((a) => ({
       title: a.artist,
       detail: minutesOrPlays(a.listeningTimeMs, a.listenCount),
       href: explorerPath({ periode, artiste: a.artist }),
@@ -112,62 +101,60 @@
   const recordRows = $derived(records(w));
 </script>
 
-<div class="page">
+<div class="page tabbed">
   <header class="head">
-    <div class="years">
-      <span class="kind">{m.nav_retro()}</span>
-      <Tabs
-        label={m.retro_years()}
-        tabs={yearTabs(years, w.year, (y) => retrospectivePath(y === thisYear ? undefined : y))}
-      />
-    </div>
+    <Tabs
+      label={m.retro_years()}
+      tabs={yearTabs(years, w.year, (y) => retrospectivePath(y === thisYear ? undefined : y))}
+    />
     {#if w.listenCount > 0}
-      <Statement tag="h1" text={yearStatement(w)} />
-      <Figures figures={figures} />
+      <PageHead statement={yearStatement(w)} />
+      <Figures {figures} />
     {:else}
-      <Statement tag="h1" text={m.retro_empty({ year: w.year })} />
+      <PageHead statement={m.retro_empty({ year: w.year })} />
     {/if}
   </header>
 
   {#if w.listenCount > 0}
     {#if artists.length > 0}
-      <Section title={m.top_artists()} arrows {...all("artists", w.topCounts.artists, artists.length + moreArtists.length)}>
-        <Portraits items={[...artists, ...moreArtists]} />
+      <Section title={m.top_artists()} arrows {...all("artists", w.topCounts.artists, artists.length)}>
+        <CardRow items={artists} ranked />
       </Section>
     {/if}
 
     {#if albums.length > 0}
       <Section title={m.top_albums()} arrows {...all("albums", w.topCounts.releases, albums.length)}>
-        <Carousel items={albums} ranked />
+        <CardRow items={albums} ranked />
       </Section>
     {/if}
 
     {#if tracks.length > 0}
       <Section title={m.top_tracks()} {...all("tracks", w.topCounts.recordings, tracks.length)}>
-        <TrackTable items={tracks} title={m.col_title()} extra={m.col_album()} value={isTimed(w.topTracks) ? m.col_time_listened() : m.col_listens()} />
+        <TrackRows items={tracks} ranked />
       </Section>
     {/if}
 
     <Section title={m.retro_rhythm()}>
-      {#snippet aside()}
-        <PeriodSelect
-          label={m.retro_rhythm()}
+      <div class="rhythm">
+        <ButtonGroup
+          variant="connected"
+          selection="single"
+          required
+          ariaLabel={m.retro_rhythm()}
           value={rhythm}
-          options={[
-            { value: "months", label: m.retro_tab_months() },
-            { value: "hours", label: m.retro_tab_hours() },
-            { value: "days", label: m.retro_tab_days() },
-          ]}
-          onchange={(v) => {
+          onchange={(event: CustomEvent<{ value: string }>) => {
+            const v = event.detail.value;
             if (v === "months" || v === "hours" || v === "days") rhythm = v;
           }}
-        />
-      {/snippet}
-      <div class="rhythm">
+        >
+          <ButtonGroupItem value="months">{m.retro_tab_months()}</ButtonGroupItem>
+          <ButtonGroupItem value="hours">{m.retro_tab_hours()}</ButtonGroupItem>
+          <ButtonGroupItem value="days">{m.retro_tab_days()}</ButtonGroupItem>
+        </ButtonGroup>
         {#key rhythm}
           <Bars bars={chart.bars} height={180} labelEvery={rhythm === "hours" ? 6 : 1} />
         {/key}
-        {#if chart.takeaway}<p class="takeaway">{chart.takeaway}</p>{/if}
+        {#if chart.takeaway}<p class="mtrl-body-large quiet">{chart.takeaway}</p>{/if}
       </div>
     </Section>
 
@@ -202,51 +189,28 @@
 
 <style>
   .page {
-    display: grid;
-    gap: var(--space-section);
-    padding: var(--page-top) var(--page-x) 0;
+    gap: var(--section-gap);
   }
-  /* The opening: the years, the sentence, its figures. */
   .head {
     display: grid;
-    gap: var(--space-6);
-    min-width: 0;
-  }
-  .head :global(.figures) {
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line);
-  }
-  .years {
-    display: grid;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-300);
   }
   .rhythm {
     display: grid;
     justify-items: start;
-    gap: var(--space-4);
+    gap: var(--mtrl-space-200);
   }
   .rhythm > :global(.chart) {
     justify-self: stretch;
   }
-  .takeaway {
-    color: var(--muted);
-    font-size: var(--text-l);
-  }
-
   .habits {
     display: grid;
-    gap: var(--space-section);
+    gap: var(--section-gap) var(--mtrl-space-300);
   }
-  @media (min-width: 1100px) {
+  @media (min-width: 1200px) {
     .habits {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-6);
     }
   }
-
 </style>

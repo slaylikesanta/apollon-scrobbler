@@ -1,11 +1,11 @@
 <!--
-  A value to paste elsewhere (server address, a new key): a read-only field like every other field,
-  taking the width the row leaves, and a copy button that says when it worked.
+  A value to paste elsewhere (server address, a new key): a read-only field whose trailing icon copies it, and
+  says when it worked.
 -->
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
-  import { Input } from "@ui-sdk/svelte/input";
+  import { TextField } from "material/svelte";
   import { m } from "../../paraglide/messages.js";
+  import { iconMarkup } from "../../ui/kit/index.ts";
 
   let { value, label }: { value: string; label: string } = $props();
   let copied = $state(false);
@@ -17,26 +17,12 @@
   }
 </script>
 
-<span class="copy">
-  <Input readonly {value} aria-label={label} onfocus={(e: FocusEvent) => (e.currentTarget as HTMLInputElement).select()} />
-  <Button type="button" data-variant="quiet" onclick={copy}>{copied ? m.copied() : m.copy()}</Button>
-</span>
-
-<style>
-  .copy {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-  }
-  .copy :global([data-slot="input"]) {
-    flex: 1;
-    min-width: 0;
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: var(--text-m);
-  }
-  .copy :global([data-slot="button"]) {
-    flex: none;
-    height: 44px;
-  }
-</style>
+<TextField
+  variant="outlined"
+  readonly
+  {label}
+  {value}
+  trailingIcon={iconMarkup(copied ? "check" : "copy")}
+  trailingIconLabel={copied ? m.copied() : m.copy()}
+  ontrailing={copy}
+/>

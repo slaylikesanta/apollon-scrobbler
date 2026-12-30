@@ -2,7 +2,7 @@
  * The owner's answer about an artist they lost sight of. The toast undoes it: both answers make the artist leave
  * the section, and nothing else in the app brings a hidden one back.
  */
-import { toast } from "@ui-sdk/svelte/toast";
+import { toast } from "../../ui/snackbar/index.ts";
 import { refreshAll } from "$app/navigation";
 import { api } from "../../api/index.ts";
 import { m } from "../../paraglide/messages.js";

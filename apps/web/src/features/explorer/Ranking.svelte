@@ -7,7 +7,7 @@
   import { snapshot } from "$app/navigation";
   import { api, type Top } from "../../api/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { CoverGrid, Empty, More, TrackRows, TrackTable } from "../../ui/kit/index.ts";
+  import { CoverGrid, Empty, More, TrackRows } from "../../ui/kit/index.ts";
   import { topItems } from "./items.ts";
   import { type ExplorerPeriod, type RankedView, VIEWS } from "./model.ts";
 
@@ -67,7 +67,7 @@
 {:else if view === "albums"}
   <CoverGrid {items} ranked />
 {:else if view === "tracks"}
-  <TrackTable {items} title={m.col_title()} extra={m.col_album()} value={m.col_listens()} />
+  <TrackRows {items} ranked />
 {:else}
   <TrackRows {items} ranked round />
 {/if}

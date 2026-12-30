@@ -16,12 +16,11 @@
   "dependencies": {
     "@better-auth/api-key": "catalog:",
     "@better-auth/oauth-provider": "catalog:",
-    "@fontsource-variable/inter-tight": "catalog:",
+    "@fontsource-variable/roboto": "catalog:",
     "@scrobbler/client": "workspace:*",
     "@scrobbler/core": "workspace:*",
-    "@ui-sdk/core": "0.1.0-beta.26",
-    "@ui-sdk/svelte": "0.1.0-beta.26",
-    "better-auth": "catalog:"
+    "better-auth": "catalog:",
+    "material": "catalog:"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "3.2.2",

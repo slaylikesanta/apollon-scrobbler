@@ -1,18 +1,14 @@
-<!-- A quiet message where a list has nothing to show. -->
+<!-- What a list says when it has nothing to show. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
 
   let { children }: { children: Snippet } = $props();
 </script>
 
-<p>{@render children()}</p>
+<div class="mtrl-card mtrl-card--outlined"><div class="mtrl-body-large quiet">{@render children()}</div></div>
 
 <style>
-  p {
-    padding: var(--space-5);
-    border-radius: var(--radius-m);
-    background: var(--surface);
-    color: var(--muted);
-    text-align: center;
+  .mtrl-body-large {
+    padding: var(--mtrl-space-300);
   }
 </style>

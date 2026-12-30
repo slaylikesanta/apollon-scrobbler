@@ -1,88 +1,31 @@
-<!--
-  Sign-in, first account and OAuth consent: the name at the top as on every page, then one narrow column,
-  its title large and its words aligned left like the sentences the other screens open with.
--->
+<!-- Sign-in, first account and OAuth consent: the name in the app bar, then one narrow column. -->
 <script lang="ts">
+  import { AppBar } from "material/svelte";
+
   let { children } = $props();
 </script>
 
 <div class="frame">
-  <header><a class="brand" href="/">Apollon</a></header>
-  <main>
-    <div class="column">{@render children()}</div>
-  </main>
+  <AppBar headline="Apollon" ariaLabel="Apollon" />
+  <main>{@render children()}</main>
 </div>
 
 <style>
   .frame {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    min-height: 100dvh;
-    background: var(--bg);
-  }
-  header {
-    display: flex;
-    align-items: center;
-    height: var(--topbar);
-    padding: 0 var(--page-x);
-  }
-  .brand {
-    font-size: var(--text-figure);
-    font-weight: 800;
-    letter-spacing: -0.04em;
+    --mtrl-top-app-bar-position: sticky;
   }
   main {
     display: grid;
-    align-content: start;
-    justify-items: center;
-    padding: clamp(var(--space-5), 9vh, 96px) var(--page-x) var(--space-7);
-  }
-  .column {
-    display: grid;
-    gap: var(--space-5);
+    gap: var(--mtrl-space-300);
     width: min(440px, 100%);
+    margin: 0 auto;
+    padding: clamp(var(--mtrl-space-300), 8vh, 96px) var(--page-x) var(--mtrl-space-600);
   }
-  .column :global(h1) {
-    font-size: var(--text-statement);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-    text-wrap: balance;
-  }
-  .column :global(.lead) {
-    color: var(--muted);
-    font-size: var(--text-lead);
-    text-wrap: pretty;
-  }
-  .column :global(form) {
+  main :global(form) {
     display: grid;
-    gap: var(--space-4);
-    padding-top: var(--space-2);
+    gap: var(--mtrl-space-200);
   }
-  .column :global([data-slot="input"]) {
-    height: 48px;
-  }
-  .column :global(form [data-slot="button"][type="submit"]) {
-    width: 100%;
-    height: 48px;
-    margin-top: var(--space-2);
-    font-size: var(--text-l);
-  }
-  .column :global(.notice) {
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--raised);
-    font-size: var(--text-m);
-  }
-  .column :global(.notice.error) {
-    background: var(--danger-soft);
-  }
-  .column :global(.foot) {
-    color: var(--muted);
-    font-size: var(--text-m);
-  }
-  .column :global(.foot a) {
-    color: var(--ink);
-    font-weight: 600;
+  main :global(.error) {
+    color: var(--mtrl-sys-color-error);
   }
 </style>

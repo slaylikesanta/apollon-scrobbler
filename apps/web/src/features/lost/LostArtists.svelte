@@ -4,7 +4,7 @@
   Only the owner gets it.
 -->
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
+  import { Button } from "material/svelte";
   import type { LostArtists } from "../../api/index.ts";
   import { formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
@@ -35,35 +35,32 @@
   {@const a = lost.next}
   {@const href = explorerPath({ periode: "all_time", artiste: a.artist })}
   <Section title={m.lost_title()} href={lostPath()} more={m.lost_all({ count: lost.remaining })}>
-    <div class="card">
+    <div class="mtrl-card mtrl-card--outlined">
       <div class="who">
         <a class="photo" {href} tabindex="-1" aria-hidden="true"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></a>
         <div class="text">
-          <h3><a {href}>{a.artist}</a></h3>
-          <p class="num">{formatPlays(a.listenCount)} · {m.lost_since({ years: lost.years })}</p>
+          <h3 class="mtrl-title-large"><a {href}>{a.artist}</a></h3>
+          <p class="mtrl-body-medium quiet num">{formatPlays(a.listenCount)} · {m.lost_since({ years: lost.years })}</p>
         </div>
       </div>
       <FirstLast artist={a.artist} listens={a} />
       <div class="actions">
-        <Button type="button" disabled={busy} onclick={() => answer(keepArtist, a.artist)}>{m.lost_keep()}</Button>
-        <Button type="button" data-variant="quiet" disabled={busy} onclick={() => answer(hideArtist, a.artist)}>{m.lost_hide()}</Button>
+        <Button variant="tonal" disabled={busy} onclick={() => answer(hideArtist, a.artist)}>{m.lost_hide()}</Button>
+        <Button disabled={busy} onclick={() => answer(keepArtist, a.artist)}>{m.lost_keep()}</Button>
       </div>
     </div>
   </Section>
 {/if}
 
 <style>
-  .card {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    border-radius: var(--radius-l);
-    background: var(--chip);
+  .mtrl-card {
+    gap: var(--mtrl-space-200);
+    padding: var(--mtrl-space-200);
   }
   .who {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--mtrl-space-200);
     min-width: 0;
   }
   .photo {
@@ -71,33 +68,13 @@
     flex: none;
   }
   .text {
-    display: grid;
-    gap: 4px;
     min-width: 0;
-  }
-  h3 {
-    font-size: var(--text-section);
-    font-weight: 700;
-    line-height: 1.2;
     overflow-wrap: anywhere;
-  }
-  h3 a:hover {
-    text-decoration: underline;
-  }
-  p {
-    color: var(--muted);
-    font-size: var(--text-m);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  /* The grey button on the card, which has the same grey. */
-  .actions :global([data-slot="button"][data-variant="quiet"]) {
-    background: var(--chip-hover);
-  }
-  .actions :global([data-slot="button"][data-variant="quiet"]:hover) {
-    background: var(--chip-active);
+    justify-content: end;
+    gap: var(--mtrl-space-100);
   }
 </style>

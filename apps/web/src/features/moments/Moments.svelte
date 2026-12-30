@@ -5,10 +5,10 @@
 -->
 <script lang="ts">
   import type { ArtistMoments } from "../../api/index.ts";
-  import { formatCount, formatParisDateTime } from "../../lib/format/index.ts";
+  import { formatParisDateTime, formatPlays } from "../../lib/format/index.ts";
   import { m } from "../../paraglide/messages.js";
   import { Cover } from "../../ui/cover/index.ts";
-  import { Empty, Section, Statement, Tabs, TrackTable } from "../../ui/kit/index.ts";
+  import { Empty, Section, Statement, Tabs, TrackRows } from "../../ui/kit/index.ts";
   // Not ../explorer/index.ts: the explorer shows this feature's button.
   import { artistStatement } from "../explorer/model.ts";
   import { FirstLast } from "../listens/index.ts";
@@ -31,8 +31,8 @@
 
 <div class="page">
   {#if moment}
-    <div class="pad head">
-      <div class="topline"><span class="kind">{m.moment_kind()}</span></div>
+    <div class="head">
+      <span class="mtrl-label-large quiet">{m.moment_kind()}</span>
       {#if data.moments.length > 1}
         <Tabs label={m.moments_title()} tabs={momentTabs(data.moments, moment, data.artist)} />
       {/if}
@@ -44,23 +44,21 @@
             <Cover round lookup={{ kind: "artist", artist: data.artist }} />
           {/if}
         </span>
-        <h1><a href={artistHref}>{data.artist}</a></h1>
+        <h1 class="mtrl-display-small"><a href={artistHref}>{data.artist}</a></h1>
       </header>
       <Statement text={artistStatement(moment, "all_time")} />
-      <p class="num captured">{m.moment_captured({ date: formatParisDateTime(moment.capturedAt) })}</p>
+      <p class="mtrl-body-medium quiet num">{m.moment_captured({ date: formatParisDateTime(moment.capturedAt) })}</p>
       <FirstLast artist={data.artist} listens={moment} />
     </div>
     {#if moment.topTracks.length > 0}
-      <div class="pad stack">
+      <div>
         <Section title={m.top_tracks()}>
-          <TrackTable
-            title={m.col_title()}
-            extra={m.col_album()}
-            value={m.col_listens()}
+          <TrackRows
+            ranked
             items={moment.topTracks.map((t) => ({
               title: t.track,
               extra: t.album ?? "",
-              detail: formatCount(t.listenCount),
+              detail: formatPlays(t.listenCount),
               lookup: { kind: "album", artist: pageArtist(t.artist), album: t.album, track: t.track },
             }))}
           />
@@ -68,8 +66,8 @@
       </div>
     {/if}
   {:else}
-    <div class="pad head">
-      <div class="topline"><span class="kind">{m.moments_title()}</span></div>
+    <div class="head">
+      <span class="mtrl-label-large quiet">{m.moments_title()}</span>
       <Empty>
         {m.moments_none({ artist: data.artist })}
         <a class="link" href={artistHref}>{data.artist}</a>
@@ -79,64 +77,34 @@
 </div>
 
 <style>
-  .page {
-    display: grid;
-    gap: var(--space-section);
-  }
-  .pad {
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  .stack {
-    padding-top: 0;
-  }
   .head {
     display: grid;
-    gap: var(--space-6);
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-300);
   }
   .artist {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-5) var(--space-6);
+    gap: var(--mtrl-space-200) var(--mtrl-space-300);
   }
   .photo {
-    width: clamp(96px, 16vw, 184px);
+    width: clamp(96px, 16vw, 160px);
     flex: none;
   }
   .photo img {
-    display: block;
     width: 100%;
     aspect-ratio: 1;
     border-radius: 50%;
     object-fit: cover;
-    background: var(--raised);
   }
   h1 {
-    flex: 1 1 280px;
+    flex: 1 1 260px;
     min-width: 0;
-    font-size: var(--text-display);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
     overflow-wrap: anywhere;
-    text-wrap: balance;
-  }
-  h1 a:hover {
-    text-decoration: underline;
-  }
-  .captured {
-    color: var(--muted);
-    font-size: var(--text-m);
   }
   .link {
     display: block;
-    margin-top: var(--space-2);
-    color: var(--ink);
-    font-weight: 600;
-    text-decoration: underline;
+    margin-top: var(--mtrl-space-100);
   }
 </style>

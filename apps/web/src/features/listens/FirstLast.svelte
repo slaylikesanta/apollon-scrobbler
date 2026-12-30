@@ -25,9 +25,9 @@
   {#each rows as row (row.label)}
     {#if row.track !== null && row.at !== null}
       <div>
-        <dt>{row.label}</dt>
-        <dd class="track"><a href={explorerPath({ periode: "all_time", artiste: artist, titre: row.track })}>{row.track}</a></dd>
-        <dd class="num when"><time datetime={new Date(row.at * 1000).toISOString()}>{formatParisDateTime(row.at)}</time></dd>
+        <dt class="mtrl-label-large quiet">{row.label}</dt>
+        <dd class="mtrl-title-medium"><a href={explorerPath({ periode: "all_time", artiste: artist, titre: row.track })}>{row.track}</a></dd>
+        <dd class="mtrl-body-medium quiet num"><time datetime={new Date(row.at * 1000).toISOString()}>{formatParisDateTime(row.at)}</time></dd>
       </div>
     {/if}
   {/each}
@@ -37,34 +37,10 @@
   dl {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: var(--space-4) var(--space-6);
-    margin: 0;
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line);
+    gap: var(--mtrl-space-200) var(--mtrl-space-400);
   }
   div {
-    display: grid;
-    align-content: start;
-    gap: 4px;
     min-width: 0;
-  }
-  dt {
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-  dd {
-    margin: 0;
-  }
-  .track {
-    font-size: var(--text-lead);
-    font-weight: 600;
     overflow-wrap: anywhere;
-  }
-  .track a:hover {
-    text-decoration: underline;
-  }
-  .when {
-    color: var(--muted);
-    font-size: var(--text-m);
   }
 </style>

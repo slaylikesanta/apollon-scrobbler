@@ -1,10 +1,9 @@
 <!--
-  Explore one period. First its ranking of artists, albums or tracks, or where its listens come from (tabs); then an artist as a full page (photo, the name
-  large, a sentence with their figures, top tracks table, albums), an album (cover, tracks table) or a track (month by month, all time).
+  Explore one period. First its ranking of artists, albums or tracks, or where its listens come from (tabs); then an artist as a full page (photo, name,
+  a sentence with their figures, top tracks, albums), an album (cover, tracks) or a track (month by month, all time).
 -->
 <script lang="ts">
   import {
-    formatCount,
     formatDate,
     formatDayString,
     formatPeriodMonth,
@@ -18,12 +17,11 @@
     Bars,
     Empty,
     Figures,
-    PageHead,
     PeriodSelect,
     Section,
     Statement,
     Tabs,
-    TrackTable,
+    TrackRows,
   } from "../../ui/kit/index.ts";
   import { FirstLast } from "../listens/index.ts";
   import { FreezeMoment } from "../moments/index.ts";
@@ -75,20 +73,20 @@
 {/snippet}
 
 {#snippet nothing(name: string)}
-  <div class="pad">
     <Empty>
       {m.explore_nothing({ name, period: rangeLabel(periode).toLowerCase() })}
       {#if periode !== "all_time"}
         <a class="link" href={explorerPath({ periode: "all_time", artiste, album, titre })}>{m.explore_all_time()}</a>
       {/if}
     </Empty>
-  </div>
 {/snippet}
 
 {#if depth === 0}
-  <div class="page pad">
-    <PageHead kind={m.explore_views()} title={m.explore_title()} aside={picker} />
-    <div class="tabs"><Tabs label={m.explore_views()} tabs={views} /></div>
+  <div class="page tabbed">
+    <div class="head">
+      <Tabs variant="primary" label={m.explore_views()} tabs={views} />
+      <div class="picker">{@render picker()}</div>
+    </div>
     {#if data.view === "sources"}
       {#if data.sources}<Sources sources={data.sources} {periode} />{/if}
     {:else}
@@ -97,17 +95,17 @@
       {/key}
     {/if}
   </div>
-{:else if titre && artiste}
-  {@render trackStep(titre)}
-{:else if album && artiste}
-  {@render albumStep(artiste, album)}
 {:else if artiste}
-  {@render artistStep(artiste)}
+  <div class="page">
+    {#if titre}{@render trackStep(titre)}
+    {:else if album}{@render albumStep(artiste, album)}
+    {:else}{@render artistStep(artiste)}{/if}
+  </div>
 {/if}
 
 {#snippet artistLine()}
   <!-- The line keeps its room while the catalogues answer. -->
-  <p class="num facts">{#await data.artistInfo then info}{#if info}{artistFacts(info)}{/if}{/await}</p>
+  <p class="mtrl-body-medium quiet num facts">{#await data.artistInfo then info}{#if info}{artistFacts(info)}{/if}{/await}</p>
 {/snippet}
 
 {#snippet aboutArtist()}
@@ -137,12 +135,12 @@
 {#snippet artistStep(name: string)}
   {#if data.artist}
     {@const a = data.artist}
-    <div class="page">
-      <div class="pad artist-head">
-        <div class="topline"><span class="kind">{m.field_artist()}</span>{@render picker()}</div>
+    <div class="stack">
+      <div class="head">
+        <div class="topline"><span class="mtrl-label-large quiet">{m.field_artist()}</span>{@render picker()}</div>
         <header class="artist">
           <span class="photo"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
-          <h1>{a.artist}</h1>
+          <h1 class="mtrl-display-small">{a.artist}</h1>
         </header>
         {@render artistLine()}
         <Statement text={artistStatement(a, periode)} />
@@ -151,7 +149,7 @@
       </div>
 
       {#key `${a.artist} ${periode}`}
-        <div class="pad stack">
+        <div class="stack">
           {@render aboutArtist()}
           <ArtistLists {owner} first={a} {periode} types={data.releaseTypes} />
         </div>
@@ -159,19 +157,19 @@
     </div>
   {:else if data.artistEver}
     <!-- Not heard in the period: who it is and when they were heard, then the way to all time. -->
-    <div class="page">
-      <div class="pad artist-head">
-        <div class="topline"><span class="kind">{m.field_artist()}</span>{@render picker()}</div>
+    <div class="stack">
+      <div class="head">
+        <div class="topline"><span class="mtrl-label-large quiet">{m.field_artist()}</span>{@render picker()}</div>
         <header class="artist">
           <span class="photo"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
-          <h1>{data.artistEver.artist}</h1>
+          <h1 class="mtrl-display-small">{data.artistEver.artist}</h1>
         </header>
         {@render artistLine()}
         <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
         <FreezeMoment artist={data.artistEver.artist} count={data.artistMoments} {canEdit} />
       </div>
       {@render nothing(name)}
-      <div class="pad stack">{@render aboutArtist()}</div>
+      <div class="stack">{@render aboutArtist()}</div>
     </div>
   {:else}
     {@render nothing(name)}
@@ -179,16 +177,16 @@
 {/snippet}
 
 {#snippet albumHead(artist: string, al: NonNullable<ExplorerData["album"]>)}
-  <div class="topline"><span class="kind">{m.field_album()}</span>{@render picker()}</div>
+  <div class="topline"><span class="mtrl-label-large quiet">{m.field_album()}</span>{@render picker()}</div>
   <header class="sleeve-hero">
-    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--radius-l)" /></span>
+    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--mtrl-sys-shape-corner-large)" /></span>
     <div class="hero-text">
-      <h1>{al.album}</h1>
-      <a class="by" href={explorerPath({ periode, artiste: artist })}>
+      <h1 class="mtrl-display-small">{al.album}</h1>
+      <a class="by mtrl-title-medium" href={explorerPath({ periode, artiste: artist })}>
         <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
       </a>
       <!-- The line keeps its room while the catalogue answers. -->
-      <p class="num facts">
+      <p class="mtrl-body-medium quiet num facts">
         {#await data.albumInfo then info}{#if info}{albumFacts(info)}{/if}{/await}
       </p>
     </div>
@@ -204,22 +202,20 @@
 {#snippet albumStep(artist: string, name: string)}
   {#if data.album}
     {@const al = data.album}
-    <div class="page">
-      <div class="pad detail-head">
+    <div class="stack">
+      <div class="head">
         {@render albumHead(artist, al)}
         <Statement text={artistStatement({ listenCount: al.listenCount, trackCount: al.tracks.length }, periode)} />
       </div>
-      <div class="pad stack">
+      <div class="stack">
         <Section title={m.top_tracks()}>
-          <TrackTable
+          <TrackRows
+            ranked
             bare
-            title={m.col_title()}
-            extra={m.col_last()}
-            value={m.col_listens()}
             items={al.tracks.map((t) => ({
               title: t.trackName,
-              extra: formatDate(t.lastListenedAt),
-              detail: formatCount(t.listenCount),
+              extra: `${m.stat_last()} : ${formatDate(t.lastListenedAt)}`,
+              detail: formatPlays(t.listenCount),
               href: explorerPath({ periode, artiste: artist, titre: t.trackName }),
             }))}
           />
@@ -230,10 +226,10 @@
     </div>
   {:else if data.albumEver}
     <!-- Not heard in the period: the album as it is, then the way to all time. -->
-    <div class="page">
-      <div class="pad detail-head">{@render albumHead(artist, data.albumEver)}</div>
+    <div class="stack">
+      <div class="head">{@render albumHead(artist, data.albumEver)}</div>
       {@render nothing(name)}
-      <div class="pad stack">{@render progress()}{@render aboutAlbum()}</div>
+      <div class="stack">{@render progress()}{@render aboutAlbum()}</div>
     </div>
   {:else}
     {@render nothing(name)}
@@ -241,28 +237,26 @@
 {/snippet}
 
 {#snippet trackHead(t: NonNullable<ExplorerData["track"]>, ever: NonNullable<ExplorerData["track"]>)}
-  <div class="topline"><span class="kind">{m.field_track()}</span>{@render picker()}</div>
+  <div class="topline"><span class="mtrl-label-large quiet">{m.field_track()}</span>{@render picker()}</div>
   <header class="sleeve-hero">
-    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--radius-l)" /></span>
+    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--mtrl-sys-shape-corner-large)" /></span>
     <div class="hero-text">
-      <h1>{t.track}</h1>
-      <a class="by" href={explorerPath({ periode, artiste: t.credit })}>
+      <h1 class="mtrl-display-small">{t.track}</h1>
+      <a class="by mtrl-title-medium" href={explorerPath({ periode, artiste: t.credit })}>
         <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
       </a>
-      <p class="num facts">{#await data.trackInfo then info}{#if info}{trackFacts(info, ever.album)}{/if}{/await}</p>
+      <p class="mtrl-body-medium quiet num facts">{#await data.trackInfo then info}{#if info}{trackFacts(info, ever.album)}{/if}{/await}</p>
     </div>
   </header>
 {/snippet}
 
 {#snippet trackDates(ever: NonNullable<ExplorerData["track"]>)}
-  <div class="dates">
     <Figures
       figures={[
         { label: m.stat_first(), value: ever.firstListenedAt ? formatDate(ever.firstListenedAt) : "—" },
         { label: m.stat_last(), value: ever.lastListenedAt ? formatDate(ever.lastListenedAt) : "—" },
       ]}
     />
-  </div>
 {/snippet}
 
 {#snippet trackStep(name: string)}
@@ -275,8 +269,8 @@
     <!-- A week or a month day by day, from its first day to today. -->
     {@const days = isDaily(periode) ? daySeries(t.byDay, isoDay(t.from, data.utcOffset), isoDay(t.to, data.utcOffset)) : []}
     {@const best = days.reduce((top, x) => (x.listenCount > (top?.listenCount ?? 0) ? x : top), days[0])}
-    <div class="page">
-      <div class="pad detail-head">
+    <div class="stack">
+      <div class="head">
         {@render trackHead(t, ever)}
         <Statement
           text={trackStatement(
@@ -288,7 +282,7 @@
         {@render trackDates(ever)}
       </div>
       {#if days.length > 1}
-        <div class="pad stack">
+        <div class="stack">
           <Section title={m.explore_by_day()}>
             <Bars
               height={180}
@@ -308,7 +302,7 @@
           </Section>
         </div>
       {:else if months.length > 1}
-        <div class="pad stack">
+        <div class="stack">
           <Section title={m.explore_by_month()}>
             <Bars
               height={180}
@@ -323,142 +317,98 @@
           </Section>
         </div>
       {/if}
-      <div class="pad stack">{@render credits()}</div>
+      <div class="stack">{@render credits()}</div>
     </div>
   {:else if data.trackEver && data.trackEver.listenCount > 0}
     <!-- Not heard in the period: the track as it is and when it was heard, then the way to all time. -->
-    <div class="page">
-      <div class="pad detail-head">
+    <div class="stack">
+      <div class="head">
         {@render trackHead(data.trackEver, data.trackEver)}
         {@render trackDates(data.trackEver)}
       </div>
       {@render nothing(name)}
-      <div class="pad stack">{@render credits()}</div>
+      <div class="stack">{@render credits()}</div>
     </div>
   {:else if periode !== "all_time"}
     {@render nothing(name)}
   {:else}
-    <div class="pad"><Empty>{m.explore_track_never()} ({name})</Empty></div>
+    <Empty>{m.explore_track_never()} ({name})</Empty>
   {/if}
 {/snippet}
 
 <style>
-  .page {
+  .head {
     display: grid;
-    gap: var(--space-6);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mtrl-space-300);
+    min-width: 0;
   }
-  .page:has(.stack) {
-    gap: var(--space-section);
-  }
-  .pad {
-    padding: var(--page-top) var(--page-x) 0;
-  }
-  .stack:empty {
-    display: none;
+  @media (min-width: 600px) {
+    .picker {
+      justify-self: end;
+    }
   }
   .stack {
     display: grid;
-    gap: var(--space-section);
-    padding-top: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--section-gap);
   }
-  .tabs {
-    min-width: 0;
-    margin-top: 0;
+  .stack:empty {
+    display: none;
   }
   .topline {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-  }
-  .kind {
-    color: var(--faint);
-    font-size: var(--text-s);
+    gap: var(--mtrl-space-150);
   }
   h1 {
-    font-weight: 700;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
   .link {
     display: block;
-    margin-top: var(--space-2);
-    color: var(--ink);
-    font-weight: 600;
-    text-decoration: underline;
+    margin-top: var(--mtrl-space-100);
   }
 
-  /* An artist: the round photo, the name as large as the page allows, then their sentence. */
-  .artist-head,
-  .detail-head {
-    display: grid;
-    gap: var(--space-6);
-  }
-  .dates {
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line);
-  }
-  .artist {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-5) var(--space-6);
-  }
-  .photo {
-    width: clamp(96px, 16vw, 184px);
-    flex: none;
-  }
-  .artist h1 {
-    flex: 1 1 280px;
-    min-width: 0;
-    font-size: var(--text-display);
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-    text-wrap: balance;
-  }
-
-  /* An album or a track: its sleeve, then the title and its lines beside it. */
-  .hero-text {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-3);
-    min-width: 0;
-  }
+  /* An artist: the round photo, then the name. An album or a track: its sleeve, then the title and its lines beside it. */
+  .artist,
   .sleeve-hero {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-5) var(--space-6);
+    gap: var(--mtrl-space-200) var(--mtrl-space-300);
   }
-  .sleeve {
-    width: clamp(120px, 28vw, 220px);
-    flex: none;
-  }
-  .sleeve-hero .hero-text {
+  .artist h1,
+  .hero-text {
     flex: 1 1 260px;
   }
-  .sleeve-hero h1 {
-    font-size: var(--text-title);
-    line-height: 1;
-    letter-spacing: -0.04em;
-    text-wrap: balance;
+  .photo {
+    width: clamp(96px, 16vw, 160px);
+    flex: none;
+  }
+  .sleeve {
+    width: clamp(120px, 28vw, 200px);
+    flex: none;
+  }
+  .hero-text {
+    display: grid;
+    justify-items: start;
+    gap: var(--mtrl-space-100);
+    min-width: 0;
   }
   .by {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-lead);
-    font-weight: 600;
+    gap: var(--mtrl-space-100);
+    color: inherit;
+    text-decoration: none;
   }
   .facts {
-    min-height: 1.5em;
-    color: var(--muted);
-    font-size: var(--text-m);
-    line-height: 1.5;
-  }
-  .by:hover {
-    text-decoration: underline;
+    min-height: 20px;
   }
   .tiny {
-    width: 28px;
+    width: 32px;
+    flex: none;
   }
 </style>

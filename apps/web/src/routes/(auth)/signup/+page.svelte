@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
-  import { Field, FieldDescription, FieldLabel } from "@ui-sdk/svelte/field";
-  import { Input } from "@ui-sdk/svelte/input";
+  import { Button, TextField } from "material/svelte";
   import { goto } from "$app/navigation";
   import { authClient, describeAuthError, type AuthFailure } from "../../../auth/index.ts";
   import { MIN_PASSWORD, validateUserName } from "../../../features/auth/validation.ts";
@@ -11,13 +9,17 @@
   let failure = $state<AuthFailure | null>(null);
   const nameError = $derived(userName ? validateUserName(userName) : null);
   const fieldError = (field: AuthFailure["field"]) =>
-    failure && failure.field === field ? failure.message : null;
+    failure && failure.field === field ? failure.message : undefined;
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (nameError) return;
     const form = new FormData(event.currentTarget as HTMLFormElement);
     failure = null;
+    if (String(form.get("password") ?? "").length < MIN_PASSWORD) {
+      failure = { field: "password", message: m.auth_err_password_short() };
+      return;
+    }
     const { error } = await authClient.signUp.email({
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
@@ -36,35 +38,42 @@
 
 <svelte:head><title>{m.title_signup()} · Apollon</title></svelte:head>
 
-<h1>{m.signin_create()}</h1>
-<p class="lead">{m.signup_intro()}</p>
-{#if failure && !failure.field}<p class="notice error" role="alert">{failure.message}</p>{/if}
+<h1 class="mtrl-headline-large">{m.signin_create()}</h1>
+<p class="mtrl-body-large quiet">{m.signup_intro()}</p>
+{#if failure && !failure.field}<p class="mtrl-body-large error" role="alert">{failure.message}</p>{/if}
 
 <form onsubmit={submit}>
-  <Field>
-    <FieldLabel>{m.field_username()}</FieldLabel>
-    <Input
-      name="username"
-      autocomplete="username"
-      placeholder={m.field_username_placeholder()}
-      required
-      bind:value={userName}
-      aria-invalid={nameError || fieldError("username") ? "true" : undefined}
-    />
-    {#if nameError || fieldError("username")}
-      <p class="field-error" role="alert">{nameError ?? fieldError("username")}</p>
-    {/if}
-  </Field>
-  <Field>
-    <FieldLabel>{m.field_email()}</FieldLabel>
-    <Input name="email" type="email" autocomplete="email" placeholder={m.field_email_placeholder()} required />
-    {#if fieldError("email")}<p class="field-error" role="alert">{fieldError("email")}</p>{/if}
-  </Field>
-  <Field>
-    <FieldLabel>{m.field_password()}</FieldLabel>
-    <Input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
-    <FieldDescription>{m.field_password_min({ count: MIN_PASSWORD })}</FieldDescription>
-    {#if fieldError("password")}<p class="field-error" role="alert">{fieldError("password")}</p>{/if}
-  </Field>
-  <Button type="submit">{m.signup_submit()}</Button>
+  <TextField
+    variant="outlined"
+    name="username"
+    label={m.field_username()}
+    autocomplete="username"
+    required
+    value={userName}
+    oninput={(event: CustomEvent<{ value: string }>) => (userName = event.detail.value)}
+    error={Boolean(nameError || fieldError("username"))}
+    supportingText={nameError ?? fieldError("username")}
+  />
+  <TextField
+    variant="outlined"
+    name="email"
+    type="email"
+    label={m.field_email()}
+    autocomplete="email"
+    inputmode="email"
+    required
+    error={Boolean(fieldError("email"))}
+    supportingText={fieldError("email")}
+  />
+  <TextField
+    variant="outlined"
+    name="password"
+    type="password"
+    label={m.field_password()}
+    autocomplete="new-password"
+    required
+    error={Boolean(fieldError("password"))}
+    supportingText={fieldError("password") ?? m.field_password_min({ count: MIN_PASSWORD })}
+  />
+  <Button type="submit" size="m">{m.signup_submit()}</Button>
 </form>

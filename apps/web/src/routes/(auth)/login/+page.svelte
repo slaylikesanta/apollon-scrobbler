@@ -4,18 +4,17 @@
   the MCP client's authorization.
 -->
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
-  import { Field, FieldLabel } from "@ui-sdk/svelte/field";
-  import { Input } from "@ui-sdk/svelte/input";
+  import { Button, TextField } from "material/svelte";
   import { goto } from "$app/navigation";
   import { authClient, type AuthFailure, describeAuthError, oauthRedirect } from "../../../auth/index.ts";
   import { m } from "../../../paraglide/messages.js";
-  import { Icon } from "../../../ui/kit/index.ts";
+  import { iconMarkup } from "../../../ui/kit/index.ts";
 
   let { data } = $props();
   let failure = $state<AuthFailure | null>(null);
   let pending = $state(false);
   let shown = $state(false);
+  const errorOf = (field: AuthFailure["field"]) => (failure?.field === field ? failure?.message : undefined);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -48,73 +47,34 @@
 
 <svelte:head><title>{m.title_signin()} · Apollon</title></svelte:head>
 
-<h1>{m.signin_title()}</h1>
-{#if data.created && !failure}<p class="notice">{m.signin_created()}</p>{/if}
-{#if failure && !failure.field}<p class="notice error" role="alert">{failure.message}</p>{/if}
+<h1 class="mtrl-headline-large">{m.signin_title()}</h1>
+{#if data.created && !failure}<p class="mtrl-body-large" role="status">{m.signin_created()}</p>{/if}
+{#if failure && !failure.field}<p class="mtrl-body-large error" role="alert">{failure.message}</p>{/if}
 
 <form onsubmit={submit}>
-  <Field invalid={failure?.field === "email" ? true : undefined}>
-    <FieldLabel>{m.field_email()}</FieldLabel>
-    <Input
-      name="email"
-      type="email"
-      autocomplete="username"
-      inputmode="email"
-      autocapitalize="none"
-      spellcheck={false}
-      placeholder={m.field_email_placeholder()}
-      required
-    />
-    {#if failure?.field === "email"}<span class="field-error" role="alert">{failure.message}</span>{/if}
-  </Field>
-  <Field invalid={failure?.field === "password" ? true : undefined}>
-    <FieldLabel>{m.field_password()}</FieldLabel>
-    <span class="password">
-      <Input
-        name="password"
-        type={shown ? "text" : "password"}
-        autocomplete="current-password"
-        placeholder={m.field_password_placeholder()}
-        required
-      />
-      <button
-        type="button"
-        class="reveal"
-        aria-label={shown ? m.password_hide() : m.password_show()}
-        aria-pressed={shown}
-        onclick={() => (shown = !shown)}><Icon name={shown ? "eye-off" : "eye"} size={18} /></button
-      >
-    </span>
-    {#if failure?.field === "password"}<span class="field-error" role="alert">{failure.message}</span>{/if}
-  </Field>
-  <Button type="submit" disabled={pending}>{m.signin_submit()}</Button>
+  <TextField
+    variant="outlined"
+    name="email"
+    type="email"
+    label={m.field_email()}
+    autocomplete="username"
+    inputmode="email"
+    required
+    error={Boolean(errorOf("email"))}
+    supportingText={errorOf("email")}
+  />
+  <TextField
+    variant="outlined"
+    name="password"
+    type={shown ? "text" : "password"}
+    label={m.field_password()}
+    autocomplete="current-password"
+    required
+    error={Boolean(errorOf("password"))}
+    supportingText={errorOf("password")}
+    trailingIcon={iconMarkup(shown ? "eye-off" : "eye")}
+    trailingIconLabel={shown ? m.password_hide() : m.password_show()}
+    ontrailing={() => (shown = !shown)}
+  />
+  <Button type="submit" size="m" disabled={pending}>{m.signin_submit()}</Button>
 </form>
-
-<style>
-  .password {
-    position: relative;
-    display: block;
-  }
-  .password :global([data-slot="input"]) {
-    padding-right: 48px;
-  }
-  .reveal {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .reveal:hover {
-    background: var(--veil);
-    color: var(--ink);
-  }
-</style>

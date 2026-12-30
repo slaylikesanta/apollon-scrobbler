@@ -7,7 +7,7 @@ user tokens from Better Auth. Monorepo managed by Vite+ (`vp`) and pnpm workspac
 
 ```
 apps/
-  web/            Front (SvelteKit + ui-sdk + plain CSS) on its own Worker. Relays /api/auth, /v1 and /1
+  web/            Front (SvelteKit + Material 3) on its own Worker. Relays /api/auth, /v1 and /1
                   to the API through a service binding (same origin = first-party Better Auth cookies).
   mcp/            Remote MCP server (Streamable HTTP, stateless) on its own Worker: MCP tools over /v1, through a
                   service binding, with the caller's own token. Deployed at <web origin>/mcp by a Worker route.
@@ -49,16 +49,19 @@ packages/
   Vite cannot discover through Paraglide's virtual modules are listed in `prebundle` (vite.config.ts): add new ones there.
 - `src/api` is the only way to reach the API: `transport.ts` (browser fetch, or the binding with the request's cookie during SSR) plugged into `@scrobbler/client` (`packages/client`: `http.ts`, `endpoints.ts` with one function per /v1 operation, `types.ts` with the shapes from the OpenAPI). New /v1 operations go in the client package, not in the app.
 - `src/auth`: Better Auth client (sign-in, first sign-up, API keys, OAuth consent). `src/lib`: formatting, ranges, time zone.
-- `src/ui`: covers (`ui/cover`) and the kit (`ui/kit`: Statement (the sentence a page opens with; models mark its figures with `strong()`), PageHead (a plain page's head: its name small, then a large title
-  or sentence, then a grey line), Portraits (a ranking as tall photos), Section, Tabs, More (the end of an infinite list), Carousel, TrackTable, TrackRows, PeriodSelect, Figures, Bars,
-  Highlights, Facts, CoverGrid, Icon). No data fetching there. Interactive parts (buttons, inputs, menus, switches, segmented controls, toasts)
-  are ui-sdk Svelte components, unstyled and styled by their `data-slot` attributes in `src/app.css`.
-- Styling is plain CSS: tokens (colours, type scale, radii, spacing, layout widths) as custom properties in `src/app.css`, the
-  rest in each component's scoped `<style>`. The font (Inter Tight) is self-hosted through `@fontsource-variable`. The look is an
-  editorial dark one: black page, one centred column, each screen opening with a sentence whose figures stand out, photos and
-  sleeves doing the rest, one cyan accent used sparingly. Every screen is on it; settings, the sign-in pages and parts of
-  the kit still use some of the first design's token names (aliased in `src/app.css`).
-- Dark only: every colour is a token in `src/app.css`; components never hard-code one.
+- `src/ui`: covers (`ui/cover`), the snackbar (`ui/snackbar`: `toast()`, one host in the root layout) and the kit (`ui/kit`: Statement (the
+  sentence a page opens with; models mark its figures with `strong()`), PageHead (a sentence or a title, a line under it, a control beside it; the
+  screen's name is in the app bar), Section, Tabs, More (the end of an infinite list), TrackRows (a list), CardRow and CoverGrid (MediaCards in a
+  row that scrolls, or a grid), PeriodSelect, Figures, Facts, Highlights, Bars, LinkButton, Empty, Icon). No data fetching there.
+- The look is Material 3 (https://next.md3.io) as the `material` package ships it: its baseline theme, untouched, light or dark with the system,
+  its components (`import { Button } from "material/svelte"`) and its stylesheets (imported once in the root layout). Look a component up in its
+  documentation before writing one. Its elements draw on the server through `material/ssr/svelte` (`hooks.server.ts`): what is inside one is drawn
+  apart, without Svelte's context, so read `page` outside of it.
+- Lists, cards and buttons that are links, or that hold a Cover, are the package's own classes (`mtrl-list`, `mtrl-card`, `mtrl-button`) on plain
+  markup: its list item and button take no address. In a row or a card that leads somewhere, a link of its own sits above (`z-index`).
+- Own CSS is layout, and what the package does not have (the bar chart): scoped `<style>`, colours, type and shapes from its tokens only
+  (`--mtrl-sys-*`, the `mtrl-title-large` type classes), spacing from `--mtrl-space-*`, breakpoints at 600, 840 and 1200 px. `src/app.css`
+  holds the typefaces (Roboto, self-hosted), the window's margins and resets. Icons are Material Symbols paths (`ui/kit/icons.ts`).
 - Covers: every image goes through `/covers` (`src/edge/covers.ts`): resolved once (Cover Art Archive by MBID, else Deezer by name with
   strict name checks, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket
   `apollon-artwork`) and served with immutable headers; misses are stored as markers. Bump `RESOLVER` to retry stored misses,
@@ -78,7 +81,7 @@ packages/
 - An artist's releases are sorted into albums and singles/EPs by their type on Deezer (`releaseTypes` in the same file: the
   whole discography in one request, kept 7 days). The page waits at most `TYPES_WAIT_MS` for it; a release Deezer does not
   have is an album from four tracks heard (`albumGroups`).
-- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: the sidebar on computers (name, search, sections, account), a burger menu holding the same links on phones),
+- `src/features/<screen>`: one folder per screen (home, explorer, retrospective, history, favourites, search, settings, shell: an app bar (search, account), the sections in a navigation bar on compact windows and a navigation rail above),
   a component plus its pure model (`model.ts`, tested). `src/routes` only wires `+page.server.ts` loaders to features:
   `(app)` has the shell, `(auth)` the sign-in, sign-up and consent pages.
 - The explorer's "Sources" tab (`?view=sources`, `features/explorer/sources.ts`) says where the period's listens were played

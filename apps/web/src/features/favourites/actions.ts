@@ -1,5 +1,5 @@
 /** The owner's changes on the favourites screen: each says how it went, then reloads the page's data. */
-import { toast } from "@ui-sdk/svelte/toast";
+import { toast } from "../../ui/snackbar/index.ts";
 import { refreshAll } from "$app/navigation";
 import { api, type Favourite } from "../../api/index.ts";
 import { m } from "../../paraglide/messages.js";

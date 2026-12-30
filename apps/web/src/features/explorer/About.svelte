@@ -21,21 +21,21 @@
     <div class="about">
       {#if excerpt}
         <div class="story">
-          <p lang={excerpt.lang}>{excerpt.text}</p>
-          <a href={excerpt.url} target="_blank" rel="noopener noreferrer">{m.about_source()}</a>
+          <p class="mtrl-body-large" lang={excerpt.lang}>{excerpt.text}</p>
+          <a class="link mtrl-body-medium" href={excerpt.url} target="_blank" rel="noopener noreferrer">{m.about_source()}</a>
         </div>
       {/if}
       {#if rows.length > 0}
         <dl>
           {#each rows as row (row.label)}
             <div>
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
+              <dt class="mtrl-title-small quiet">{row.label}</dt>
+              <dd class="mtrl-body-large">{row.value}</dd>
             </div>
           {/each}
         </dl>
         {#if source}
-          <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a>
+          <a class="link mtrl-body-medium" href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a>
         {/if}
       {/if}
     </div>
@@ -43,41 +43,28 @@
 {/if}
 
 <style>
-  .about {
+  .about,
+  .story,
+  dl {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--mtrl-space-200);
+  }
+  .about {
+    gap: var(--mtrl-space-300);
   }
   p {
     max-width: 68ch;
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-lead);
-    line-height: 1.55;
     overflow-wrap: anywhere;
   }
   a {
     justify-self: start;
-    color: var(--muted);
-    font-size: var(--text-s);
-    text-decoration: underline;
-  }
-  a:hover {
-    color: var(--ink);
-  }
-  dl {
-    margin: 0;
   }
   dl div {
     display: grid;
     grid-template-columns: clamp(110px, 24%, 200px) minmax(0, 1fr);
-    gap: var(--space-4);
-    padding: var(--space-3) 0;
-    border-top: 1px solid var(--line);
-  }
-  dt {
-    color: var(--muted);
+    gap: var(--mtrl-space-200);
   }
   dd {
-    margin: 0;
     overflow-wrap: anywhere;
   }
 </style>
