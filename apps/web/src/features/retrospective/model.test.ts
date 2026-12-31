@@ -10,6 +10,7 @@ import {
   records,
   yearStatement,
   weekdayNames,
+  yearPeriod,
   yearTabs,
   yearFigures,
 } from "./model.ts";
@@ -180,4 +181,9 @@ describe("amounts and years", () => {
     expect(parseYear("abc", 2026)).toBe(2026);
     expect(parseYear(null, 2026)).toBe(2026);
   });
+});
+
+test("a past year opens the explorer on that year, the current one on this year", () => {
+  expect(yearPeriod(2024, 2026)).toBe("2024");
+  expect(yearPeriod(2026, 2026)).toBe("this_year");
 });

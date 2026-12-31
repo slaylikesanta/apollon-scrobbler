@@ -44,7 +44,7 @@ export async function loadExplorer(
       api.library.album(userName, artiste ?? "", album ?? "", { range: r }),
       () => null,
     );
-  const [top, sources, artist, ever, albumPage, track, trackEver, years, moments, types] =
+  const [top, sources, artist, ever, albumPage, albumAll, track, trackEver, years, moments, types] =
     await Promise.all([
       artiste || view === "sources"
         ? null
@@ -54,6 +54,8 @@ export async function loadExplorer(
       // The artist's page always shows the first and last listens of all time, whatever the period.
       artiste && !album && !titre && range !== "all_time" ? artistPage("all_time", 1) : null,
       artiste && album ? albumOver(range) : null,
+      // Its first and last listens too, and what it is when the period has no listen of it.
+      artiste && album && range !== "all_time" ? albumOver("all_time") : null,
       artiste && titre ? trackPage(range) : null,
       // Like the artist's: the track's first and last listens are those of all time.
       artiste && titre && range !== "all_time" ? trackPage("all_time") : null,
@@ -73,11 +75,7 @@ export async function loadExplorer(
           ])
         : null,
     ]);
-  // Only an album with no listen in the period costs a second request.
-  const albumEver =
-    artiste && album && !albumPage && range !== "all_time"
-      ? await albumOver("all_time")
-      : albumPage;
+  const albumEver = albumAll ?? albumPage;
   /** Only albums of the library are looked up, and an answer that fails is no facts, never an error. */
   const infoOf = async (al: AlbumPage): Promise<AlbumInfo | null> => {
     try {
@@ -148,7 +146,7 @@ export async function loadExplorer(
     /** The type of each of the artist's releases. */
     releaseTypes: types ?? {},
     album: albumPage,
-    /** The album over all time, for its page when the period has no listen of it. */
+    /** The album over all time, for its first and last listens. */
     albumEver,
     /** The album's facts and progress. */
     albumInfo: albumFacts,

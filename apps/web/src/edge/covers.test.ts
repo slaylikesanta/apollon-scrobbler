@@ -9,6 +9,7 @@ import {
   matches,
   readArtworkQuery,
   readCoverQuery,
+  resolveArtwork,
   storageKey,
   type ArtworkBucket,
   searches,
@@ -252,7 +253,25 @@ describe("stored artwork", () => {
     expect(await storageKey({ kind: "artist", artist: "Air", size: "big" })).toMatch(
       /^v3\/artist\//,
     );
+    expect(await storageKey({ kind: "artist", artist: "Air", size: "large" })).toMatch(
+      /^v3\/artist-large\//,
+    );
   });
+});
+
+test("an artist's photo for a banner is the same picture, larger", async () => {
+  const asked: string[] = [];
+  const fetcher = (async (url: string) => {
+    asked.push(url);
+    return url.startsWith("https://api.deezer.com")
+      ? Response.json({ data: [{ name: "Air", nb_fan: 9, picture_big: IMG }] })
+      : new Response(JPEG, { headers: { "content-type": "image/jpeg" } });
+  }) as unknown as typeof fetch;
+  await resolveArtwork({ kind: "artist", artist: "Air", size: "large" }, fetcher);
+  expect(asked.at(-1)).toBe(IMG.replace("500x500", "1400x1400"));
+  // Only an artist has one: a sleeve asked large is the usual one.
+  const sleeve = new URL("https://apollon.example/covers?artist=Air&album=Moon&size=large");
+  expect(readCoverQuery(sleeve)?.size).toBe("big");
 });
 
 describe("listens without an album", () => {

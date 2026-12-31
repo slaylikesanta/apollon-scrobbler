@@ -28,8 +28,6 @@
   "album_type_single": "Single",
   "album_unheard": "Never heard",
   "artist_albums": "Albums",
-  "artist_all_albums": "See all {count} albums and singles",
-  "artist_all_tracks": "See all {count} tracks",
   "artist_singles": "Singles and EPs",
   "artist_statement": "{plays} {period}, across {tracks}.",
   "artists_count_many": "{count} artists",

@@ -26,6 +26,7 @@
         </div>
       {/if}
       {#if rows.length > 0}
+        <div class="story">
         <dl>
           {#each rows as row (row.label)}
             <div>
@@ -37,6 +38,7 @@
         {#if source}
           <a class="link mtrl-body-medium" href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a>
         {/if}
+        </div>
       {/if}
     </div>
   </Section>
@@ -49,8 +51,11 @@
     display: grid;
     gap: var(--mtrl-space-200);
   }
+  /* The text and the facts side by side where there is room. */
   .about {
-    gap: var(--mtrl-space-300);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    align-items: start;
+    gap: var(--mtrl-space-300) var(--mtrl-space-600);
   }
   p {
     max-width: 68ch;

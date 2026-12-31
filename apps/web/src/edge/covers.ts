@@ -2,7 +2,7 @@
  * GET /covers: artwork served from our own domain.
  *   ?mbid=<release MBID>                       sleeve from the Cover Art Archive
  *   ?artist=…&album=… (or &track=…)            sleeve found by name on Deezer's public search (no key)
- *   ?artist=…&kind=artist                      artist picture found on Deezer
+ *   ?artist=…&kind=artist                      artist picture found on Deezer (&size=large: for a banner)
  *
  * Each image is resolved **once**, then its bytes are stored in R2 (bucket bound as ARTWORK) and served
  * from there forever with immutable cache headers: pages never depend on an outside service once a cover
@@ -39,7 +39,8 @@ export interface CoverQuery {
   artist: string;
   album?: string;
   track?: string;
-  size: "medium" | "big";
+  /** "large" is an artist's photo across a page, stored apart; the others are one image. */
+  size: "medium" | "big" | "large";
   /** YouTube video a listen came from: its thumbnail stands in when the name finds nothing. */
   videoId?: string;
 }
@@ -66,6 +67,7 @@ export function readCoverQuery(url: URL): CoverQuery | null {
   const artist = url.searchParams.get("artist")?.replace(/\s+/g, " ").trim();
   if (!artist || artist.length > 300) return null;
   const kind = url.searchParams.get("kind") === "artist" ? "artist" : "album";
+  const size = url.searchParams.get("size");
   const album = url.searchParams.get("album")?.trim() || undefined;
   const track = url.searchParams.get("track")?.trim() || undefined;
   if (kind === "album" && !album && !track) return null;
@@ -74,7 +76,7 @@ export function readCoverQuery(url: URL): CoverQuery | null {
     artist,
     album,
     track,
-    size: url.searchParams.get("size") === "medium" ? "medium" : "big",
+    size: size === "medium" || (size === "large" && kind === "artist") ? size : "big",
     videoId: (() => {
       const yt = url.searchParams.get("yt");
       return yt && YT_ID.test(yt) ? yt : undefined;
@@ -452,7 +454,8 @@ export async function storageKey(q: ArtworkQuery): Promise<string> {
   const hex = [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
   // v2: results are checked against the names (v1 could hold a wrong match from a loose search).
   // Artists v3: exact names only (v2 could hold a homonym such as "Jennie & the Gold Endeavor").
-  return `${q.kind === "artist" ? "v3" : "v2"}/${q.kind}/${hex}`;
+  if (q.kind === "artist") return `v3/${q.size === "large" ? "artist-large" : "artist"}/${hex}`;
+  return `v2/${q.kind}/${hex}`;
 }
 
 type Fetched = { bytes: ArrayBuffer; contentType: string } | null | undefined;
@@ -473,7 +476,10 @@ async function download(url: string, fetcher: typeof fetch): Promise<Fetched> {
   }
 }
 
-/** Finds and downloads the image of a query (always the 500 px variant; smaller views scale it down). */
+/** Deezer's images come in any size, named in their address. */
+const LARGE = "1400x1400";
+
+/** Finds and downloads the image of a query (the 500 px variant, smaller views scale it down; or the large one). */
 export async function resolveArtwork(
   q: ArtworkQuery,
   fetcher: typeof fetch = fetch,
@@ -484,7 +490,8 @@ export async function resolveArtwork(
   const url = await findCover({ ...q, size: "big" }, fetcher, sleep);
   if (url === null && q.videoId) return thumbnail(q.videoId, fetcher);
   if (url === null || url === undefined) return url;
-  return queued(() => download(url, fetcher));
+  const sized = q.size === "large" ? url.replace(/\/\d+x\d+-/, `/${LARGE}-`) : url;
+  return queued(() => download(sized, fetcher));
 }
 
 /** The largest thumbnail of a YouTube video when it has one, else the always-present 480x360. */

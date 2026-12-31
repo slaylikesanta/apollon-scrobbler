@@ -15,12 +15,12 @@ test("each ranking links to its own kind of page, in the period shown", () => {
   });
 });
 
-test("a track leads to its all-time page, and has no album link without an album", () => {
-  const [item] = topItems("tracks", [{ ...top, album: null }], "this_month");
+test("a track leads to its page in the period shown, and has no album link without an album", () => {
+  const [item] = topItems("tracks", [{ ...top, album: null }], "this_year");
   expect(item).toMatchObject({
     title: "Talisman",
     detail: "3 écoutes",
-    href: "/explore?period=all_time&artist=Air&track=Talisman",
+    href: "/explore?period=this_year&artist=Air&track=Talisman",
   });
   expect(item?.extraHref).toBeUndefined();
 });

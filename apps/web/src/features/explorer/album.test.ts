@@ -44,9 +44,7 @@ test("the progress names the tracks never heard, in the album's order", () => {
 
 test("the facts leave out what is not known", () => {
   const info = albumInfo(sheet(["A", "B"]), []);
-  expect(plain(albumFacts(info))).toBe(
-    "Album · 16 janv. 1998 · Electro · Parlophone · 2 titres · 44 min",
-  );
+  expect(plain(albumFacts(info))).toBe("16 janv. 1998 · Electro · Parlophone · 2 titres · 44 min");
   expect(
     plain(albumFacts({ ...info, type: "ep", releaseDate: null, label: null, duration: 0 })),
   ).toBe("EP · Electro · 2 titres");

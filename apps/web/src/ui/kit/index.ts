@@ -2,6 +2,7 @@ export { default as Bars } from "./Bars.svelte";
 export { default as CardRow } from "./CardRow.svelte";
 export { default as Choice } from "./Choice.svelte";
 export { default as CoverGrid } from "./CoverGrid.svelte";
+export { default as DetailHead } from "./DetailHead.svelte";
 export { default as Empty } from "./Empty.svelte";
 export { default as Facts } from "./Facts.svelte";
 export { default as Figures } from "./Figures.svelte";

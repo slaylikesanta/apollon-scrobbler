@@ -1,6 +1,7 @@
 <!--
-  Explore one period. First its ranking of artists, albums or tracks, or where its listens come from (tabs); then an artist as a full page (photo, name,
-  a sentence with their figures, top tracks, albums), an album (cover, tracks) or a track (month by month, all time).
+  Explore one period. First its ranking of artists, albums or tracks, or where its listens come from (tabs); then an artist, an album or a
+  track, each as a page of the same shape: a banner with its name, the period with its sentence and figures, what was played, then what the
+  catalogues say.
 -->
 <script lang="ts">
   import {
@@ -15,6 +16,7 @@
   import { Cover } from "../../ui/cover/index.ts";
   import {
     Bars,
+    DetailHead,
     Empty,
     Figures,
     PeriodChips,
@@ -74,8 +76,8 @@
 {/snippet}
 
 {#snippet nothing(name: string)}
-    <Empty>
-      {m.explore_nothing({ name, period: rangeLabel(periode).toLowerCase() })}
+  <Empty>
+    {m.explore_nothing({ name, period: rangeLabel(periode).toLowerCase() })}
       {#if periode !== "all_time"}
         <a class="link" href={explorerPath({ periode: "all_time", artiste, album, titre })}>{m.explore_all_time()}</a>
       {/if}
@@ -104,9 +106,11 @@
   </div>
 {/if}
 
-{#snippet artistLine()}
-  <!-- The line keeps its room while the catalogues answer. -->
-  <p class="mtrl-body-medium quiet num facts">{#await data.artistInfo then info}{#if info}{artistFacts(info)}{/if}{/await}</p>
+{#snippet artistHead(name: string)}
+  <DetailHead kind={m.field_artist()} title={name} lookup={{ kind: "artist", artist: name }}>
+    <!-- The line keeps its room while the catalogues answer. -->
+    <p class="mtrl-title-medium num facts">{#await data.artistInfo then info}{#if info}{artistFacts(info)}{/if}{/await}</p>
+  </DetailHead>
 {/snippet}
 
 {#snippet aboutArtist()}
@@ -134,67 +138,53 @@
 {/snippet}
 
 {#snippet artistStep(name: string)}
-  {#if data.artist}
+  {@const ever = data.artistEver}
+  {#if ever}
     {@const a = data.artist}
     <div class="stack">
       <div class="head">
-        <span class="mtrl-label-large quiet">{m.field_artist()}</span>
-        <header class="artist">
-          <span class="photo"><Cover round lookup={{ kind: "artist", artist: a.artist }} /></span>
-          <h1 class="mtrl-display-small">{a.artist}</h1>
-        </header>
-        {@render artistLine()}
+        {@render artistHead(ever.artist)}
         <div class="reading">
           {@render picker()}
-          <Statement text={artistStatement(a, periode)} />
+          {#if a}<Statement text={artistStatement(a, periode)} />{:else}{@render nothing(name)}{/if}
         </div>
-        {#if data.artistEver}<FirstLast artist={a.artist} listens={data.artistEver} />{/if}
-        <FreezeMoment artist={a.artist} count={data.artistMoments} {canEdit} />
+        <FirstLast artist={ever.artist} listens={ever} />
+        <FreezeMoment artist={ever.artist} count={data.artistMoments} {canEdit} />
       </div>
-
-      {#key `${a.artist} ${periode}`}
+      {#key `${ever.artist} ${periode}`}
         <div class="stack">
+          {#if a}<ArtistLists {owner} first={a} {periode} types={data.releaseTypes} />{/if}
           {@render aboutArtist()}
-          <ArtistLists {owner} first={a} {periode} types={data.releaseTypes} />
         </div>
       {/key}
-    </div>
-  {:else if data.artistEver}
-    <!-- Not heard in the period: who it is and when they were heard, then the way to all time. -->
-    <div class="stack">
-      <div class="head">
-        <span class="mtrl-label-large quiet">{m.field_artist()}</span>
-        <header class="artist">
-          <span class="photo"><Cover round lookup={{ kind: "artist", artist: data.artistEver.artist }} /></span>
-          <h1 class="mtrl-display-small">{data.artistEver.artist}</h1>
-        </header>
-        {@render artistLine()}
-        <div class="reading">{@render picker()}{@render nothing(name)}</div>
-        <FirstLast artist={data.artistEver.artist} listens={data.artistEver} />
-        <FreezeMoment artist={data.artistEver.artist} count={data.artistMoments} {canEdit} />
-      </div>
-      <div class="stack">{@render aboutArtist()}</div>
     </div>
   {:else}
     {@render nothing(name)}
   {/if}
 {/snippet}
 
+{#snippet by(artist: string, credit: string)}
+  <a class="by mtrl-title-medium" href={explorerPath({ periode, artiste: artist })}>
+    <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(credit) }} /></span>{credit}
+  </a>
+{/snippet}
+
 {#snippet albumHead(artist: string, al: NonNullable<ExplorerData["album"]>)}
-  <span class="mtrl-label-large quiet">{m.field_album()}</span>
-  <header class="sleeve-hero">
-    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }} radius="var(--mtrl-sys-shape-corner-large)" /></span>
-    <div class="hero-text">
-      <h1 class="mtrl-display-small">{al.album}</h1>
-      <a class="by mtrl-title-medium" href={explorerPath({ periode, artiste: artist })}>
-        <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: al.artist }} /></span>{al.artist}
-      </a>
-      <!-- The line keeps its room while the catalogue answers. -->
-      <p class="mtrl-body-medium quiet num facts">
-        {#await data.albumInfo then info}{#if info}{albumFacts(info)}{/if}{/await}
-      </p>
-    </div>
-  </header>
+  <DetailHead kind={m.field_album()} title={al.album} lookup={{ kind: "album", artist: pageArtist(al.credit), album: al.album }}>
+    {@render by(artist, al.artist)}
+    <p class="mtrl-body-medium num facts">
+      {#await data.albumInfo then info}{#if info}{albumFacts(info)}{/if}{/await}
+    </p>
+  </DetailHead>
+{/snippet}
+
+{#snippet dates(ever: { firstListenedAt: number | null; lastListenedAt: number | null })}
+  <Figures
+    figures={[
+      { label: m.stat_first(), value: ever.firstListenedAt ? formatDate(ever.firstListenedAt) : "—" },
+      { label: m.stat_last(), value: ever.lastListenedAt ? formatDate(ever.lastListenedAt) : "—" },
+    ]}
+  />
 {/snippet}
 
 {#snippet progress()}
@@ -213,6 +203,7 @@
           {@render picker()}
           <Statement text={artistStatement({ listenCount: al.listenCount, trackCount: al.tracks.length }, periode)} />
         </div>
+        {@render dates(data.albumEver ?? al)}
       </div>
       <div class="stack">
         <Section title={m.top_tracks()}>
@@ -237,6 +228,7 @@
       <div class="head">
         {@render albumHead(artist, data.albumEver)}
         <div class="reading">{@render picker()}{@render nothing(name)}</div>
+        {@render dates(data.albumEver)}
       </div>
       <div class="stack">{@render progress()}{@render aboutAlbum()}</div>
     </div>
@@ -246,26 +238,10 @@
 {/snippet}
 
 {#snippet trackHead(t: NonNullable<ExplorerData["track"]>, ever: NonNullable<ExplorerData["track"]>)}
-  <span class="mtrl-label-large quiet">{m.field_track()}</span>
-  <header class="sleeve-hero">
-    <span class="sleeve"><Cover lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }} radius="var(--mtrl-sys-shape-corner-large)" /></span>
-    <div class="hero-text">
-      <h1 class="mtrl-display-small">{t.track}</h1>
-      <a class="by mtrl-title-medium" href={explorerPath({ periode, artiste: t.credit })}>
-        <span class="tiny"><Cover small round lookup={{ kind: "artist", artist: pageArtist(t.credit) }} /></span>{t.credit}
-      </a>
-      <p class="mtrl-body-medium quiet num facts">{#await data.trackInfo then info}{#if info}{trackFacts(info, ever.album)}{/if}{/await}</p>
-    </div>
-  </header>
-{/snippet}
-
-{#snippet trackDates(ever: NonNullable<ExplorerData["track"]>)}
-    <Figures
-      figures={[
-        { label: m.stat_first(), value: ever.firstListenedAt ? formatDate(ever.firstListenedAt) : "—" },
-        { label: m.stat_last(), value: ever.lastListenedAt ? formatDate(ever.lastListenedAt) : "—" },
-      ]}
-    />
+  <DetailHead kind={m.field_track()} title={t.track} lookup={{ kind: "album", artist: pageArtist(t.credit), album: ever.album, track: t.track }}>
+    {@render by(t.credit, t.credit)}
+    <p class="mtrl-body-medium num facts">{#await data.trackInfo then info}{#if info}{trackFacts(info, ever.album)}{/if}{/await}</p>
+  </DetailHead>
 {/snippet}
 
 {#snippet trackStep(name: string)}
@@ -291,7 +267,7 @@
             )}
           />
         </div>
-        {@render trackDates(ever)}
+        {@render dates(ever)}
       </div>
       {#if days.length > 1}
         <div class="stack">
@@ -337,7 +313,7 @@
       <div class="head">
         {@render trackHead(data.trackEver, data.trackEver)}
         <div class="reading">{@render picker()}{@render nothing(name)}</div>
-        {@render trackDates(data.trackEver)}
+        {@render dates(data.trackEver)}
       </div>
       <div class="stack">{@render credits()}</div>
     </div>
@@ -370,41 +346,11 @@
   .stack:empty {
     display: none;
   }
-  h1 {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
   .link {
     display: block;
     margin-top: var(--mtrl-space-100);
   }
 
-  /* An artist: the round photo, then the name. An album or a track: its sleeve, then the title and its lines beside it. */
-  .artist,
-  .sleeve-hero {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--mtrl-space-200) var(--mtrl-space-300);
-  }
-  .artist h1,
-  .hero-text {
-    flex: 1 1 260px;
-  }
-  .photo {
-    width: clamp(96px, 16vw, 160px);
-    flex: none;
-  }
-  .sleeve {
-    width: clamp(120px, 28vw, 200px);
-    flex: none;
-  }
-  .hero-text {
-    display: grid;
-    justify-items: start;
-    gap: var(--mtrl-space-100);
-    min-width: 0;
-  }
   .by {
     display: inline-flex;
     align-items: center;

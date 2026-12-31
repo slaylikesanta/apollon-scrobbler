@@ -16,7 +16,7 @@
       <span class="mtrl-label-large quiet mtrl-truncate">{f.label}</span>
       <span class="value">
         {#if f.lookup}<span class="photo"><Cover small round lookup={f.lookup} /></span>{/if}
-        <span class="mtrl-headline-small num mtrl-truncate">{f.value}</span>
+        <span class="mtrl-headline-small num mtrl-truncate-2">{f.value}</span>
       </span>
       {#if f.change}<span class="mtrl-body-small quiet num">{f.change.text} {f.change.against}</span>
       {:else if f.note}<span class="mtrl-body-small quiet num">{f.note}</span>{/if}

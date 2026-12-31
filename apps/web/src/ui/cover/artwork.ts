@@ -5,7 +5,8 @@
  */
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type ArtworkSize = 250 | 500;
+/** 1000 is an artist's photo across a page; the other images have no more than 500. */
+export type ArtworkSize = 250 | 500 | 1000;
 
 export function artworkUrl(
   releaseMbid: string | null | undefined,
@@ -33,7 +34,7 @@ export function lookupUrl(
   // `v` changes when the lookup gets smarter, so misses cached by an older version are retried.
   const params = new URLSearchParams({
     artist: lookup.artist,
-    size: size === 250 ? "medium" : "big",
+    size: size === 250 ? "medium" : size === 500 ? "big" : "large",
     v: LOOKUP_VERSION,
   });
   if (lookup.kind === "artist") params.set("kind", "artist");

@@ -3,7 +3,7 @@
   pointer and the row is wider than the page) and the way to the whole list.
 -->
 <script lang="ts">
-  import { IconButton } from "material/svelte";
+  import { Button, IconButton } from "material/svelte";
   import type { Snippet } from "svelte";
   import { m } from "../../paraglide/messages.js";
   import { iconMarkup } from "./icons.ts";
@@ -14,11 +14,14 @@
     href?: string;
     /** The link's text; "Tout voir" by default. */
     more?: string;
+    /** The list opens in place instead of leading to a page. */
+    onmore?: () => void;
+    busy?: boolean;
     /** Shows previous / next arrows for the row that scrolls inside (a CardRow). */
     arrows?: boolean;
     children: Snippet;
   }
-  let { title, href, more, arrows = false, children }: Props = $props();
+  let { title, href, more, onmore, busy = false, arrows = false, children }: Props = $props();
 
   let section: HTMLElement | undefined = $state();
   /** Whether the row is wider than the page, and whether it can still move back or forward. */
@@ -59,7 +62,8 @@
         <IconButton icon={iconMarkup("forward")} ariaLabel={m.nav_forward()} disabled={atEnd} onclick={() => scroll(1)} />
       </span>
     {/if}
-    {#if href}<LinkButton {href}>{more ?? m.see_all()}</LinkButton>{/if}
+    {#if href}<LinkButton {href}>{more ?? m.see_all()}</LinkButton>
+    {:else if onmore}<Button variant="text" disabled={busy} onclick={onmore}>{more ?? m.see_all()}</Button>{/if}
   </header>
   {@render children()}
 </section>

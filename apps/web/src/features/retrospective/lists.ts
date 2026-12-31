@@ -3,7 +3,7 @@ import type { YearList } from "../../api/index.ts";
 import { formatCount, formatDate, formatPlays } from "../../lib/format/index.ts";
 import { m } from "../../paraglide/messages.js";
 import type { Item } from "../../ui/kit/items.ts";
-import type { Period } from "../explorer/model.ts";
+import type { ExplorerPeriod } from "../explorer/model.ts";
 import { explorerPath, type YearListSlug } from "../paths/index.ts";
 import { minutesOrPlays } from "./model.ts";
 
@@ -42,7 +42,7 @@ export function listLead(page: Pick<YearList, "total" | "year" | "items">): stri
  * time (the listens then go under the title), else the listens (with the discovery date under the title,
  * for discoveries).
  */
-export function listItems(rows: Rows, periode: Period): Item[] {
+export function listItems(rows: Rows, periode: ExplorerPeriod): Item[] {
   // Discoveries are ordered by their date, whatever durations they carry.
   const timed = isTimed(rows) && !rows.some((r) => r.firstListenedAt);
   return rows.map((r) => {
@@ -60,8 +60,7 @@ export function listItems(rows: Rows, periode: Period): Item[] {
         ...row,
         ...byArtist,
         title: r.trackName,
-        // A track's page always covers all time.
-        href: explorerPath({ periode: "all_time", artiste: artist, titre: r.trackName }),
+        href: explorerPath({ periode, artiste: artist, titre: r.trackName }),
         lookup: { kind: "album", artist, album: r.releaseName, track: r.trackName },
       };
     if (r.releaseName)

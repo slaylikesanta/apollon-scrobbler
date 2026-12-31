@@ -15,8 +15,12 @@ import { dateFormat } from "../../lib/locale.ts";
 import { m } from "../../paraglide/messages.js";
 import type { Bar, Fact, Figure, Highlight, Tab } from "../../ui/kit/items.ts";
 import { strong } from "../../ui/kit/statement.ts";
-import type { Period } from "../explorer/model.ts";
+import type { ExplorerPeriod } from "../explorer/model.ts";
 import { explorerPath } from "../paths/index.ts";
+
+/** A year as the explorer's period: the current one is "Cette année" there. */
+export const yearPeriod = (year: number, thisYear: number): ExplorerPeriod =>
+  year === thisYear ? "this_year" : `${year}`;
 
 /** The years to choose from, newest first: those with listens, and the one shown even without any. */
 export function yearTabs(years: number[], shown: number, href: (year: number) => string): Tab[] {
@@ -203,7 +207,7 @@ const amount = (ms: number, listens: number) =>
  * the discovery. When the track comes from the album, the album says so and the track's place goes to
  * the most faithful other artist, so no picture shows twice.
  */
-export function favourites(w: Wrapped, periode: Period): Highlight[] {
+export function favourites(w: Wrapped, periode: ExplorerPeriod): Highlight[] {
   const artist = w.topArtists[0];
   const track = w.topTracks[0];
   const album = w.topAlbums[0];
@@ -227,7 +231,7 @@ export function favourites(w: Wrapped, periode: Period): Highlight[] {
           detail: `${track.artist} · ${amount(track.listeningTimeMs, track.listenCount)}`,
           lookup: { kind: "album", artist: track.artist, album: track.album, track: track.track },
           fallback: { kind: "artist", artist: track.artist },
-          href: explorerPath({ periode: "all_time", artiste: track.artist, titre: track.track }),
+          href: explorerPath({ periode, artiste: track.artist, titre: track.track }),
         }
       : null,
     album && {

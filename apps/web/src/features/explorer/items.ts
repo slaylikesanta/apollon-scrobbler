@@ -22,7 +22,6 @@ const albumItem = (a: TopItem, periode: ExplorerPeriod): Item => ({
   lookup: { kind: "album", artist: a.artist, album: a.album },
 });
 
-/** A track's page always covers all time, so its link does too. */
 const trackItem = (t: TopItem, periode: ExplorerPeriod): Item => ({
   title: t.track ?? "",
   subtitle: t.artist,
@@ -30,7 +29,7 @@ const trackItem = (t: TopItem, periode: ExplorerPeriod): Item => ({
   extra: t.album ?? "",
   extraHref: t.album ? explorerPath({ periode, artiste: t.artist, album: t.album }) : undefined,
   detail: formatPlays(t.listenCount),
-  href: explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track ?? undefined }),
+  href: explorerPath({ periode, artiste: t.artist, titre: t.track ?? undefined }),
   mbid: t.mbids?.release,
   lookup: { kind: "album", artist: t.artist, album: t.album, track: t.track },
 });

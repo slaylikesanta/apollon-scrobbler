@@ -10,7 +10,7 @@
   import { Empty, More, PageHead, Tabs, TrackRows } from "../../ui/kit/index.ts";
   import { YEAR_LIST_SLUGS, yearListPath, type YearListSlug } from "../paths/index.ts";
   import { LIST_PAGE, listItems, listLead, listTitle } from "./lists.ts";
-  import { yearTabs } from "./model.ts";
+  import { yearPeriod, yearTabs } from "./model.ts";
 
   interface Props {
     owner: string;
@@ -30,8 +30,7 @@
   const rows = $derived([...first.items, ...more]);
   let ended = $state(false);
   const done = $derived(ended || rows.length >= first.total);
-  // The explorer's periods are relative: only this year can be opened there.
-  const items = $derived(listItems(rows, first.year === thisYear ? "this_year" : "all_time"));
+  const items = $derived(listItems(rows, yearPeriod(first.year, thisYear)));
   const artists = $derived(list === "artists" || list === "new-artists");
 
   async function loadMore() {

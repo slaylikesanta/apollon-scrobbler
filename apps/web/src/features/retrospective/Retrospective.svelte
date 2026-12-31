@@ -29,14 +29,13 @@
     records,
     yearStatement,
     yearFigures,
+    yearPeriod,
     yearTabs,
   } from "./model.ts";
 
   let { w, years, thisYear }: { w: Wrapped; years: number[]; thisYear: number } = $props();
 
-  const current = $derived(w.year === thisYear);
-  // The explorer's periods are relative: only this year can be opened there.
-  const periode = $derived(current ? ("this_year" as const) : ("all_time" as const));
+  const periode = $derived(yearPeriod(w.year, thisYear));
 
   /** The link to a full list, when the review shows only the start of it. */
   const all = (list: YearListSlug, total: number, shown: number) =>
@@ -68,7 +67,7 @@
       subtitle: t.artist,
       subtitleHref: explorerPath({ periode, artiste: t.artist }),
       detail: minutesOrPlays(t.listeningTimeMs, t.listenCount),
-      href: explorerPath({ periode: "all_time", artiste: t.artist, titre: t.track }),
+      href: explorerPath({ periode, artiste: t.artist, titre: t.track }),
       extra: t.album ?? "",
       lookup: { kind: "album", artist: t.artist, album: t.album, track: t.track },
     })),
@@ -88,7 +87,7 @@
       subtitle: d.artistName,
       subtitleHref: explorerPath({ periode, artiste: d.artistName }),
       detail: formatPlays(d.listenCount),
-      href: explorerPath({ periode: "all_time", artiste: d.artistName, titre: d.trackName ?? undefined }),
+      href: explorerPath({ periode, artiste: d.artistName, titre: d.trackName ?? undefined }),
       lookup: { kind: "album", artist: d.artistName, album: d.releaseName, track: d.trackName },
     })),
   );

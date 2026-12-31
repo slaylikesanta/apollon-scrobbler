@@ -42,7 +42,7 @@ describe("the full lists of a year", () => {
     );
     expect(track).toMatchObject({ title: "Alpha Beta Gaga", subtitle: "Air" });
     expect(track?.href).toContain("track=Alpha%20Beta%20Gaga");
-    expect(track?.href).toContain("period=all_time");
+    expect(track?.href).toContain("period=this_year");
     expect(track?.extra).toContain("2018");
     expect(album).toMatchObject({ title: "Moon Safari", subtitle: "Air", extra: "" });
     expect(album?.href).toContain("album=Moon%20Safari");

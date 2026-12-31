@@ -52,7 +52,8 @@ packages/
 - `src/ui`: covers (`ui/cover`), the snackbar (`ui/snackbar`: `toast()`, one host in the root layout) and the kit (`ui/kit`: Statement (the
   sentence a page opens with; models mark its figures with `strong()`), PageHead (a sentence or a title, a line under it, a control beside it; the
   screen's name is in the app bar), Section, Tabs, More (the end of an infinite list), TrackRows (a list), CardRow and CoverGrid (MediaCards in a
-  row that scrolls, or a grid), PeriodChips (the period as filter chips, right above what it changes; past years behind one chip), Choice (a select), Figures, Facts, Highlights, Bars, LinkButton, Empty, Icon). No data fetching there.
+  row that scrolls, or a grid; an artist's picture is round everywhere), DetailHead (the banner an artist, album or track page opens with: the photo, or the
+  sleeve over its own colours, the name in white on a shade), PeriodChips (the period as filter chips, right above what it changes; past years behind one chip), Choice (a select), Figures, Facts, Highlights, Bars, LinkButton, Empty, Icon). No data fetching there.
 - The look is Material 3 (https://next.md3.io) as the `material` package ships it: its baseline theme, untouched, light or dark with the system,
   its components (`import { Button } from "material/svelte"`) and its stylesheets (imported once in the root layout). Look a component up in its
   documentation before writing one. Its elements draw on the server through `material/ssr/svelte` (`hooks.server.ts`): what is inside one is drawn
@@ -63,7 +64,7 @@ packages/
   (`--mtrl-sys-*`, the `mtrl-title-large` type classes), spacing from `--mtrl-space-*`, breakpoints at 600, 840 and 1200 px. `src/app.css`
   holds the typefaces (Roboto, self-hosted), the window's margins and resets. Icons are Material Symbols paths (`ui/kit/icons.ts`).
 - Covers: every image goes through `/covers` (`src/edge/covers.ts`): resolved once (Cover Art Archive by MBID, else Deezer by name with
-  strict name checks, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket
+  strict name checks; `size=large` is an artist's photo for a banner, stored apart, MusicBrainz aliases across scripts, else the listen's YouTube thumbnail), stored in R2 (`ARTWORK`, bucket
   `apollon-artwork`) and served with immutable headers; misses are stored as markers. Bump `RESOLVER` to retry stored misses,
   the storage prefix to re-resolve found images, and `LOOKUP_VERSION` (ui/cover/artwork.ts) when browsers must drop cached answers.
   Warm-up: `vpx scripts/warm-covers.ts <origin> <user>`. With no artwork the cover is a neutral tile with a note.
@@ -89,8 +90,8 @@ packages/
   `extra` (core `sources/names.ts` makes one platform of its domain and its name). Each listen's row shows the same
   (`features/listens/source.ts`): a new platform's domain goes in both lists.
 - The explorer's period is one of four (`this_week`, `this_month`, `this_year`, `all_time`) or a year listened (`?period=2025`,
-  the API's `range=2025`, from `/stats/years`). An artist's page lists their most played tracks and albums, all of them on a
-  button (`ArtistLists`); a track's page is read day by day over a week or a month (`granularity=day`), month by month
+  the API's `range=2025`, from `/stats/years`). A detail page always reads the same way: DetailHead, the period with its sentence and
+  figures, what was played, then what the catalogues say. An artist's page shows five tracks and rows of releases, all of them in place on "Tout voir" (`ArtistLists`); a track's page is read day by day over a week or a month (`granularity=day`), month by month
   otherwise; an album or a track with no listen in the period keeps its head, loaded over all time.
 - The retrospective shows the start of each list; `/retrospective/<year>/<list>` (`YEAR_LIST_SLUGS` in `features/paths`) shows it in
   full, page by page, from `/v1/users/{u}/stats/wrapped/{list}` (computed and cached in blocks of 500 rows). The years (tabs

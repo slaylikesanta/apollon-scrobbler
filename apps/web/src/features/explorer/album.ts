@@ -30,9 +30,9 @@ export function albumInfo(sheet: AlbumSheet, heard: string[]): AlbumInfo {
   };
 }
 
-/** "Album · 16 janv. 1998 · Electro · Parlophone · 10 titres · 44 min": what is not known is left out. */
+/** "EP · 16 janv. 1998 · Electro · Parlophone · 10 titres · 44 min": what is not known is left out, and "Album", which the page says. */
 export function albumFacts(a: AlbumInfo): string {
-  const types = { album: m.field_album, ep: m.album_type_ep, single: m.album_type_single };
+  const types = { album: () => "", ep: m.album_type_ep, single: m.album_type_single };
   return [
     a.type && types[a.type](),
     a.releaseDate && formatDayStringWithYear(a.releaseDate),
