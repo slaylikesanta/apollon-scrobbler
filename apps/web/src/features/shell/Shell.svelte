@@ -11,7 +11,7 @@
   import type { Me } from "../../api/index.ts";
   import { authClient } from "../../auth/index.ts";
   import { m } from "../../paraglide/messages.js";
-  import { Icon, iconMarkup, LinkButton } from "../../ui/kit/index.ts";
+  import { Icon, iconMarkup } from "../../ui/kit/index.ts";
   import {
     explorerPath,
     favouritesPath,
@@ -102,7 +102,7 @@
       {#snippet trailing()}
         <IconButton icon={iconMarkup("search")} ariaLabel={m.nav_search()} onclick={() => goto(searchPath())} />
         {#if viewer}{@render accountMenu("account", "bottom-end")}
-        {:else}<LinkButton href={signIn}>{m.signin_submit()}</LinkButton>{/if}
+        {:else}<IconButton icon={iconMarkup("user")} ariaLabel={m.signin_submit()} onclick={() => goto(signIn)} />{/if}
       {/snippet}
     </AppBar>
     <h1 class="visually-hidden">{title}</h1>
