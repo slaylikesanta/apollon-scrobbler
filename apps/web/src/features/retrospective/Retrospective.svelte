@@ -136,7 +136,8 @@
     <Section title={m.retro_rhythm()}>
       <div class="rhythm">
         <ButtonGroup
-          variant="connected"
+          kind="connected"
+          variant="tonal"
           selection="single"
           required
           ariaLabel={m.retro_rhythm()}
