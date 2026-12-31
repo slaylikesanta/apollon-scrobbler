@@ -95,12 +95,12 @@ export function yearFigures(w: Wrapped): Figure[] {
           note: m.retro_per_day_note(),
         },
     {
-      label: m.stat_artists(),
+      label: m.stat_distinct_artists(),
       value: formatCount(w.artistCount),
       change: change(prev?.artistChange, prev?.year),
     },
     {
-      label: m.stat_tracks(),
+      label: m.stat_distinct_tracks(),
       value: formatCount(w.recordingCount),
       change: prev
         ? change(percentChange(w.recordingCount, prev.recordingCount), prev.year)

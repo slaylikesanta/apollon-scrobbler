@@ -51,8 +51,8 @@ export function homeStatement(d: BandInput, period: Period): string {
 export function homeFigures(d: BandInput): Figure[] {
   const longest = d.streaks.longest?.days ?? 0;
   return [
-    { label: m.stat_tracks(), value: formatCount(d.summary.recordingCount) },
-    { label: m.stat_artists(), value: formatCount(d.summary.artistCount) },
+    { label: m.stat_distinct_tracks(), value: formatCount(d.summary.recordingCount) },
+    { label: m.stat_distinct_artists(), value: formatCount(d.summary.artistCount) },
     {
       label: m.home_streak(),
       value: formatDays(d.streaks.current.days),

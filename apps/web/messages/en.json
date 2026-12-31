@@ -313,6 +313,8 @@
   "sources_years": "Year by year",
   "stat_albums": "Albums",
   "stat_artists": "Artists",
+  "stat_distinct_artists": "Different artists",
+  "stat_distinct_tracks": "Different tracks",
   "stat_first": "First listen",
   "stat_last": "Last listen",
   "stat_listens": "Listens",

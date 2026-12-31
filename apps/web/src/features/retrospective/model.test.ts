@@ -86,8 +86,8 @@ describe("retrospective", () => {
     const figures = yearFigures(wrapped);
     expect(figures.map((f) => f.label)).toEqual([
       "Écoutes",
-      "Artistes",
-      "Titres",
+      "Artistes différents",
+      "Titres différents",
       "Jours d'écoute",
     ]);
     expect(figures.every((f) => f.change || f.note)).toBe(true);
